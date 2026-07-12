@@ -110,9 +110,14 @@ export default function ExtratoContrato() {
 
   const startMonth = dataAssinatura.getMonth();
   const startYear = dataAssinatura.getFullYear();
+
+  const allIndexMonths = Object.keys(indexMap).sort();
+  const lastIndexMonth = allIndexMonths.length > 0 ? allIndexMonths[allIndexMonths.length - 1] : null;
   const now = new Date();
-  const endMonth = now.getMonth();
-  const endYear = now.getFullYear();
+  const nowStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const endStr = (lastIndexMonth && lastIndexMonth > nowStr) ? lastIndexMonth : nowStr;
+  const [endYear, endMonthNum] = endStr.split('-').map(Number);
+  const endMonth = endMonthNum - 1;
 
   for (let y = startYear; y <= endYear; y++) {
     const mStart = (y === startYear) ? startMonth : 0;
