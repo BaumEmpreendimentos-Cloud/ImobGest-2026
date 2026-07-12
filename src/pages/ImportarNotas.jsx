@@ -126,7 +126,7 @@ export default function ImportarNotas() {
         const f = n.nota;
         const forn = fornecedoresMap[f.fornecedor.cnpj] || {};
         const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
-        const descBase = `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
+        const descBase = `${nfLabel} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
         const valorParcela = isParcelado ? Math.round((f.valorTotal / numParc) * 100) / 100 : f.valorTotal;
         const baseDate = f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : (dataPagamento ? new Date(dataPagamento + 'T00:00:00') : new Date());
 
