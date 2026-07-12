@@ -5,7 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack } from 'lucide-react';
+import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
 import { parseNFeXML } from '@/lib/nfeParser';
 import NotaPreviewCard from '@/components/notas/NotaPreviewCard';
@@ -16,6 +17,8 @@ export default function ImportarNotas() {
   const [empreendimentoId, setEmpreendimentoId] = useState('');
   const [notas, setNotas] = useState([]);
   const [importMode, setImportMode] = useState('por_nota');
+  const [dataPagamento, setDataPagamento] = useState('');
+  const [formaPagamento, setFormaPagamento] = useState('');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [loadingEmp, setLoadingEmp] = useState(true);
@@ -106,28 +109,29 @@ export default function ImportarNotas() {
         const fornecedorId = fornecedoresMap[f.fornecedor.cnpj] || undefined;
         const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
 
+        const lancamentoBase = {
+          tipo: 'despesa',
+          empreendimento_id: empreendimentoId,
+          categoria: 'material',
+          data_vencimento: f.dataEmissao || undefined,
+          data_pagamento: dataPagamento || undefined,
+          forma_pagamento: formaPagamento || undefined,
+          status: 'pendente',
+          fornecedor_id: fornecedorId,
+        };
+
         if (importMode === 'por_nota') {
           lancamentos.push({
-            tipo: 'despesa',
-            empreendimento_id: empreendimentoId,
-            categoria: 'material',
+            ...lancamentoBase,
             descricao: `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`,
             valor: f.valorTotal,
-            data_vencimento: f.dataEmissao || undefined,
-            status: 'pendente',
-            fornecedor_id: fornecedorId,
           });
         } else {
           for (const item of f.itens) {
             lancamentos.push({
-              tipo: 'despesa',
-              empreendimento_id: empreendimentoId,
-              categoria: 'material',
+              ...lancamentoBase,
               descricao: `${nfLabel} - ${item.descricao || item.codigo}`,
               valor: item.valor,
-              data_vencimento: f.dataEmissao || undefined,
-              status: 'pendente',
-              fornecedor_id: fornecedorId,
             });
           }
         }
@@ -141,6 +145,8 @@ export default function ImportarNotas() {
         fornecedores: Object.keys(fornecedoresMap).length,
       });
       setNotas([]);
+      setDataPagamento('');
+      setFormaPagamento('');
       toast({
         title: `${lancamentos.length} despesa(s) criada(s) com sucesso!`,
         description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
@@ -226,6 +232,42 @@ export default function ImportarNotas() {
                   <Label htmlFor="por_item" className="text-sm font-normal cursor-pointer">Uma despesa por item</Label>
                 </div>
               </RadioGroup>
+            </div>
+          </div>
+
+          {/* Datas e forma de pagamento */}
+          <div className="grid md:grid-cols-3 gap-4 pt-2 border-t">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold flex items-center gap-1">
+                <Calendar className="w-3 h-3" /> Data da Nota
+              </Label>
+              <Input
+                value={validNotas.length === 1 ? validNotas[0].nota.dataEmissao : validNotas.length > 1 ? 'Múltiplas notas' : ''}
+                readOnly
+                className="bg-muted/50 text-muted-foreground"
+                placeholder="-"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold flex items-center gap-1">
+                <Calendar className="w-3 h-3" /> Data para Pagamento
+              </Label>
+              <Input
+                type="date"
+                value={dataPagamento}
+                onChange={(e) => setDataPagamento(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Forma de Pagamento</Label>
+              <Select value={formaPagamento} onValueChange={setFormaPagamento}>
+                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pix">Pix</SelectItem>
+                  <SelectItem value="cartao_credito">Cartão de Crédito</SelectItem>
+                  <SelectItem value="debito_conta">Débito em Conta</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

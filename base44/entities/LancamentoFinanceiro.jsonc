@@ -48,6 +48,15 @@
       "format": "date",
       "title": "Data de Pagamento"
     },
+    "forma_pagamento": {
+      "type": "string",
+      "enum": [
+        "pix",
+        "cartao_credito",
+        "debito_conta"
+      ],
+      "title": "Forma de Pagamento"
+    },
     "status": {
       "type": "string",
       "enum": [
