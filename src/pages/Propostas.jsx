@@ -12,8 +12,8 @@ import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/fo
 
 const emptyForm = {
   unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
-  valor_proposta: '', valor_entrada: '', num_parcelas: '', indice_id: '',
-  data_proposta: '', status: 'pendente', observacoes: ''
+  valor_proposta: '', valor_entrada: '', num_parcelas: '', valor_parcela: '', saldo_restante: '',
+  indice_id: '', data_proposta: '', status: 'pendente', observacoes: ''
 };
 
 export default function Propostas() {
@@ -49,7 +49,7 @@ export default function Propostas() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_proposta: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, data_proposta: item.data_proposta?.split('T')[0] || '', valor_proposta: item.valor_proposta || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '' });
+    setForm({ ...emptyForm, ...item, data_proposta: item.data_proposta?.split('T')[0] || '', valor_proposta: item.valor_proposta || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '' });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -59,6 +59,8 @@ export default function Propostas() {
       valor_proposta: Number(form.valor_proposta) || 0,
       valor_entrada: Number(form.valor_entrada) || 0,
       num_parcelas: Number(form.num_parcelas) || 0,
+      valor_parcela: Number(form.valor_parcela) || 0,
+      saldo_restante: Number(form.saldo_restante) || 0,
     };
     const uni = unidades.find(u => u.id === form.unidade_id);
     if (uni) {
@@ -87,6 +89,8 @@ export default function Propostas() {
       valor_total: Number(item.valor_proposta) || 0,
       valor_entrada: Number(item.valor_entrada) || 0,
       num_parcelas: Number(item.num_parcelas) || 0,
+      valor_parcela: Number(item.valor_parcela) || 0,
+      saldo_restante: Number(item.saldo_restante) || 0,
       indice_id: item.indice_id || '',
       carencia_meses: 0,
       status: 'aguardando_assinatura',
@@ -214,6 +218,8 @@ export default function Propostas() {
             <div><Label>Valor da Proposta *</Label><Input type="number" value={form.valor_proposta} onChange={e => setForm(f => ({ ...f, valor_proposta: e.target.value }))} /></div>
             <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
+            <div><Label>Valor da Parcela</Label><Input type="number" value={form.valor_parcela} onChange={e => setForm(f => ({ ...f, valor_parcela: e.target.value }))} /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><Input type="number" value={form.saldo_restante} onChange={e => setForm(f => ({ ...f, saldo_restante: e.target.value }))} /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>

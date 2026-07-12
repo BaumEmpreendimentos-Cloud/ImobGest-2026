@@ -13,7 +13,7 @@ import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/fo
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
-  indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
+  valor_parcela: '', saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
   status: 'aguardando_assinatura', observacoes: ''
 };
 
@@ -52,7 +52,7 @@ export default function Contratos() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_assinatura: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '' });
+    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '' });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -66,7 +66,8 @@ export default function Contratos() {
     };
     const uni = unidades.find(u => u.id === form.unidade_id);
     if (uni) {
-      payload.empreendimento_id = uni.empreendimento_id;
+      payload.valor_parcela = Number(form.valor_parcela) || 0;
+      payload.saldo_restante = Number(form.saldo_restante) || 0;
     }
     if (editing) {
       await base44.entities.Contrato.update(editing.id, payload);
@@ -89,14 +90,17 @@ export default function Contratos() {
   const generateParcels = async (contrato) => {
     setGeneratingParcels(contrato.id);
     const valorEntrada = contrato.valor_entrada || 0;
-    const valorRestante = (contrato.valor_total || 0) - valorEntrada;
     const numParcelas = contrato.num_parcelas || 0;
+    const valorParcelaDefinido = Number(contrato.valor_parcela) || 0;
+    const valorTotalParcelas = valorParcelaDefinido * numParcelas;
+    const saldoRestante = Number(contrato.saldo_restante) || 0;
+    const valorRestante = (contrato.valor_total || 0) - valorEntrada - valorTotalParcelas - saldoRestante;
     if (numParcelas === 0 || valorRestante <= 0) {
       alert('Contrato sem parcelas ou valor insuficiente para gerar parcelas.');
       setGeneratingParcels(null);
       return;
     }
-    const valorParcela = valorRestante / numParcelas;
+    const valorParcela = valorParcelaDefinido || (valorRestante / numParcelas);
     const dataBase = new Date(contrato.data_assinatura || new Date());
     const carencia = contrato.carencia_meses || 0;
     const parcelas = [];
@@ -248,6 +252,8 @@ export default function Contratos() {
             <div><Label>Valor Total *</Label><Input type="number" value={form.valor_total} onChange={e => setForm(f => ({ ...f, valor_total: e.target.value }))} /></div>
             <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
+            <div><Label>Valor da Parcela</Label><Input type="number" value={form.valor_parcela} onChange={e => setForm(f => ({ ...f, valor_parcela: e.target.value }))} /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><Input type="number" value={form.saldo_restante} onChange={e => setForm(f => ({ ...f, saldo_restante: e.target.value }))} /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
