@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -33,6 +33,7 @@ export default function Financeiro() {
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
+  const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
 
   const loadData = async () => {
     setLoading(true);
@@ -124,9 +125,38 @@ export default function Financeiro() {
     setForm(f => ({ ...f, fornecedor_id: novoForn.id }));
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Excluir este lançamento?')) return;
-    await base44.entities.LancamentoFinanceiro.delete(id);
+  const handleDelete = (item) => {
+    let linked = [];
+    let hasNota = false;
+    let hasParcelas = false;
+
+    if (item.numero_nota) {
+      hasNota = true;
+      linked = items.filter(l => l.numero_nota === item.numero_nota);
+    } else if (item.parcela_total > 1) {
+      hasParcelas = true;
+      linked = items.filter(l => l.descricao === item.descricao && l.parcela_total === item.parcela_total && l.condicao_pagamento === 'parcelado');
+    } else {
+      linked = [item];
+    }
+
+    setDeleteConf({ open: true, item, linked, hasNota, hasParcelas });
+  };
+
+  const confirmDelete = async () => {
+    const { item, linked, hasNota } = deleteConf;
+    setDeleteConf(prev => ({ ...prev, open: false }));
+    const ids = linked.map(l => l.id);
+    if (hasNota && item.numero_nota) {
+      await Promise.all([
+        base44.entities.LancamentoFinanceiro.deleteMany({ numero_nota: item.numero_nota }),
+        base44.entities.ItemNota.deleteMany({ numero_nota: item.numero_nota }),
+      ]);
+    } else if (ids.length > 1) {
+      await base44.entities.LancamentoFinanceiro.deleteMany({ id: { $in: ids } });
+    } else {
+      await base44.entities.LancamentoFinanceiro.delete(item.id);
+    }
     loadData();
   };
 
@@ -260,7 +290,7 @@ export default function Financeiro() {
                 <td className="px-4 py-2">
                   <div className="flex gap-1 justify-end">
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
                   </div>
                 </td>
               </tr>
@@ -392,6 +422,43 @@ export default function Financeiro() {
         onOpenChange={setFornDialogOpen}
         onSaved={handleFornSaved}
       />
+
+      <Dialog open={deleteConf.open} onOpenChange={(v) => setDeleteConf(prev => ({ ...prev, open: v }))}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertTriangle className="w-5 h-5" />
+              Confirmar Exclusão
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-slate-600">
+              Tem certeza que deseja excluir o lançamento <strong>"{deleteConf.item?.descricao}"</strong>?
+            </p>
+            {deleteConf.hasNota && (
+              <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700 space-y-1">
+                <p className="font-semibold">⚠️ Esta nota possui {deleteConf.linked.length} lançamento(s) vinculado(s).</p>
+                <p>Todos os {deleteConf.linked.length} lançamento(s) da nota <strong>{deleteConf.item?.numero_nota}</strong> e seus itens detalhados serão excluídos.</p>
+              </div>
+            )}
+            {deleteConf.hasParcelas && !deleteConf.hasNota && (
+              <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-700 space-y-1">
+                <p className="font-semibold">⚠️ Este lançamento possui {deleteConf.linked.length} parcela(s) vinculada(s).</p>
+                <p>Todas as {deleteConf.linked.length} parcela(s) serão excluídas.</p>
+              </div>
+            )}
+            {!deleteConf.hasNota && !deleteConf.hasParcelas && (
+              <p className="text-sm text-slate-500">Esta ação não pode ser desfeita.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteConf(prev => ({ ...prev, open: false }))}>Cancelar</Button>
+            <Button variant="destructive" onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              <Trash2 className="w-4 h-4 mr-1" /> Excluir {deleteConf.linked.length > 1 ? `${deleteConf.linked.length} Registros` : 'Registro'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
