@@ -1,0 +1,293 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/components/ui/use-toast';
+import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { parseNFeXML } from '@/lib/nfeParser';
+import NotaPreviewCard from '@/components/notas/NotaPreviewCard';
+import { formatCurrency } from '@/lib/format';
+
+export default function ImportarNotas() {
+  const [empreendimentos, setEmpreendimentos] = useState([]);
+  const [empreendimentoId, setEmpreendimentoId] = useState('');
+  const [notas, setNotas] = useState([]);
+  const [importMode, setImportMode] = useState('por_nota');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [loadingEmp, setLoadingEmp] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    base44.entities.Empreendimento.list()
+      .then(setEmpreendimentos)
+      .catch(() => toast({ title: 'Erro ao carregar empreendimentos', variant: 'destructive' }))
+      .finally(() => setLoadingEmp(false));
+  }, []);
+
+  const handleFiles = async (fileList) => {
+    const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.xml'));
+    if (files.length === 0) {
+      toast({ title: 'Selecione apenas arquivos XML', variant: 'destructive' });
+      return;
+    }
+
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        const notaData = parseNFeXML(text);
+        setNotas(prev => [...prev, { id: `${Date.now()}-${file.name}-${Math.random()}`, fileName: file.name, nota: notaData, error: null }]);
+      } catch (err) {
+        setNotas(prev => [...prev, { id: `${Date.now()}-${file.name}-${Math.random()}`, fileName: file.name, nota: null, error: err.message }]);
+      }
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    handleFiles(e.dataTransfer.files);
+  };
+
+  const removeNota = (id) => {
+    setNotas(prev => prev.filter(n => n.id !== id));
+  };
+
+  const validNotas = notas.filter(n => n.nota);
+  const valorTotalNotas = validNotas.reduce((sum, n) => sum + n.nota.valorTotal, 0);
+
+  const handleImport = async () => {
+    if (!empreendimentoId) {
+      toast({ title: 'Selecione um empreendimento', variant: 'destructive' });
+      return;
+    }
+    if (validNotas.length === 0) {
+      toast({ title: 'Nenhuma nota válida para importar', variant: 'destructive' });
+      return;
+    }
+
+    setImporting(true);
+    setImportResult(null);
+
+    try {
+      // Buscar fornecedores existentes e criar os que não existem
+      const fornecedoresMap = {};
+
+      for (const n of validNotas) {
+        const cnpj = n.nota.fornecedor.cnpj;
+        if (!cnpj || fornecedoresMap[cnpj]) continue;
+
+        const existing = await base44.entities.Fornecedor.filter({ cnpj });
+        if (existing && existing.length > 0) {
+          fornecedoresMap[cnpj] = existing[0].id;
+        } else {
+          const novo = await base44.entities.Fornecedor.create({
+            nome: n.nota.fornecedor.nome,
+            cnpj: cnpj,
+            telefone: n.nota.fornecedor.telefone || undefined,
+            cidade: n.nota.fornecedor.cidade || undefined,
+            estado: n.nota.fornecedor.estado || undefined,
+            categoria_servico: 'construcao',
+          });
+          fornecedoresMap[cnpj] = novo.id;
+        }
+      }
+
+      // Construir lançamentos financeiros
+      const lancamentos = [];
+
+      for (const n of validNotas) {
+        const f = n.nota;
+        const fornecedorId = fornecedoresMap[f.fornecedor.cnpj] || undefined;
+        const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
+
+        if (importMode === 'por_nota') {
+          lancamentos.push({
+            tipo: 'despesa',
+            empreendimento_id: empreendimentoId,
+            categoria: 'material',
+            descricao: `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`,
+            valor: f.valorTotal,
+            data_vencimento: f.dataEmissao || undefined,
+            status: 'pendente',
+            fornecedor_id: fornecedorId,
+          });
+        } else {
+          for (const item of f.itens) {
+            lancamentos.push({
+              tipo: 'despesa',
+              empreendimento_id: empreendimentoId,
+              categoria: 'material',
+              descricao: `${nfLabel} - ${item.descricao || item.codigo}`,
+              valor: item.valor,
+              data_vencimento: f.dataEmissao || undefined,
+              status: 'pendente',
+              fornecedor_id: fornecedorId,
+            });
+          }
+        }
+      }
+
+      await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+
+      setImportResult({
+        success: true,
+        count: lancamentos.length,
+        fornecedores: Object.keys(fornecedoresMap).length,
+      });
+      setNotas([]);
+      toast({
+        title: `${lancamentos.length} despesa(s) criada(s) com sucesso!`,
+        description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
+      });
+    } catch (err) {
+      toast({
+        title: 'Erro ao importar notas',
+        description: err.message || 'Falha na importação',
+        variant: 'destructive',
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  if (loadingEmp) {
+    return (
+      <div className="flex items-center justify-center h-full py-20">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-5">
+      {/* Header */}
+      <div>
+        <h1 className="text-xl md:text-2xl font-bold text-[#1B3A5C]">Importar Notas Fiscais (XML)</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Importe arquivos XML de NF-e para gerar despesas de material no empreendimento selecionado.
+        </p>
+      </div>
+
+      {/* Upload zone */}
+      <Card
+        className={`p-6 border-2 border-dashed transition-colors cursor-pointer ${dragging ? 'border-[#E07B39] bg-orange-50' : 'border-border hover:border-muted-foreground/40'}`}
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".xml"
+          multiple
+          className="hidden"
+          onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
+        />
+        <div className="flex flex-col items-center justify-center text-center py-6 gap-2">
+          <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center">
+            <Upload className="w-6 h-6 text-[#E07B39]" />
+          </div>
+          <p className="font-medium text-sm">Arraste arquivos XML aqui ou clique para selecionar</p>
+          <p className="text-xs text-muted-foreground">Você pode selecionar vários arquivos .xml de NF-e</p>
+        </div>
+      </Card>
+
+      {/* Configuração de importação */}
+      {validNotas.length > 0 && (
+        <Card className="p-4 space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Empreendimento de Destino *</Label>
+              <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
+                <SelectTrigger><SelectValue placeholder="Selecione o empreendimento" /></SelectTrigger>
+                <SelectContent>
+                  {empreendimentos.map((emp) => (
+                    <SelectItem key={emp.id} value={emp.id}>{emp.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Modo de Importação</Label>
+              <RadioGroup value={importMode} onValueChange={setImportMode} className="flex gap-4 pt-2">
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="por_nota" id="por_nota" />
+                  <Label htmlFor="por_nota" className="text-sm font-normal cursor-pointer">Uma despesa por nota</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="por_item" id="por_item" />
+                  <Label htmlFor="por_item" className="text-sm font-normal cursor-pointer">Uma despesa por item</Label>
+                </div>
+              </RadioGroup>
+            </div>
+          </div>
+
+          {/* Resumo + botão importar */}
+          <div className="flex items-center justify-between pt-2 border-t">
+            <div className="text-sm">
+              <span className="text-muted-foreground">{validNotas.length} nota(s) · </span>
+              <span className="font-semibold text-[#1B3A5C]">{formatCurrency(valorTotalNotas)} em despesas</span>
+            </div>
+            <Button onClick={handleImport} disabled={importing} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+              {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importando...</> : <><FileUp className="w-4 h-4 mr-2" /> Importar Despesas</>}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Resultado de sucesso */}
+      {importResult && (
+        <Card className="p-4 border-green-200 bg-green-50">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
+            <div className="text-sm">
+              <p className="font-semibold text-green-800">{importResult.count} despesa(s) criada(s) com sucesso!</p>
+              <p className="text-green-700 text-xs">{importResult.fornecedores} fornecedor(es) vinculado(s) automaticamente.</p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Notas com erro */}
+      {notas.filter(n => n.error).length > 0 && (
+        <Card className="p-4 border-red-200 bg-red-50">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertCircle className="w-4 h-4 text-red-600" />
+            <p className="text-sm font-semibold text-red-800">Arquivos com erro de leitura</p>
+          </div>
+          <div className="space-y-1.5">
+            {notas.filter(n => n.error).map((n) => (
+              <div key={n.id} className="flex items-center justify-between text-xs">
+                <span className="text-red-700 font-mono">{n.fileName}</span>
+                <span className="text-red-600">{n.error}</span>
+                <Button variant="ghost" size="sm" onClick={() => removeNota(n.id)} className="h-6 px-2 text-red-600">
+                  Remover
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Preview das notas válidas */}
+      {validNotas.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <FileStack className="w-4 h-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">Notas importadas ({validNotas.length})</h2>
+          </div>
+          {validNotas.map((n) => (
+            <NotaPreviewCard key={n.id} nota={n.nota} onRemove={() => removeNota(n.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

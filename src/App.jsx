@@ -20,6 +20,7 @@ import Financeiro from './pages/Financeiro';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
+import ImportarNotas from './pages/ImportarNotas';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -61,6 +62,7 @@ const AuthenticatedApp = () => {
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/importar-notas" element={<ImportarNotas />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
