@@ -108,4 +108,6 @@ export const statusLabels = {
   pix: 'Pix',
   cartao_credito: 'Cartão de Crédito',
   debito_conta: 'Débito em Conta',
+  a_vista: 'À Vista',
+  parcelado: 'Parcelado',
 };

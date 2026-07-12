@@ -57,6 +57,23 @@
       ],
       "title": "Forma de Pagamento"
     },
+    "condicao_pagamento": {
+      "type": "string",
+      "enum": [
+        "a_vista",
+        "parcelado"
+      ],
+      "default": "a_vista",
+      "title": "Condi\u00e7\u00e3o de Pagamento"
+    },
+    "parcela_numero": {
+      "type": "number",
+      "title": "N\u00famero da Parcela"
+    },
+    "parcela_total": {
+      "type": "number",
+      "title": "Total de Parcelas"
+    },
     "numero_nota": {
       "type": "string",
       "title": "N\u00famero da Nota Fiscal"
@@ -81,6 +98,14 @@
     "contrato_id": {
       "type": "string",
       "title": "Contrato"
+    },
+    "fase_obra_id": {
+      "type": "string",
+      "title": "Fase da Obra"
+    },
+    "fase_obra_nome": {
+      "type": "string",
+      "title": "Nome da Fase da Obra"
     }
   },
   "required": [

@@ -6,14 +6,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
+import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
   valor: '', data_vencimento: '', data_pagamento: '', status: 'pendente',
-  fornecedor_id: '', comprador_id: '', contrato_id: ''
+  fornecedor_id: '', comprador_id: '', contrato_id: '',
+  condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: ''
 };
 
 export default function Financeiro() {
@@ -21,8 +23,10 @@ export default function Financeiro() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
   const [compradores, setCompradores] = useState([]);
+  const [fasesObra, setFasesObra] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [fornDialogOpen, setFornDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filterTipo, setFilterTipo] = useState('all');
@@ -33,16 +37,18 @@ export default function Financeiro() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [lans, emps, fors, comps] = await Promise.all([
+      const [lans, emps, fors, comps, fases] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
         base44.entities.Comprador.list('-created_date', 200),
+        base44.entities.FaseObra.filter({ ativa: true }),
       ]);
       setItems(lans);
       setEmpreendimentos(emps);
       setFornecedores(fors);
       setCompradores(comps);
+      setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -51,16 +57,71 @@ export default function Financeiro() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '' });
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1') });
     setEditing(item); setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    const payload = { ...form, valor: Number(form.valor) || 0 };
-    if (editing) await base44.entities.LancamentoFinanceiro.update(editing.id, payload);
-    else await base44.entities.LancamentoFinanceiro.create(payload);
+    const valor = Number(form.valor) || 0;
+    const fase = fasesObra.find(fa => fa.id === form.fase_obra_id);
+    const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
+
+    if (editing) {
+      const payload = { ...form, valor, fase_obra_id: form.fase_obra_id || undefined, fase_obra_nome: faseNome };
+      delete payload.num_parcelas;
+      await base44.entities.LancamentoFinanceiro.update(editing.id, payload);
+    } else {
+      if (form.condicao_pagamento === 'parcelado' && Number(form.num_parcelas) > 1) {
+        const numParc = Number(form.num_parcelas);
+        const valorParcela = Math.round((valor / numParc) * 100) / 100;
+        const baseDate = form.data_vencimento ? new Date(form.data_vencimento + 'T00:00:00') : new Date();
+
+        const lancamentos = [];
+        for (let i = 0; i < numParc; i++) {
+          const venc = new Date(baseDate);
+          venc.setMonth(venc.getMonth() + i);
+          lancamentos.push({
+            tipo: form.tipo,
+            empreendimento_id: form.empreendimento_id || undefined,
+            categoria: form.categoria,
+            descricao: `${form.descricao} (${i + 1}/${numParc})`,
+            valor: valorParcela,
+            data_vencimento: venc.toISOString().split('T')[0],
+            data_pagamento: form.data_pagamento || undefined,
+            forma_pagamento: form.forma_pagamento || undefined,
+            condicao_pagamento: 'parcelado',
+            parcela_numero: i + 1,
+            parcela_total: numParc,
+            numero_nota: form.numero_nota || undefined,
+            status: form.status,
+            fornecedor_id: form.fornecedor_id || undefined,
+            comprador_id: form.comprador_id || undefined,
+            fase_obra_id: form.fase_obra_id || undefined,
+            fase_obra_nome: faseNome,
+          });
+        }
+        await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+      } else {
+        const payload = {
+          ...form,
+          valor,
+          condicao_pagamento: 'a_vista',
+          parcela_numero: 1,
+          parcela_total: 1,
+          fase_obra_id: form.fase_obra_id || undefined,
+          fase_obra_nome: faseNome,
+        };
+        delete payload.num_parcelas;
+        await base44.entities.LancamentoFinanceiro.create(payload);
+      }
+    }
     setDialogOpen(false);
     loadData();
+  };
+
+  const handleFornSaved = (novoForn) => {
+    setFornecedores(prev => [...prev, novoForn]);
+    setForm(f => ({ ...f, fornecedor_id: novoForn.id }));
   };
 
   const handleDelete = async (id) => {
@@ -165,7 +226,14 @@ export default function Financeiro() {
           <tbody className="divide-y divide-slate-50">
             {filtered.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2 font-medium text-slate-700">{l.descricao}</td>
+                <td className="px-4 py-2 font-medium text-slate-700">
+                  {l.descricao}
+                  {l.parcela_total > 1 && (
+                    <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200 font-medium">
+                      {l.parcela_numero}/{l.parcela_total}
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-2">
                   {l.numero_nota ? (
                     <button
@@ -235,6 +303,22 @@ export default function Financeiro() {
             <div className="col-span-2"><Label>Descrição *</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             <div><Label>Valor *</Label><Input type="number" value={form.valor} onChange={e => setForm(f => ({ ...f, valor: e.target.value }))} /></div>
             <div>
+              <Label>Condição de Pagamento</Label>
+              <Select value={form.condicao_pagamento} onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="a_vista">À Vista</SelectItem>
+                  <SelectItem value="parcelado">Parcelado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {form.condicao_pagamento === 'parcelado' && !editing && (
+              <div>
+                <Label>Nº de Parcelas</Label>
+                <Input type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
+              </div>
+            )}
+            <div>
               <Label>Empreendimento</Label>
               <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
@@ -256,9 +340,26 @@ export default function Financeiro() {
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fornecedor</Label>
-                <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
+                <div className="flex gap-1">
+                  <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFornDialogOpen(true)}>
+                    <UserPlus className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+            {form.tipo === 'despesa' && (
+              <div>
+                <Label>Fase da Obra</Label>
+                <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v }))}>
                   <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
+                  </SelectContent>
                 </Select>
               </div>
             )}
@@ -284,6 +385,12 @@ export default function Financeiro() {
         onOpenChange={(v) => setDetalheNota(prev => ({ ...prev, open: v }))}
         lancamentoId={detalheNota.lancamentoId}
         fornecedorNome={detalheNota.fornecedorNome}
+      />
+
+      <FornecedorQuickDialog
+        open={fornDialogOpen}
+        onOpenChange={setFornDialogOpen}
+        onSaved={handleFornSaved}
       />
     </div>
   );

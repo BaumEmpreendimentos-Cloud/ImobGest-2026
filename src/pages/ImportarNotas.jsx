@@ -17,6 +17,8 @@ export default function ImportarNotas() {
   const [notas, setNotas] = useState([]);
   const [dataPagamento, setDataPagamento] = useState('');
   const [formaPagamento, setFormaPagamento] = useState('');
+  const [condicaoPagamento, setCondicaoPagamento] = useState('a_vista');
+  const [numParcelas, setNumParcelas] = useState('1');
   const [fasesObra, setFasesObra] = useState([]);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
@@ -117,33 +119,49 @@ export default function ImportarNotas() {
       // Criar uma despesa por nota + itens detalhados
       let totalDespesas = 0;
       let totalItens = 0;
+      const isParcelado = condicaoPagamento === 'parcelado' && Number(numParcelas) > 1;
+      const numParc = isParcelado ? Number(numParcelas) : 1;
 
       for (const n of validNotas) {
         const f = n.nota;
         const forn = fornecedoresMap[f.fornecedor.cnpj] || {};
         const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
+        const descBase = `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
+        const valorParcela = isParcelado ? Math.round((f.valorTotal / numParc) * 100) / 100 : f.valorTotal;
+        const baseDate = f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : (dataPagamento ? new Date(dataPagamento + 'T00:00:00') : new Date());
 
-        // 1. Criar a despesa (uma por nota)
-        const lancamento = await base44.entities.LancamentoFinanceiro.create({
-          tipo: 'despesa',
-          empreendimento_id: empreendimentoId,
-          categoria: 'material',
-          descricao: `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`,
-          valor: f.valorTotal,
-          data_vencimento: f.dataEmissao || undefined,
-          data_pagamento: dataPagamento || undefined,
-          forma_pagamento: formaPagamento || undefined,
-          numero_nota: nfLabel,
-          status: 'pendente',
-          fornecedor_id: forn.id || undefined,
-        });
-        totalDespesas++;
+        let firstLancamentoId = null;
 
-        // 2. Criar itens detalhados da nota
+        for (let i = 0; i < numParc; i++) {
+          const venc = new Date(baseDate);
+          venc.setMonth(venc.getMonth() + i);
+          const descricao = isParcelado ? `${descBase} (${i + 1}/${numParc})` : descBase;
+
+          const lancamento = await base44.entities.LancamentoFinanceiro.create({
+            tipo: 'despesa',
+            empreendimento_id: empreendimentoId,
+            categoria: 'material',
+            descricao,
+            valor: valorParcela,
+            data_vencimento: f.dataEmissao || venc.toISOString().split('T')[0],
+            data_pagamento: dataPagamento || undefined,
+            forma_pagamento: formaPagamento || undefined,
+            condicao_pagamento: isParcelado ? 'parcelado' : 'a_vista',
+            parcela_numero: i + 1,
+            parcela_total: numParc,
+            numero_nota: nfLabel,
+            status: 'pendente',
+            fornecedor_id: forn.id || undefined,
+          });
+          totalDespesas++;
+          if (i === 0) firstLancamentoId = lancamento.id;
+        }
+
+        // 2. Criar itens detalhados da nota (vinculados à primeira parcela)
         const itensData = f.itens.map((item) => {
           const fase = fasesObra.find(fa => fa.id === item.fase_obra_id);
           return {
-            lancamento_id: lancamento.id,
+            lancamento_id: firstLancamentoId,
             empreendimento_id: empreendimentoId,
             numero_nota: nfLabel,
             fornecedor_id: forn.id || undefined,
@@ -174,6 +192,8 @@ export default function ImportarNotas() {
       setNotas([]);
       setDataPagamento('');
       setFormaPagamento('');
+      setCondicaoPagamento('a_vista');
+      setNumParcelas('1');
       toast({
         title: `${totalDespesas} despesa(s) e ${totalItens} item(ns) criados!`,
         description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
@@ -281,6 +301,31 @@ export default function ImportarNotas() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          {/* Condição de pagamento */}
+          <div className="grid md:grid-cols-2 gap-4 pt-2 border-t">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Condição de Pagamento</Label>
+              <Select value={condicaoPagamento} onValueChange={setCondicaoPagamento}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="a_vista">À Vista</SelectItem>
+                  <SelectItem value="parcelado">Parcelado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {condicaoPagamento === 'parcelado' && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Nº de Parcelas (por nota)</Label>
+                <Input
+                  type="number"
+                  min="2"
+                  value={numParcelas}
+                  onChange={(e) => setNumParcelas(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           {/* Resumo + botão importar */}
