@@ -56,11 +56,12 @@
     "status": {
       "type": "string",
       "enum": [
+        "aguardando_assinatura",
         "ativo",
         "rescindido",
         "quitado"
       ],
-      "default": "ativo",
+      "default": "aguardando_assinatura",
       "title": "Status"
     },
     "observacoes": {

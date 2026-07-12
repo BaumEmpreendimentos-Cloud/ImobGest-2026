@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt } from 'lucide-react';
+import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
@@ -14,7 +14,7 @@ const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
   indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
-  status: 'ativo', observacoes: ''
+  status: 'aguardando_assinatura', observacoes: ''
 };
 
 export default function Contratos() {
@@ -143,6 +143,16 @@ export default function Contratos() {
     loadData();
   };
 
+  const confirmSignature = async (contrato) => {
+    const today = new Date().toISOString().split('T')[0];
+    await base44.entities.Contrato.update(contrato.id, {
+      status: 'ativo',
+      data_assinatura: contrato.data_assinatura || today,
+    });
+    const updated = { ...contrato, status: 'ativo', data_assinatura: contrato.data_assinatura || today };
+    await generateParcels(updated);
+  };
+
   const contractsComParcelas = new Set(parcelas.map(p => p.contrato_id));
   const uniLabel = (uid) => { const u = unidades.find(x => x.id === uid); return u ? `${u.numero} (${empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''})` : '—'; };
   const compLabel = (cid) => compradores.find(c => c.id === cid)?.nome || '—';
@@ -193,9 +203,15 @@ export default function Contratos() {
                   <td className="px-4 py-2 text-center"><span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[c.status]}`}>{statusLabels[c.status]}</span></td>
                   <td className="px-4 py-2">
                     <div className="flex gap-1 justify-end">
-                      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id || contractsComParcelas.has(c.id)} onClick={() => generateParcels(c)}>
-                        {generatingParcels === c.id ? 'Gerando...' : contractsComParcelas.has(c.id) ? <><FileCheck className="w-3 h-3 mr-1 text-green-500" /> Geradas</> : <><FileCheck className="w-3 h-3 mr-1" /> Parcelas</>}
-                      </Button>
+                      {c.status === 'aguardando_assinatura' ? (
+                        <Button size="sm" variant="outline" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" disabled={generatingParcels === c.id} onClick={() => confirmSignature(c)}>
+                          {generatingParcels === c.id ? 'Confirmando...' : <><PenLine className="w-3 h-3 mr-1" /> Confirmar Assinatura</>}
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id || contractsComParcelas.has(c.id)} onClick={() => generateParcels(c)}>
+                          {generatingParcels === c.id ? 'Gerando...' : contractsComParcelas.has(c.id) ? <><FileCheck className="w-3 h-3 mr-1 text-green-500" /> Geradas</> : <><FileCheck className="w-3 h-3 mr-1" /> Parcelas</>}
+                        </Button>
+                      )}
                       <Button size="sm" variant="ghost" className="h-7 text-xs text-[#E07B39]" asChild>
                         <Link to={`/contratos/${c.id}/extrato`}><Receipt className="w-3 h-3 mr-1" /> Extrato</Link>
                       </Button>
@@ -252,6 +268,7 @@ export default function Contratos() {
               <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="aguardando_assinatura">Aguardando Assinatura</SelectItem>
                   <SelectItem value="ativo">Ativo</SelectItem>
                   <SelectItem value="rescindido">Rescindido</SelectItem>
                   <SelectItem value="quitado">Quitado</SelectItem>

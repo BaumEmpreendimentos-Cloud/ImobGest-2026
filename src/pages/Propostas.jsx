@@ -77,7 +77,24 @@ export default function Propostas() {
   };
 
   const handleApprove = async (item) => {
-    await base44.entities.Proposta.update(item.id, { status: 'aprovada' });
+    const contratoNum = `CNT-${Date.now().toString().slice(-6)}`;
+    await base44.entities.Contrato.create({
+      numero_contrato: contratoNum,
+      unidade_id: item.unidade_id,
+      empreendimento_id: item.empreendimento_id || '',
+      comprador_id: item.comprador_id,
+      proposta_id: item.id,
+      valor_total: Number(item.valor_proposta) || 0,
+      valor_entrada: Number(item.valor_entrada) || 0,
+      num_parcelas: Number(item.num_parcelas) || 0,
+      indice_id: item.indice_id || '',
+      carencia_meses: 0,
+      status: 'aguardando_assinatura',
+    });
+    if (item.unidade_id) {
+      await base44.entities.Unidade.update(item.unidade_id, { status: 'vendido' });
+    }
+    await base44.entities.Proposta.update(item.id, { status: 'convertida_contrato' });
     loadData();
   };
 
