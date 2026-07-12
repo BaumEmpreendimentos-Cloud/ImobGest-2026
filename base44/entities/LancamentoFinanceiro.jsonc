@@ -57,6 +57,10 @@
       ],
       "title": "Forma de Pagamento"
     },
+    "numero_nota": {
+      "type": "string",
+      "title": "N\u00famero da Nota Fiscal"
+    },
     "status": {
       "type": "string",
       "enum": [

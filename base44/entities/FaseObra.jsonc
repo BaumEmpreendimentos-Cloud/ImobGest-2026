@@ -1,0 +1,23 @@
+{
+  "name": "FaseObra",
+  "type": "object",
+  "properties": {
+    "codigo": {
+      "type": "number",
+      "title": "C\u00f3digo"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Nome da Fase"
+    },
+    "ativa": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativa"
+    }
+  },
+  "required": [
+    "codigo",
+    "nome"
+  ]
+}

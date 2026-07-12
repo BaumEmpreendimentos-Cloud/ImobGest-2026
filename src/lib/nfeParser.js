@@ -68,6 +68,7 @@ export function parseNFeXML(xmlString) {
       quantidade: parseFloat(getText(prod, 'qCom')) || 0,
       valorUnitario: parseFloat(getText(prod, 'vUnCom')) || 0,
       valor: parseFloat(getText(prod, 'vProd')) || 0,
+      fase_obra_id: '',
     };
   });
 

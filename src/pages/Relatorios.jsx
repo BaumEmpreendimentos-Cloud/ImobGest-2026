@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2 } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2, Layers } from 'lucide-react';
 import { formatCurrency, statusLabels } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -10,22 +10,25 @@ export default function Relatorios() {
   const [lancamentos, setLancamentos] = useState([]);
   const [parcelas, setParcelas] = useState([]);
   const [contratos, setContratos] = useState([]);
+  const [itensNota, setItensNota] = useState([]);
   const [selectedEmp, setSelectedEmp] = useState('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [emps, lans, pars, conts] = await Promise.all([
+        const [emps, lans, pars, conts, itens] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 100),
           base44.entities.LancamentoFinanceiro.list('-created_date', 500),
           base44.entities.Parcela.list('-created_date', 500),
           base44.entities.Contrato.list('-created_date', 200),
+          base44.entities.ItemNota.list('-created_date', 500),
         ]);
         setEmpreendimentos(emps);
         setLancamentos(lans);
         setParcelas(pars);
         setContratos(conts);
+        setItensNota(itens);
       } catch (e) { console.error(e); }
       setLoading(false);
     };
@@ -59,6 +62,18 @@ export default function Relatorios() {
   const parcelasPendentes = filteredPars.filter(p => p.status === 'pendente').reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
 
   const valorContratos = filteredConts.reduce((s, c) => s + (c.valor_total || 0), 0);
+
+  // Custos por Fase de Obra
+  const filteredItens = itensNota.filter(i => selectedEmp === 'all' || i.empreendimento_id === selectedEmp);
+  const custosPorFase = {};
+  filteredItens.forEach(i => {
+    const fase = i.fase_obra_nome || 'Não classificado';
+    custosPorFase[fase] = (custosPorFase[fase] || 0) + (i.valor_total || 0);
+  });
+  const custosFaseData = Object.entries(custosPorFase)
+    .map(([fase, val]) => ({ fase, valor: Math.round(val * 100) / 100 }))
+    .sort((a, b) => b.valor - a.valor);
+  const totalCustosFase = custosFaseData.reduce((s, d) => s + d.valor, 0);
 
   // DRE by empreendimento
   const dreByEmp = empreendimentos.map(emp => {
@@ -158,6 +173,43 @@ export default function Relatorios() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Custos por Fase de Obra */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Layers className="w-4 h-4 text-[#E07B39]" />
+          <h2 className="font-semibold text-slate-700 text-sm">Custos por Fase de Obra</h2>
+        </div>
+        {custosFaseData.length > 0 ? (
+          <>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th className="text-left px-4 py-2">Fase</th>
+                  <th className="text-right px-4 py-2">Valor</th>
+                  <th className="text-right px-4 py-2 w-24">% do Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {custosFaseData.map(d => (
+                  <tr key={d.fase} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-medium text-slate-700">{d.fase}</td>
+                    <td className="px-4 py-2 text-right text-red-600">{formatCurrency(d.valor)}</td>
+                    <td className="px-4 py-2 text-right text-slate-500">{totalCustosFase > 0 ? ((d.valor / totalCustosFase) * 100).toFixed(1) : '0'}%</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-slate-50 font-medium">
+                <tr>
+                  <td className="px-4 py-2 text-slate-700">Total</td>
+                  <td className="px-4 py-2 text-right text-[#1B3A5C]">{formatCurrency(totalCustosFase)}</td>
+                  <td className="px-4 py-2 text-right text-slate-500">100%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </>
+        ) : <p className="text-sm text-slate-400 text-center py-8">Nenhum item de nota importado com fase vinculada.</p>}
       </div>
 
       {/* DRE por Empreendimento */}

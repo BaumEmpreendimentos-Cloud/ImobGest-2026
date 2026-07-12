@@ -21,6 +21,7 @@ import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
 import ImportarNotas from './pages/ImportarNotas';
+import FasesObra from './pages/FasesObra';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/importar-notas" element={<ImportarNotas />} />
+        <Route path="/fases-obra" element={<FasesObra />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

@@ -105,4 +105,7 @@ export const statusLabels = {
   baixa_pri: 'Baixa',
   media_pri: 'Média',
   alta_pri: 'Alta',
+  pix: 'Pix',
+  cartao_credito: 'Cartão de Crédito',
+  debito_conta: 'Débito em Conta',
 };

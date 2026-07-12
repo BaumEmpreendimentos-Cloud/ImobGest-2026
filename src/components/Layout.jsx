@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, Menu, X, ChevronRight, FileUp
+  BarChart3, Menu, X, ChevronRight, FileUp, Layers
 } from 'lucide-react';
 
 const navGroups = [
@@ -30,6 +30,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Importar NF-e', path: '/importar-notas', icon: FileUp },
+      { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
     ]
   },

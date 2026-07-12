@@ -3,7 +3,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/components/ui/use-toast';
 import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -16,9 +15,9 @@ export default function ImportarNotas() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [empreendimentoId, setEmpreendimentoId] = useState('');
   const [notas, setNotas] = useState([]);
-  const [importMode, setImportMode] = useState('por_nota');
   const [dataPagamento, setDataPagamento] = useState('');
   const [formaPagamento, setFormaPagamento] = useState('');
+  const [fasesObra, setFasesObra] = useState([]);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [loadingEmp, setLoadingEmp] = useState(true);
@@ -27,9 +26,15 @@ export default function ImportarNotas() {
   const { toast } = useToast();
 
   useEffect(() => {
-    base44.entities.Empreendimento.list()
-      .then(setEmpreendimentos)
-      .catch(() => toast({ title: 'Erro ao carregar empreendimentos', variant: 'destructive' }))
+    Promise.all([
+      base44.entities.Empreendimento.list(),
+      base44.entities.FaseObra.filter({ ativa: true }),
+    ])
+      .then(([emps, fases]) => {
+        setEmpreendimentos(emps);
+        setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
+      })
+      .catch(() => toast({ title: 'Erro ao carregar dados', variant: 'destructive' }))
       .finally(() => setLoadingEmp(false));
   }, []);
 
@@ -61,6 +66,15 @@ export default function ImportarNotas() {
     setNotas(prev => prev.filter(n => n.id !== id));
   };
 
+  const handleItemFaseChange = (notaId, itemIndex, faseId) => {
+    setNotas(prev => prev.map(n => {
+      if (n.id !== notaId) return n;
+      const updatedItens = [...n.nota.itens];
+      updatedItens[itemIndex] = { ...updatedItens[itemIndex], fase_obra_id: faseId };
+      return { ...n, nota: { ...n.nota, itens: updatedItens } };
+    }));
+  };
+
   const validNotas = notas.filter(n => n.nota);
   const valorTotalNotas = validNotas.reduce((sum, n) => sum + n.nota.valorTotal, 0);
 
@@ -78,7 +92,6 @@ export default function ImportarNotas() {
     setImportResult(null);
 
     try {
-      // Buscar fornecedores existentes e criar os que não existem
       const fornecedoresMap = {};
 
       for (const n of validNotas) {
@@ -87,7 +100,7 @@ export default function ImportarNotas() {
 
         const existing = await base44.entities.Fornecedor.filter({ cnpj });
         if (existing && existing.length > 0) {
-          fornecedoresMap[cnpj] = existing[0].id;
+          fornecedoresMap[cnpj] = { id: existing[0].id, nome: existing[0].nome };
         } else {
           const novo = await base44.entities.Fornecedor.create({
             nome: n.nota.fornecedor.nome,
@@ -97,58 +110,72 @@ export default function ImportarNotas() {
             estado: n.nota.fornecedor.estado || undefined,
             categoria_servico: 'construcao',
           });
-          fornecedoresMap[cnpj] = novo.id;
+          fornecedoresMap[cnpj] = { id: novo.id, nome: novo.nome };
         }
       }
 
-      // Construir lançamentos financeiros
-      const lancamentos = [];
+      // Criar uma despesa por nota + itens detalhados
+      let totalDespesas = 0;
+      let totalItens = 0;
 
       for (const n of validNotas) {
         const f = n.nota;
-        const fornecedorId = fornecedoresMap[f.fornecedor.cnpj] || undefined;
+        const forn = fornecedoresMap[f.fornecedor.cnpj] || {};
         const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
 
-        const lancamentoBase = {
+        // 1. Criar a despesa (uma por nota)
+        const lancamento = await base44.entities.LancamentoFinanceiro.create({
           tipo: 'despesa',
           empreendimento_id: empreendimentoId,
           categoria: 'material',
+          descricao: `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`,
+          valor: f.valorTotal,
           data_vencimento: f.dataEmissao || undefined,
           data_pagamento: dataPagamento || undefined,
           forma_pagamento: formaPagamento || undefined,
+          numero_nota: nfLabel,
           status: 'pendente',
-          fornecedor_id: fornecedorId,
-        };
+          fornecedor_id: forn.id || undefined,
+        });
+        totalDespesas++;
 
-        if (importMode === 'por_nota') {
-          lancamentos.push({
-            ...lancamentoBase,
-            descricao: `${nfLabel} - ${f.fornecedor.nome} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`,
-            valor: f.valorTotal,
-          });
-        } else {
-          for (const item of f.itens) {
-            lancamentos.push({
-              ...lancamentoBase,
-              descricao: `${nfLabel} - ${item.descricao || item.codigo}`,
-              valor: item.valor,
-            });
-          }
-        }
+        // 2. Criar itens detalhados da nota
+        const itensData = f.itens.map((item) => {
+          const fase = fasesObra.find(fa => fa.id === item.fase_obra_id);
+          return {
+            lancamento_id: lancamento.id,
+            empreendimento_id: empreendimentoId,
+            numero_nota: nfLabel,
+            fornecedor_id: forn.id || undefined,
+            fornecedor_nome: f.fornecedor.nome,
+            item_codigo: item.codigo,
+            item_descricao: item.descricao,
+            ncm: item.ncm,
+            unidade: item.unidade,
+            quantidade: item.quantidade,
+            valor_unitario: item.valorUnitario,
+            valor_total: item.valor,
+            fase_obra_id: item.fase_obra_id || undefined,
+            fase_obra_nome: fase ? `${fase.codigo} - ${fase.nome}` : undefined,
+            data_emissao: f.dataEmissao || undefined,
+          };
+        });
+
+        await base44.entities.ItemNota.bulkCreate(itensData);
+        totalItens += itensData.length;
       }
-
-      await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
 
       setImportResult({
         success: true,
-        count: lancamentos.length,
+        despesas: totalDespesas,
+        itens: totalItens,
         fornecedores: Object.keys(fornecedoresMap).length,
       });
       setNotas([]);
       setDataPagamento('');
       setFormaPagamento('');
       toast({
-        title: `${lancamentos.length} despesa(s) criada(s) com sucesso!`,
+        title: `${totalDespesas} despesa(s) e ${totalItens} item(ns) criados!`,
         description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
       });
     } catch (err) {
@@ -176,7 +203,7 @@ export default function ImportarNotas() {
       <div>
         <h1 className="text-xl md:text-2xl font-bold text-[#1B3A5C]">Importar Notas Fiscais (XML)</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Importe arquivos XML de NF-e para gerar despesas de material no empreendimento selecionado.
+          Importe XML de NF-e: cada nota gera uma despesa e salva todos os itens com fase da obra para relatórios detalhados.
         </p>
       </div>
 
@@ -208,31 +235,16 @@ export default function ImportarNotas() {
       {/* Configuração de importação */}
       {validNotas.length > 0 && (
         <Card className="p-4 space-y-4">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Empreendimento de Destino *</Label>
-              <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
-                <SelectTrigger><SelectValue placeholder="Selecione o empreendimento" /></SelectTrigger>
-                <SelectContent>
-                  {empreendimentos.map((emp) => (
-                    <SelectItem key={emp.id} value={emp.id}>{emp.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Modo de Importação</Label>
-              <RadioGroup value={importMode} onValueChange={setImportMode} className="flex gap-4 pt-2">
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="por_nota" id="por_nota" />
-                  <Label htmlFor="por_nota" className="text-sm font-normal cursor-pointer">Uma despesa por nota</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="por_item" id="por_item" />
-                  <Label htmlFor="por_item" className="text-sm font-normal cursor-pointer">Uma despesa por item</Label>
-                </div>
-              </RadioGroup>
-            </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Empreendimento de Destino *</Label>
+            <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
+              <SelectTrigger><SelectValue placeholder="Selecione o empreendimento" /></SelectTrigger>
+              <SelectContent>
+                {empreendimentos.map((emp) => (
+                  <SelectItem key={emp.id} value={emp.id}>{emp.nome}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Datas e forma de pagamento */}
@@ -290,7 +302,7 @@ export default function ImportarNotas() {
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
             <div className="text-sm">
-              <p className="font-semibold text-green-800">{importResult.count} despesa(s) criada(s) com sucesso!</p>
+              <p className="font-semibold text-green-800">{importResult.despesas} despesa(s) e {importResult.itens} item(ns) criados!</p>
               <p className="text-green-700 text-xs">{importResult.fornecedores} fornecedor(es) vinculado(s) automaticamente.</p>
             </div>
           </div>
@@ -326,7 +338,13 @@ export default function ImportarNotas() {
             <h2 className="text-sm font-semibold">Notas importadas ({validNotas.length})</h2>
           </div>
           {validNotas.map((n) => (
-            <NotaPreviewCard key={n.id} nota={n.nota} onRemove={() => removeNota(n.id)} />
+            <NotaPreviewCard
+              key={n.id}
+              nota={n.nota}
+              onRemove={() => removeNota(n.id)}
+              fasesObra={fasesObra}
+              onItemFaseChange={(itemIndex, faseId) => handleItemFaseChange(n.id, itemIndex, faseId)}
+            />
           ))}
         </div>
       )}

@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
@@ -27,6 +28,7 @@ export default function Financeiro() {
   const [filterTipo, setFilterTipo] = useState('all');
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [detalheNota, setDetalheNota] = useState({ open: false, lancamentoId: null, fornecedorNome: '' });
 
   const loadData = async () => {
     setLoading(true);
@@ -84,6 +86,7 @@ export default function Financeiro() {
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
+  const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
@@ -149,6 +152,8 @@ export default function Financeiro() {
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
               <th className="text-left px-4 py-2">Descrição</th>
+              <th className="text-left px-4 py-2">Nota</th>
+              <th className="text-left px-4 py-2">Fornecedor</th>
               <th className="text-left px-4 py-2">Empreendimento</th>
               <th className="text-left px-4 py-2">Categoria</th>
               <th className="text-left px-4 py-2">Vencimento</th>
@@ -161,6 +166,18 @@ export default function Financeiro() {
             {filtered.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
                 <td className="px-4 py-2 font-medium text-slate-700">{l.descricao}</td>
+                <td className="px-4 py-2">
+                  {l.numero_nota ? (
+                    <button
+                      onClick={() => setDetalheNota({ open: true, lancamentoId: l.id, fornecedorNome: fornName(l.fornecedor_id) })}
+                      className="flex items-center gap-1 text-[#E07B39] hover:underline font-medium"
+                    >
+                      <FileText className="w-3 h-3" />
+                      {l.numero_nota}
+                    </button>
+                  ) : <span className="text-slate-300">—</span>}
+                </td>
+                <td className="px-4 py-2 text-slate-500">{fornName(l.fornecedor_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria]}</td>
                 <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
@@ -180,7 +197,7 @@ export default function Financeiro() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -261,6 +278,13 @@ export default function Financeiro() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NotaDetalheDialog
+        open={detalheNota.open}
+        onOpenChange={(v) => setDetalheNota(prev => ({ ...prev, open: v }))}
+        lancamentoId={detalheNota.lancamentoId}
+        fornecedorNome={detalheNota.fornecedorNome}
+      />
     </div>
   );
 }
