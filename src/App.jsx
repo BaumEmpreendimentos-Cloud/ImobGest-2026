@@ -15,6 +15,7 @@ import Compradores from './pages/Compradores';
 import Fornecedores from './pages/Fornecedores';
 import Propostas from './pages/Propostas';
 import Contratos from './pages/Contratos';
+import ExtratoContrato from './pages/ExtratoContrato';
 import Parcelas from './pages/Parcelas';
 import Financeiro from './pages/Financeiro';
 import Indices from './pages/Indices';
@@ -58,6 +59,7 @@ const AuthenticatedApp = () => {
         <Route path="/fornecedores" element={<Fornecedores />} />
         <Route path="/propostas" element={<Propostas />} />
         <Route path="/contratos" element={<Contratos />} />
+        <Route path="/contratos/:id/extrato" element={<ExtratoContrato />} />
         <Route path="/parcelas" element={<Parcelas />} />
         <Route path="/financeiro" element={<Financeiro />} />
         <Route path="/indices" element={<Indices />} />

@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, ScrollText, FileCheck } from 'lucide-react';
+import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
@@ -21,7 +22,7 @@ export default function Contratos() {
   const [unidades, setUnidades] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [compradores, setCompradores] = useState([]);
-  const [indices, setIndices] = useState([]);
+  const [parcelas, setParcelas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -31,18 +32,18 @@ export default function Contratos() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [conts, unis, emps, comps, inds] = await Promise.all([
+      const [conts, unis, emps, comps, parcs] = await Promise.all([
         base44.entities.Contrato.list('-created_date', 200),
         base44.entities.Unidade.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Comprador.list('-created_date', 200),
-        base44.entities.IndiceMonetario.list('-created_date', 100),
+        base44.entities.Parcela.list('-created_date', 500),
       ]);
       setItems(conts);
       setUnidades(unis);
       setEmpreendimentos(emps);
       setCompradores(comps);
-      setIndices(inds);
+      setParcelas(parcs);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -139,8 +140,10 @@ export default function Contratos() {
     })));
     setGeneratingParcels(null);
     alert(`${parcelas.length} parcelas geradas com sucesso!`);
+    loadData();
   };
 
+  const contractsComParcelas = new Set(parcelas.map(p => p.contrato_id));
   const uniLabel = (uid) => { const u = unidades.find(x => x.id === uid); return u ? `${u.numero} (${empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''})` : '—'; };
   const compLabel = (cid) => compradores.find(c => c.id === cid)?.nome || '—';
 
@@ -190,8 +193,11 @@ export default function Contratos() {
                   <td className="px-4 py-2 text-center"><span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[c.status]}`}>{statusLabels[c.status]}</span></td>
                   <td className="px-4 py-2">
                     <div className="flex gap-1 justify-end">
-                      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id} onClick={() => generateParcels(c)}>
-                        {generatingParcels === c.id ? 'Gerando...' : <><FileCheck className="w-3 h-3 mr-1" /> Parcelas</>}
+                      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id || contractsComParcelas.has(c.id)} onClick={() => generateParcels(c)}>
+                        {generatingParcels === c.id ? 'Gerando...' : contractsComParcelas.has(c.id) ? <><FileCheck className="w-3 h-3 mr-1 text-green-500" /> Geradas</> : <><FileCheck className="w-3 h-3 mr-1" /> Parcelas</>}
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs text-[#E07B39]" asChild>
+                        <Link to={`/contratos/${c.id}/extrato`}><Receipt className="w-3 h-3 mr-1" /> Extrato</Link>
                       </Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(c)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(c.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
@@ -230,7 +236,12 @@ export default function Contratos() {
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{indices.map(i => <SelectItem key={i.id} value={i.id}>{i.nome} — {i.mes_referencia}</SelectItem>)}</SelectContent>
+                <SelectContent>
+                  <SelectItem value="INCC">INCC</SelectItem>
+                  <SelectItem value="IPCA">IPCA</SelectItem>
+                  <SelectItem value="IGP-M">IGP-M</SelectItem>
+                  <SelectItem value="SELIC">SELIC</SelectItem>
+                </SelectContent>
               </Select>
             </div>
             <div><Label>Data Assinatura</Label><Input type="date" value={form.data_assinatura} onChange={e => setForm(f => ({ ...f, data_assinatura: e.target.value }))} /></div>

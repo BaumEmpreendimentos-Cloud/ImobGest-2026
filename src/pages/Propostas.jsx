@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, FileText, Check, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, FileText, Check, X, UserPlus } from 'lucide-react';
+import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
@@ -20,28 +21,26 @@ export default function Propostas() {
   const [unidades, setUnidades] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [compradores, setCompradores] = useState([]);
-  const [indices, setIndices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filterStatus, setFilterStatus] = useState('all');
+  const [compDialogOpen, setCompDialogOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [props, unis, emps, comps, inds] = await Promise.all([
+      const [props, unis, emps, comps] = await Promise.all([
         base44.entities.Proposta.list('-created_date', 200),
         base44.entities.Unidade.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Comprador.list('-created_date', 200),
-        base44.entities.IndiceMonetario.list('-created_date', 100),
       ]);
       setItems(props);
       setUnidades(unis);
       setEmpreendimentos(emps);
       setCompradores(comps);
-      setIndices(inds);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -85,6 +84,11 @@ export default function Propostas() {
   const handleReject = async (item) => {
     await base44.entities.Proposta.update(item.id, { status: 'rejeitada' });
     loadData();
+  };
+
+  const handleCompSaved = (novoComp) => {
+    setCompradores(prev => [...prev, novoComp]);
+    setForm(f => ({ ...f, comprador_id: novoComp.id }));
   };
 
   const filtered = items.filter(p => filterStatus === 'all' || p.status === filterStatus);
@@ -180,10 +184,15 @@ export default function Propostas() {
             </div>
             <div className="col-span-2">
               <Label>Comprador *</Label>
-              <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-              </Select>
+              <div className="flex gap-1">
+                <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCompDialogOpen(true)}>
+                  <UserPlus className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
             <div><Label>Valor da Proposta *</Label><Input type="number" value={form.valor_proposta} onChange={e => setForm(f => ({ ...f, valor_proposta: e.target.value }))} /></div>
             <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
@@ -192,7 +201,12 @@ export default function Propostas() {
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{indices.map(i => <SelectItem key={i.id} value={i.id}>{i.nome} — {i.mes_referencia}</SelectItem>)}</SelectContent>
+                <SelectContent>
+                  <SelectItem value="INCC">INCC</SelectItem>
+                  <SelectItem value="IPCA">IPCA</SelectItem>
+                  <SelectItem value="IGP-M">IGP-M</SelectItem>
+                  <SelectItem value="SELIC">SELIC</SelectItem>
+                </SelectContent>
               </Select>
             </div>
             <div><Label>Data da Proposta</Label><Input type="date" value={form.data_proposta} onChange={e => setForm(f => ({ ...f, data_proposta: e.target.value }))} /></div>
@@ -216,6 +230,12 @@ export default function Propostas() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CompradorQuickDialog
+        open={compDialogOpen}
+        onOpenChange={setCompDialogOpen}
+        onSaved={handleCompSaved}
+      />
     </div>
   );
 }
