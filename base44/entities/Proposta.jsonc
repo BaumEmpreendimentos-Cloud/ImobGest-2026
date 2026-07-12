@@ -1,0 +1,64 @@
+{
+  "name": "Proposta",
+  "type": "object",
+  "properties": {
+    "unidade_id": {
+      "type": "string",
+      "title": "Unidade"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "comprador_id": {
+      "type": "string",
+      "title": "Comprador"
+    },
+    "corretor_id": {
+      "type": "string",
+      "title": "Corretor"
+    },
+    "valor_proposta": {
+      "type": "number",
+      "title": "Valor da Proposta"
+    },
+    "valor_entrada": {
+      "type": "number",
+      "title": "Valor de Entrada"
+    },
+    "num_parcelas": {
+      "type": "number",
+      "title": "N\u00famero de Parcelas"
+    },
+    "indice_id": {
+      "type": "string",
+      "title": "\u00cdndice de Atualiza\u00e7\u00e3o"
+    },
+    "data_proposta": {
+      "type": "string",
+      "format": "date",
+      "title": "Data da Proposta"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aprovada",
+        "rejeitada",
+        "convertida_contrato"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    },
+    "observacoes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "unidade_id",
+    "comprador_id",
+    "valor_proposta",
+    "status"
+  ]
+}

@@ -6,7 +6,20 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-// Add page imports here
+import Layout from './components/Layout';
+import Dashboard from './pages/Dashboard';
+import Empreendimentos from './pages/Empreendimentos';
+import EmpreendimentoDetail from './pages/EmpreendimentoDetail';
+import Estoque from './pages/Estoque';
+import Compradores from './pages/Compradores';
+import Fornecedores from './pages/Fornecedores';
+import Propostas from './pages/Propostas';
+import Contratos from './pages/Contratos';
+import Parcelas from './pages/Parcelas';
+import Financeiro from './pages/Financeiro';
+import Indices from './pages/Indices';
+import Agenda from './pages/Agenda';
+import Relatorios from './pages/Relatorios';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -34,7 +47,21 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/empreendimentos" element={<Empreendimentos />} />
+        <Route path="/empreendimentos/:id" element={<EmpreendimentoDetail />} />
+        <Route path="/estoque" element={<Estoque />} />
+        <Route path="/compradores" element={<Compradores />} />
+        <Route path="/fornecedores" element={<Fornecedores />} />
+        <Route path="/propostas" element={<Propostas />} />
+        <Route path="/contratos" element={<Contratos />} />
+        <Route path="/parcelas" element={<Parcelas />} />
+        <Route path="/financeiro" element={<Financeiro />} />
+        <Route path="/indices" element={<Indices />} />
+        <Route path="/agenda" element={<Agenda />} />
+        <Route path="/relatorios" element={<Relatorios />} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

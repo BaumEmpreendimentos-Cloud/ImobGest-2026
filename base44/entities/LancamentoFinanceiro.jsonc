@@ -1,0 +1,80 @@
+{
+  "name": "LancamentoFinanceiro",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "receita",
+        "despesa"
+      ],
+      "default": "despesa",
+      "title": "Tipo"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "vendas",
+        "obra",
+        "material",
+        "servico",
+        "administrativo",
+        "marketing",
+        "impostos",
+        "outros"
+      ],
+      "default": "outros",
+      "title": "Categoria"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "valor": {
+      "type": "number",
+      "title": "Valor"
+    },
+    "data_vencimento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Vencimento"
+    },
+    "data_pagamento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Pagamento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "pago"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    },
+    "fornecedor_id": {
+      "type": "string",
+      "title": "Fornecedor"
+    },
+    "comprador_id": {
+      "type": "string",
+      "title": "Comprador"
+    },
+    "contrato_id": {
+      "type": "string",
+      "title": "Contrato"
+    }
+  },
+  "required": [
+    "tipo",
+    "categoria",
+    "descricao",
+    "valor",
+    "status"
+  ]
+}

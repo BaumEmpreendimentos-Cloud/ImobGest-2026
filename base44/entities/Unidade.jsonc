@@ -1,0 +1,70 @@
+{
+  "name": "Unidade",
+  "type": "object",
+  "properties": {
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "bloco_id": {
+      "type": "string",
+      "title": "Bloco/Torre"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "apartamento",
+        "sala",
+        "loja",
+        "lote"
+      ],
+      "default": "apartamento",
+      "title": "Tipo de Unidade"
+    },
+    "numero": {
+      "type": "string",
+      "title": "N\u00famero"
+    },
+    "andar": {
+      "type": "string",
+      "title": "Andar"
+    },
+    "metragem": {
+      "type": "number",
+      "title": "Metragem (m\u00b2)"
+    },
+    "valor_tabela": {
+      "type": "number",
+      "title": "Valor de Tabela"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "disponivel",
+        "reservado",
+        "vendido"
+      ],
+      "default": "disponivel",
+      "title": "Status"
+    },
+    "dormitorios": {
+      "type": "number",
+      "title": "Dormit\u00f3rios"
+    },
+    "banheiros": {
+      "type": "number",
+      "title": "Banheiros"
+    },
+    "vagas": {
+      "type": "number",
+      "title": "Vagas de Garagem"
+    }
+  },
+  "required": [
+    "empreendimento_id",
+    "bloco_id",
+    "tipo",
+    "numero",
+    "status"
+  ]
+}

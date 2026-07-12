@@ -1,0 +1,51 @@
+{
+  "name": "Comprador",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "title": "Nome / Raz\u00e3o Social"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "title": "CPF / CNPJ"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "title": "E-mail"
+    },
+    "telefone": {
+      "type": "string",
+      "title": "Telefone"
+    },
+    "endereco": {
+      "type": "string",
+      "title": "Endere\u00e7o"
+    },
+    "cidade": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "estado": {
+      "type": "string",
+      "title": "Estado"
+    },
+    "profissao": {
+      "type": "string",
+      "title": "Profiss\u00e3o"
+    },
+    "renda": {
+      "type": "number",
+      "title": "Renda Mensal"
+    },
+    "observacoes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "nome",
+    "cpf_cnpj"
+  ]
+}

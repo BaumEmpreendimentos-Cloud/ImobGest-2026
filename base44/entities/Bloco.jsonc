@@ -1,0 +1,37 @@
+{
+  "name": "Bloco",
+  "type": "object",
+  "properties": {
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Nome do Bloco/Torre"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "torre",
+        "bloco",
+        "quadra"
+      ],
+      "default": "torre",
+      "title": "Tipo"
+    },
+    "andares": {
+      "type": "number",
+      "title": "N\u00famero de Andares"
+    },
+    "unidades_por_andar": {
+      "type": "number",
+      "title": "Unidades por Andar"
+    }
+  },
+  "required": [
+    "empreendimento_id",
+    "nome",
+    "tipo"
+  ]
+}

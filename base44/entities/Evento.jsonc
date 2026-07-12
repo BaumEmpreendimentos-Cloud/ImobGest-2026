@@ -1,0 +1,70 @@
+{
+  "name": "Evento",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "title": "T\u00edtulo"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "vencimento_parcela",
+        "vencimento_contrato",
+        "reuniao_obra",
+        "vistoria",
+        "compromisso_fornecedor",
+        "outro"
+      ],
+      "default": "outro",
+      "title": "Tipo"
+    },
+    "data_hora": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Data e Hora"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "contrato_id": {
+      "type": "string",
+      "title": "Contrato"
+    },
+    "fornecedor_id": {
+      "type": "string",
+      "title": "Fornecedor"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "concluido",
+        "cancelado"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    },
+    "prioridade": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta"
+      ],
+      "default": "media",
+      "title": "Prioridade"
+    }
+  },
+  "required": [
+    "titulo",
+    "tipo",
+    "data_hora",
+    "status"
+  ]
+}

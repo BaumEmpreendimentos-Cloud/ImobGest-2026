@@ -1,0 +1,74 @@
+{
+  "name": "Empreendimento",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "title": "Nome do Empreendimento"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "vertical",
+        "loteamento",
+        "misto"
+      ],
+      "default": "vertical",
+      "title": "Tipo"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planejamento",
+        "em_obra",
+        "pronto",
+        "entregue"
+      ],
+      "default": "planejamento",
+      "title": "Status"
+    },
+    "endereco": {
+      "type": "string",
+      "title": "Endere\u00e7o"
+    },
+    "cidade": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "estado": {
+      "type": "string",
+      "title": "Estado"
+    },
+    "cep": {
+      "type": "string",
+      "title": "CEP"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de In\u00edcio"
+    },
+    "data_prevista_entrega": {
+      "type": "string",
+      "format": "date",
+      "title": "Previs\u00e3o de Entrega"
+    },
+    "orcamento_total_obra": {
+      "type": "number",
+      "title": "Or\u00e7amento Total da Obra"
+    },
+    "valor_total_vendas": {
+      "type": "number",
+      "title": "Valor Total de Vendas"
+    }
+  },
+  "required": [
+    "nome",
+    "tipo",
+    "status"
+  ]
+}

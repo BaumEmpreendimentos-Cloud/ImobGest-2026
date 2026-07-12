@@ -1,0 +1,39 @@
+{
+  "name": "IndiceMonetario",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "enum": [
+        "INCC",
+        "IPCA",
+        "IGP-M",
+        "SELIC",
+        "outros"
+      ],
+      "default": "INCC",
+      "title": "\u00cdndice"
+    },
+    "mes_referencia": {
+      "type": "string",
+      "title": "M\u00eas de Refer\u00eancia (YYYY-MM)"
+    },
+    "valor": {
+      "type": "number",
+      "title": "Valor (%) - Varia\u00e7\u00e3o Mensal"
+    },
+    "valor_acumulado": {
+      "type": "number",
+      "title": "Valor Acumulado (%) - Base 100"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    }
+  },
+  "required": [
+    "nome",
+    "mes_referencia",
+    "valor"
+  ]
+}

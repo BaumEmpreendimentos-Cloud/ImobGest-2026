@@ -1,0 +1,266 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+
+const emptyForm = {
+  tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
+  valor: '', data_vencimento: '', data_pagamento: '', status: 'pendente',
+  fornecedor_id: '', comprador_id: '', contrato_id: ''
+};
+
+export default function Financeiro() {
+  const [items, setItems] = useState([]);
+  const [empreendimentos, setEmpreendimentos] = useState([]);
+  const [fornecedores, setFornecedores] = useState([]);
+  const [compradores, setCompradores] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [filterTipo, setFilterTipo] = useState('all');
+  const [filterEmp, setFilterEmp] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [lans, emps, fors, comps] = await Promise.all([
+        base44.entities.LancamentoFinanceiro.list('-created_date', 500),
+        base44.entities.Empreendimento.list('-created_date', 100),
+        base44.entities.Fornecedor.list('-created_date', 200),
+        base44.entities.Comprador.list('-created_date', 200),
+      ]);
+      setItems(lans);
+      setEmpreendimentos(emps);
+      setFornecedores(fors);
+      setCompradores(comps);
+    } catch (e) { console.error(e); }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
+  const openEdit = (item) => {
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '' });
+    setEditing(item); setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const payload = { ...form, valor: Number(form.valor) || 0 };
+    if (editing) await base44.entities.LancamentoFinanceiro.update(editing.id, payload);
+    else await base44.entities.LancamentoFinanceiro.create(payload);
+    setDialogOpen(false);
+    loadData();
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Excluir este lançamento?')) return;
+    await base44.entities.LancamentoFinanceiro.delete(id);
+    loadData();
+  };
+
+  const togglePago = async (item) => {
+    const newStatus = item.status === 'pago' ? 'pendente' : 'pago';
+    const update = { status: newStatus };
+    if (newStatus === 'pago' && !item.data_pagamento) {
+      update.data_pagamento = new Date().toISOString().split('T')[0];
+    }
+    await base44.entities.LancamentoFinanceiro.update(item.id, update);
+    loadData();
+  };
+
+  const filtered = items.filter(l =>
+    (filterTipo === 'all' || l.tipo === filterTipo) &&
+    (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
+    (filterStatus === 'all' || l.status === filterStatus)
+  );
+
+  const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
+
+  const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
+  const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
+  const saldo = totalReceitas - totalDespesas;
+
+  if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Lançamentos Financeiros</h1>
+          <p className="text-slate-500 text-sm mt-1">Receitas e despesas da operação</p>
+        </div>
+        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+          <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><ArrowUpCircle className="w-4 h-4 text-green-500" /><p className="text-xs text-slate-400">Receitas</p></div>
+          <p className="text-lg font-bold text-green-600">{formatCurrency(totalReceitas)}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><ArrowDownCircle className="w-4 h-4 text-red-500" /><p className="text-xs text-slate-400">Despesas</p></div>
+          <p className="text-lg font-bold text-red-600">{formatCurrency(totalDespesas)}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><Wallet className="w-4 h-4 text-slate-500" /><p className="text-xs text-slate-400">Saldo</p></div>
+          <p className={`text-lg font-bold ${saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(saldo)}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-3 mb-4">
+        <Select value={filterTipo} onValueChange={setFilterTipo}>
+          <SelectTrigger className="w-36"><SelectValue placeholder="Tipo" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos Tipos</SelectItem>
+            <SelectItem value="receita">Receitas</SelectItem>
+            <SelectItem value="despesa">Despesas</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterEmp} onValueChange={setFilterEmp}>
+          <SelectTrigger className="w-52"><SelectValue placeholder="Empreendimento" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos Empreendimentos</SelectItem>
+            {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos Status</SelectItem>
+            <SelectItem value="pendente">Pendente</SelectItem>
+            <SelectItem value="pago">Pago</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+            <tr>
+              <th className="text-left px-4 py-2">Descrição</th>
+              <th className="text-left px-4 py-2">Empreendimento</th>
+              <th className="text-left px-4 py-2">Categoria</th>
+              <th className="text-left px-4 py-2">Vencimento</th>
+              <th className="text-right px-4 py-2">Valor</th>
+              <th className="text-center px-4 py-2">Status</th>
+              <th className="px-4 py-2"></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {filtered.slice(0, 200).map(l => (
+              <tr key={l.id} className="hover:bg-slate-50">
+                <td className="px-4 py-2 font-medium text-slate-700">{l.descricao}</td>
+                <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
+                <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria]}</td>
+                <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
+                <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
+                  {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
+                </td>
+                <td className="px-4 py-2 text-center">
+                  <button onClick={() => togglePago(l)}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[l.status]}`}>{statusLabels[l.status]}</span>
+                  </button>
+                </td>
+                <td className="px-4 py-2">
+                  <div className="flex gap-1 justify-end">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? 'Editar Lançamento' : 'Novo Lançamento'}</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-2">
+            <div>
+              <Label>Tipo *</Label>
+              <Select value={form.tipo} onValueChange={v => setForm(f => ({ ...f, tipo: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="receita">Receita</SelectItem>
+                  <SelectItem value="despesa">Despesa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Categoria</Label>
+              <Select value={form.categoria} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="vendas">Vendas</SelectItem>
+                  <SelectItem value="obra">Obra</SelectItem>
+                  <SelectItem value="material">Material</SelectItem>
+                  <SelectItem value="servico">Serviço</SelectItem>
+                  <SelectItem value="administrativo">Administrativo</SelectItem>
+                  <SelectItem value="marketing">Marketing</SelectItem>
+                  <SelectItem value="impostos">Impostos</SelectItem>
+                  <SelectItem value="outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2"><Label>Descrição *</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+            <div><Label>Valor *</Label><Input type="number" value={form.valor} onChange={e => setForm(f => ({ ...f, valor: e.target.value }))} /></div>
+            <div>
+              <Label>Empreendimento</Label>
+              <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
+            <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
+            <div>
+              <Label>Status</Label>
+              <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pendente">Pendente</SelectItem>
+                  <SelectItem value="pago">Pago</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {form.tipo === 'despesa' && (
+              <div>
+                <Label>Fornecedor</Label>
+                <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+            {form.tipo === 'receita' && (
+              <div>
+                <Label>Comprador</Label>
+                <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

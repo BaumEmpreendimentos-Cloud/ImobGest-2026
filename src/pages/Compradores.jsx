@@ -1,0 +1,129 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react';
+import { formatCurrency } from '@/lib/format';
+
+const emptyForm = {
+  nome: '', cpf_cnpj: '', email: '', telefone: '',
+  endereco: '', cidade: '', estado: '', profissao: '', renda: '', observacoes: ''
+};
+
+export default function Compradores() {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [search, setSearch] = useState('');
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const data = await base44.entities.Comprador.list('-created_date', 200);
+      setItems(data);
+    } catch (e) { console.error(e); }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  const openCreate = () => { setForm(emptyForm); setEditing(null); setDialogOpen(true); };
+  const openEdit = (item) => { setForm({ ...emptyForm, ...item, renda: item.renda || '' }); setEditing(item); setDialogOpen(true); };
+
+  const handleSave = async () => {
+    const payload = { ...form, renda: Number(form.renda) || 0 };
+    if (editing) await base44.entities.Comprador.update(editing.id, payload);
+    else await base44.entities.Comprador.create(payload);
+    setDialogOpen(false);
+    loadData();
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Excluir este comprador?')) return;
+    await base44.entities.Comprador.delete(id);
+    loadData();
+  };
+
+  const filtered = items.filter(c =>
+    !search || c.nome?.toLowerCase().includes(search.toLowerCase()) || c.cpf_cnpj?.includes(search)
+  );
+
+  if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="p-6 lg:p-8 max-w-6xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Compradores</h1>
+          <p className="text-slate-500 text-sm mt-1">Cadastro e gestão de compradores</p>
+        </div>
+        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+          <Plus className="w-4 h-4 mr-1" /> Novo Comprador
+        </Button>
+      </div>
+
+      <Input placeholder="Buscar por nome ou CPF/CNPJ..." value={search} onChange={e => setSearch(e.target.value)} className="max-w-xs mb-4" />
+
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-400">Nenhum comprador cadastrado.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filtered.map(c => (
+            <div key={c.id} className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-[#1B3A5C] flex items-center justify-center flex-shrink-0">
+                    <span className="text-white text-sm font-medium">{c.nome?.charAt(0)?.toUpperCase() || '?'}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-slate-800 truncate">{c.nome}</p>
+                    <p className="text-xs text-slate-400">{c.cpf_cnpj}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(c)}><Pencil className="w-3.5 h-3.5 text-slate-500" /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDelete(c.id)}><Trash2 className="w-3.5 h-3.5 text-red-400" /></Button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 mt-3 text-xs text-slate-500">
+                {c.telefone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {c.telefone}</span>}
+                {c.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {c.email}</span>}
+                {c.renda > 0 && <span className="text-slate-400">Renda: {formatCurrency(c.renda)}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? 'Editar Comprador' : 'Novo Comprador'}</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-2">
+            <div className="col-span-2"><Label>Nome / Razão Social *</Label><Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} /></div>
+            <div><Label>CPF / CNPJ *</Label><Input value={form.cpf_cnpj} onChange={e => setForm(f => ({ ...f, cpf_cnpj: e.target.value }))} /></div>
+            <div><Label>Telefone</Label><Input value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} /></div>
+            <div className="col-span-2"><Label>E-mail</Label><Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>
+            <div className="col-span-2"><Label>Endereço</Label><Input value={form.endereco} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} /></div>
+            <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} /></div>
+            <div><Label>Estado</Label><Input value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))} /></div>
+            <div><Label>Profissão</Label><Input value={form.profissao} onChange={e => setForm(f => ({ ...f, profissao: e.target.value }))} /></div>
+            <div><Label>Renda Mensal</Label><Input type="number" value={form.renda} onChange={e => setForm(f => ({ ...f, renda: e.target.value }))} /></div>
+            <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,52 @@
+{
+  "name": "MedicaoObra",
+  "type": "object",
+  "properties": {
+    "contrato_fornecedor_id": {
+      "type": "string",
+      "title": "Contrato de Fornecedor"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "numero_medicao": {
+      "type": "number",
+      "title": "N\u00famero da Medi\u00e7\u00e3o"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "valor": {
+      "type": "number",
+      "title": "Valor da Medi\u00e7\u00e3o"
+    },
+    "data_medicao": {
+      "type": "string",
+      "format": "date",
+      "title": "Data da Medi\u00e7\u00e3o"
+    },
+    "data_pagamento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Pagamento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "paga"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    }
+  },
+  "required": [
+    "contrato_fornecedor_id",
+    "empreendimento_id",
+    "numero_medicao",
+    "valor",
+    "status"
+  ]
+}

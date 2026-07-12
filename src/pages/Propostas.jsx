@@ -1,0 +1,221 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Pencil, Trash2, FileText, Check, X } from 'lucide-react';
+import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+
+const emptyForm = {
+  unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
+  valor_proposta: '', valor_entrada: '', num_parcelas: '', indice_id: '',
+  data_proposta: '', status: 'pendente', observacoes: ''
+};
+
+export default function Propostas() {
+  const [items, setItems] = useState([]);
+  const [unidades, setUnidades] = useState([]);
+  const [empreendimentos, setEmpreendimentos] = useState([]);
+  const [compradores, setCompradores] = useState([]);
+  const [indices, setIndices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [filterStatus, setFilterStatus] = useState('all');
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [props, unis, emps, comps, inds] = await Promise.all([
+        base44.entities.Proposta.list('-created_date', 200),
+        base44.entities.Unidade.list('-created_date', 500),
+        base44.entities.Empreendimento.list('-created_date', 100),
+        base44.entities.Comprador.list('-created_date', 200),
+        base44.entities.IndiceMonetario.list('-created_date', 100),
+      ]);
+      setItems(props);
+      setUnidades(unis);
+      setEmpreendimentos(emps);
+      setCompradores(comps);
+      setIndices(inds);
+    } catch (e) { console.error(e); }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  const openCreate = () => { setForm({ ...emptyForm, data_proposta: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
+  const openEdit = (item) => {
+    setForm({ ...emptyForm, ...item, data_proposta: item.data_proposta?.split('T')[0] || '', valor_proposta: item.valor_proposta || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '' });
+    setEditing(item); setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const payload = {
+      ...form,
+      valor_proposta: Number(form.valor_proposta) || 0,
+      valor_entrada: Number(form.valor_entrada) || 0,
+      num_parcelas: Number(form.num_parcelas) || 0,
+    };
+    const uni = unidades.find(u => u.id === form.unidade_id);
+    if (uni) {
+      payload.empreendimento_id = uni.empreendimento_id;
+    }
+    if (editing) await base44.entities.Proposta.update(editing.id, payload);
+    else await base44.entities.Proposta.create(payload);
+    setDialogOpen(false);
+    loadData();
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Excluir esta proposta?')) return;
+    await base44.entities.Proposta.delete(id);
+    loadData();
+  };
+
+  const handleApprove = async (item) => {
+    await base44.entities.Proposta.update(item.id, { status: 'aprovada' });
+    loadData();
+  };
+
+  const handleReject = async (item) => {
+    await base44.entities.Proposta.update(item.id, { status: 'rejeitada' });
+    loadData();
+  };
+
+  const filtered = items.filter(p => filterStatus === 'all' || p.status === filterStatus);
+  const uniLabel = (uid) => { const u = unidades.find(x => x.id === uid); return u ? `${u.numero} (${empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''})` : '—'; };
+  const compLabel = (cid) => compradores.find(c => c.id === cid)?.nome || '—';
+
+  if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Propostas</h1>
+          <p className="text-slate-500 text-sm mt-1">Gestão de propostas de venda</p>
+        </div>
+        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+          <Plus className="w-4 h-4 mr-1" /> Nova Proposta
+        </Button>
+      </div>
+
+      <Select value={filterStatus} onValueChange={setFilterStatus}>
+        <SelectTrigger className="w-48 mb-4"><SelectValue placeholder="Status" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Todos Status</SelectItem>
+          <SelectItem value="pendente">Pendente</SelectItem>
+          <SelectItem value="aprovada">Aprovada</SelectItem>
+          <SelectItem value="rejeitada">Rejeitada</SelectItem>
+          <SelectItem value="convertida_contrato">Convertida</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-400">Nenhuma proposta cadastrada.</p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th className="text-left px-4 py-2">Data</th>
+                <th className="text-left px-4 py-2">Unidade</th>
+                <th className="text-left px-4 py-2">Comprador</th>
+                <th className="text-right px-4 py-2">Valor</th>
+                <th className="text-right px-4 py-2">Entrada</th>
+                <th className="text-right px-4 py-2">Parcelas</th>
+                <th className="text-center px-4 py-2">Status</th>
+                <th className="px-4 py-2"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {filtered.map(p => (
+                <tr key={p.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-2 text-slate-500">{formatDate(p.data_proposta)}</td>
+                  <td className="px-4 py-2 font-medium text-slate-700">{uniLabel(p.unidade_id)}</td>
+                  <td className="px-4 py-2 text-slate-500">{compLabel(p.comprador_id)}</td>
+                  <td className="px-4 py-2 text-right font-medium">{formatCurrency(p.valor_proposta)}</td>
+                  <td className="px-4 py-2 text-right text-slate-500">{formatCurrency(p.valor_entrada)}</td>
+                  <td className="px-4 py-2 text-right text-slate-500">{p.num_parcelas || '—'}</td>
+                  <td className="px-4 py-2 text-center"><span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[p.status]}`}>{statusLabels[p.status]}</span></td>
+                  <td className="px-4 py-2">
+                    <div className="flex gap-1 justify-end">
+                      {p.status === 'pendente' && (
+                        <>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleApprove(p)} title="Aprovar"><Check className="w-3.5 h-3.5 text-green-500" /></Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleReject(p)} title="Rejeitar"><X className="w-3.5 h-3.5 text-red-400" /></Button>
+                        </>
+                      )}
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(p)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(p.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? 'Editar Proposta' : 'Nova Proposta'}</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-2">
+            <div className="col-span-2">
+              <Label>Unidade *</Label>
+              <Select value={form.unidade_id} onValueChange={v => setForm(f => ({ ...f, unidade_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>
+                  {unidades.map(u => <SelectItem key={u.id} value={u.id}>{u.numero} — {empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2">
+              <Label>Comprador *</Label>
+              <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div><Label>Valor da Proposta *</Label><Input type="number" value={form.valor_proposta} onChange={e => setForm(f => ({ ...f, valor_proposta: e.target.value }))} /></div>
+            <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
+            <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
+            <div>
+              <Label>Índice de Atualização</Label>
+              <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>{indices.map(i => <SelectItem key={i.id} value={i.id}>{i.nome} — {i.mes_referencia}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div><Label>Data da Proposta</Label><Input type="date" value={form.data_proposta} onChange={e => setForm(f => ({ ...f, data_proposta: e.target.value }))} /></div>
+            <div>
+              <Label>Status</Label>
+              <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pendente">Pendente</SelectItem>
+                  <SelectItem value="aprovada">Aprovada</SelectItem>
+                  <SelectItem value="rejeitada">Rejeitada</SelectItem>
+                  <SelectItem value="convertida_contrato">Convertida</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

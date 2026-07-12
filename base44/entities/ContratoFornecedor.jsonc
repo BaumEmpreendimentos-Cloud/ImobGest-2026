@@ -1,0 +1,54 @@
+{
+  "name": "ContratoFornecedor",
+  "type": "object",
+  "properties": {
+    "fornecedor_id": {
+      "type": "string",
+      "title": "Fornecedor"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "descricao_servico": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o do Servi\u00e7o"
+    },
+    "valor_total": {
+      "type": "number",
+      "title": "Valor Total do Contrato"
+    },
+    "valor_pago": {
+      "type": "number",
+      "default": 0,
+      "title": "Valor Pago"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de In\u00edcio"
+    },
+    "data_fim": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de T\u00e9rmino"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "concluido",
+        "cancelado"
+      ],
+      "default": "ativo",
+      "title": "Status"
+    }
+  },
+  "required": [
+    "fornecedor_id",
+    "empreendimento_id",
+    "descricao_servico",
+    "valor_total",
+    "status"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "name": "Parcela",
+  "type": "object",
+  "properties": {
+    "contrato_id": {
+      "type": "string",
+      "title": "Contrato"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "comprador_id": {
+      "type": "string",
+      "title": "Comprador"
+    },
+    "numero_parcela": {
+      "type": "number",
+      "title": "N\u00famero da Parcela"
+    },
+    "valor_original": {
+      "type": "number",
+      "title": "Valor Original"
+    },
+    "valor_atualizado": {
+      "type": "number",
+      "title": "Valor Atualizado"
+    },
+    "indice_id": {
+      "type": "string",
+      "title": "\u00cdndice Aplicado"
+    },
+    "mes_base_indice": {
+      "type": "string",
+      "title": "M\u00eas Base do \u00cdndice (YYYY-MM)"
+    },
+    "data_vencimento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Vencimento"
+    },
+    "data_pagamento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Pagamento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "paga",
+        "atrasada"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    },
+    "juros": {
+      "type": "number",
+      "default": 0,
+      "title": "Juros"
+    },
+    "multa": {
+      "type": "number",
+      "default": 0,
+      "title": "Multa"
+    },
+    "valor_pago": {
+      "type": "number",
+      "title": "Valor Pago"
+    }
+  },
+  "required": [
+    "contrato_id",
+    "numero_parcela",
+    "valor_original",
+    "data_vencimento",
+    "status"
+  ]
+}
