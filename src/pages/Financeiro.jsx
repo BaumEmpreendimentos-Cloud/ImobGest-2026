@@ -32,7 +32,7 @@ export default function Financeiro() {
   const [filterTipo, setFilterTipo] = useState('all');
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [detalheNota, setDetalheNota] = useState({ open: false, lancamentoId: null, fornecedorNome: '' });
+  const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
 
   const loadData = async () => {
     setLoading(true);
@@ -84,7 +84,7 @@ export default function Financeiro() {
             tipo: form.tipo,
             empreendimento_id: form.empreendimento_id || undefined,
             categoria: form.categoria,
-            descricao: `${form.descricao} (${i + 1}/${numParc})`,
+            descricao: form.descricao,
             valor: valorParcela,
             data_vencimento: venc.toISOString().split('T')[0],
             data_pagamento: form.data_pagamento || undefined,
@@ -237,7 +237,7 @@ export default function Financeiro() {
                 <td className="px-4 py-2">
                   {l.numero_nota ? (
                     <button
-                      onClick={() => setDetalheNota({ open: true, lancamentoId: l.id, fornecedorNome: fornName(l.fornecedor_id) })}
+                      onClick={() => setDetalheNota({ open: true, numeroNota: l.numero_nota, fornecedorNome: fornName(l.fornecedor_id) })}
                       className="flex items-center gap-1 text-[#E07B39] hover:underline font-medium"
                     >
                       <FileText className="w-3 h-3" />
@@ -383,7 +383,7 @@ export default function Financeiro() {
       <NotaDetalheDialog
         open={detalheNota.open}
         onOpenChange={(v) => setDetalheNota(prev => ({ ...prev, open: v }))}
-        lancamentoId={detalheNota.lancamentoId}
+        numeroNota={detalheNota.numeroNota}
         fornecedorNome={detalheNota.fornecedorNome}
       />
 

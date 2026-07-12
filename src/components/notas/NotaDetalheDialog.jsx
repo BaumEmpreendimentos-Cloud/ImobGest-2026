@@ -4,18 +4,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Loader2, FileText, Truck, Calendar } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 
-export default function NotaDetalheDialog({ lancamentoId, fornecedorNome, open, onOpenChange }) {
+export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, onOpenChange }) {
   const [itens, setItens] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!open || !lancamentoId) return;
+    if (!open || !numeroNota) return;
     setLoading(true);
-    base44.entities.ItemNota.filter({ lancamento_id: lancamentoId })
+    base44.entities.ItemNota.filter({ numero_nota: numeroNota })
       .then(setItens)
       .catch(() => setItens([]))
       .finally(() => setLoading(false));
-  }, [open, lancamentoId]);
+  }, [open, numeroNota]);
 
   const valorTotal = itens.reduce((s, i) => s + (i.valor_total || 0), 0);
 

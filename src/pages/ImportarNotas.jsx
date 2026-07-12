@@ -135,7 +135,7 @@ export default function ImportarNotas() {
         for (let i = 0; i < numParc; i++) {
           const venc = new Date(baseDate);
           venc.setMonth(venc.getMonth() + i);
-          const descricao = isParcelado ? `${descBase} (${i + 1}/${numParc})` : descBase;
+          const descricao = descBase;
 
           const lancamento = await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa',
