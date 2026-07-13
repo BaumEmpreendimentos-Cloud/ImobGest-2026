@@ -58,9 +58,16 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
 
       // 4. Create financial entry for the fine
       if (Number(valorMulta) > 0) {
+        let empId = contrato.empreendimento_id;
+        if (!empId && contrato.unidade_id) {
+          try {
+            const uni = await base44.entities.Unidade.get(contrato.unidade_id);
+            empId = uni?.empreendimento_id || '';
+          } catch (e) { empId = ''; }
+        }
         await base44.entities.LancamentoFinanceiro.create({
           tipo: 'receita',
-          empreendimento_id: contrato.empreendimento_id || '',
+          empreendimento_id: empId || '',
           categoria: 'vendas',
           descricao: `DIS${contrato.numero_contrato} — Multa rescisória`,
           valor: Number(valorMulta),

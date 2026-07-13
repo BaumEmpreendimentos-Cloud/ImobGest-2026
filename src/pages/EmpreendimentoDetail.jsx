@@ -66,8 +66,9 @@ export default function EmpreendimentoDetail() {
     loadData();
   };
 
+  const contratosValidos = contratos.filter(c => c.status !== 'rescindido');
   const vgvPotencial = unidades.reduce((s, u) => s + (u.valor_tabela || 0), 0);
-  const vendido = contratos.reduce((s, c) => s + (c.valor_total || 0), 0);
+  const vendido = contratosValidos.reduce((s, c) => s + (c.valor_total || 0), 0);
   const aVender = vgvPotencial - vendido;
   const receitasVendas = parcelas.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
   const valorAReceber = parcelas.filter(p => p.status !== 'paga').reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);

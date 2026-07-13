@@ -70,6 +70,7 @@ export default function Contratos() {
     };
     const uni = unidades.find(u => u.id === form.unidade_id);
     if (uni) {
+      payload.empreendimento_id = uni.empreendimento_id;
       payload.valor_parcela = Number(form.valor_parcela) || 0;
     }
     payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
@@ -232,6 +233,10 @@ export default function Contratos() {
                       {c.status === 'aguardando_assinatura' ? (
                         <Button size="sm" variant="outline" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" disabled={generatingParcels === c.id} onClick={() => confirmSignature(c)}>
                           {generatingParcels === c.id ? 'Confirmando...' : <><PenLine className="w-3 h-3 mr-1" /> Confirmar Assinatura</>}
+                        </Button>
+                      ) : c.status === 'rescindido' ? (
+                        <Button size="sm" variant="outline" className="h-7 text-xs opacity-50 cursor-not-allowed" disabled title="Contrato rescindido">
+                          <FileCheck className="w-3 h-3 mr-1 text-slate-300" /> Rescindido
                         </Button>
                       ) : (
                         <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id || contractsComParcelas.has(c.id)} onClick={() => generateParcels(c)}>
