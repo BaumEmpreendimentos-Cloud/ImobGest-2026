@@ -62,7 +62,7 @@ export default function Propostas() {
       valor_entrada: Number(form.valor_entrada) || 0,
       num_parcelas: Number(form.num_parcelas) || 0,
       valor_parcela: Number(form.valor_parcela) || 0,
-      saldo_restante: Number(form.saldo_restante) || 0,
+      saldo_restante: (Number(form.valor_proposta) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0),
       reforcos: (form.reforcos || []).map(r => ({ valor: Number(r.valor) || 0, data_pagamento: r.data_pagamento || '' })),
     };
     const uni = unidades.find(u => u.id === form.unidade_id);
@@ -227,7 +227,8 @@ export default function Propostas() {
             <div><Label>Valor de Entrada</Label><MoneyInput value={form.valor_entrada} onChange={v => setForm(f => ({ ...f, valor_entrada: v }))} /></div>
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
             <div><Label>Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
-            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={form.saldo_restante} onChange={v => setForm(f => ({ ...f, saldo_restante: v }))} /></div>
+            <ReforcosSection reforcos={form.reforcos || []} onChange={arr => setForm(f => ({ ...f, reforcos: arr }))} />
+            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={(Number(form.valor_proposta) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0)} disabled /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
@@ -253,7 +254,6 @@ export default function Propostas() {
                 </SelectContent>
               </Select>
             </div>
-            <ReforcosSection reforcos={form.reforcos || []} onChange={arr => setForm(f => ({ ...f, reforcos: arr }))} />
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
           </div>
           <DialogFooter>
