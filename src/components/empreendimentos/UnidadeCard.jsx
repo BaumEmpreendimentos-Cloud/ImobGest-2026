@@ -6,7 +6,13 @@ import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function UnidadeCard({ index, unidade, onChange, onRemove }) {
-  const upd = (field, value) => onChange({ ...unidade, [field]: value });
+  const upd = (field, value) => {
+    const next = { ...unidade, [field]: value };
+    if (field === 'metragem_privativa' || field === 'area_comum') {
+      next.metragem_total = (Number(next.metragem_privativa) || 0) + (Number(next.area_comum) || 0);
+    }
+    onChange(next);
+  };
 
   return (
     <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">

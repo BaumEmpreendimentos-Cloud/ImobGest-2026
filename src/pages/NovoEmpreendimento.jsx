@@ -53,9 +53,8 @@ export default function NovoEmpreendimento() {
   const [cronograma, setCronograma] = useState([]);
 
   const orcamentoCalc = useMemo(() => {
-    const c = (Number(form.custo_m2) || 0) + (Number(form.custo_mao_obra_m2) || 0);
-    return c * (Number(form.metragem_construir) || 0);
-  }, [form.custo_m2, form.custo_mao_obra_m2, form.metragem_construir]);
+    return (Number(form.custo_m2) || 0) * (Number(form.metragem_construir) || 0);
+  }, [form.custo_m2, form.metragem_construir]);
 
   const cronogramaTotal = useMemo(() => {
     return cronograma.reduce((s, c) => s + (Number(c.percentual) || 0), 0);
@@ -84,7 +83,9 @@ export default function NovoEmpreendimento() {
 
   const handlePrazoObra = (meses) => {
     upd('prazo_obra_meses', meses);
-    setCronograma(generateCronograma(Number(meses), form.data_inicio));
+    const n = Number(meses) || 0;
+    const distribuido = n > 0 ? (100 / n).toFixed(2) : 0;
+    setCronograma(generateCronograma(n, form.data_inicio).map(c => ({ ...c, percentual: distribuido })));
   };
   const handleDataInicio = (date) => {
     upd('data_inicio', date);
