@@ -57,27 +57,39 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
       await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'pendente' });
       await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'atrasada' });
 
-      // 4. Create financial entry for the fine
+      // 4. Create financial entries for the distrato
+      let empId = contrato.empreendimento_id;
+      if (!empId && contrato.unidade_id) {
+        try {
+          const uni = await base44.entities.Unidade.get(contrato.unidade_id);
+          empId = uni?.empreendimento_id || '';
+        } catch (e) { empId = ''; }
+      }
+      const prefix = `DIS${contrato.numero_contrato}`;
+      const baseLanc = {
+        empreendimento_id: empId || '',
+        categoria: 'vendas',
+        comprador_id: contrato.comprador_id || '',
+        contrato_id: contrato.id,
+        data_vencimento: dataRescisao,
+        data_pagamento: dataRescisao,
+        status: 'pago',
+      };
+      const lancamentos = [];
+      // 4a. Debit: estorno de valores recebidos
+      if (Number(valorRecebido) > 0) {
+        lancamentos.push({ ...baseLanc, tipo: 'despesa', descricao: `${prefix} — Estorno de valores recebidos (Distrato)`, valor: Number(valorRecebido) });
+      }
+      // 4b. Credit: multa rescisória retida
       if (Number(valorMulta) > 0) {
-        let empId = contrato.empreendimento_id;
-        if (!empId && contrato.unidade_id) {
-          try {
-            const uni = await base44.entities.Unidade.get(contrato.unidade_id);
-            empId = uni?.empreendimento_id || '';
-          } catch (e) { empId = ''; }
-        }
-        await base44.entities.LancamentoFinanceiro.create({
-          tipo: 'receita',
-          empreendimento_id: empId || '',
-          categoria: 'vendas',
-          descricao: `DIS${contrato.numero_contrato} — Multa rescisória`,
-          valor: Number(valorMulta),
-          data_vencimento: dataRescisao,
-          data_pagamento: dataRescisao,
-          status: 'pago',
-          comprador_id: contrato.comprador_id || '',
-          contrato_id: contrato.id,
-        });
+        lancamentos.push({ ...baseLanc, tipo: 'receita', descricao: `${prefix} — Multa rescisória retida`, valor: Number(valorMulta) });
+      }
+      // 4c. Debit: devolução ao comprador
+      if (Number(valorDevolvido) > 0) {
+        lancamentos.push({ ...baseLanc, tipo: 'despesa', descricao: `${prefix} — Devolução ao comprador`, valor: Number(valorDevolvido) });
+      }
+      if (lancamentos.length > 0) {
+        await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
       }
 
       onOpenChange(false);
@@ -125,8 +137,8 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
         </div>
         <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
           <p>• O imóvel retornará ao estoque como disponível.</p>
-          <p>• Todas as parcelas vinculadas serão excluídas.</p>
-          <p>• A multa será lançada no financeiro com prefixo <strong>DIS{contrato?.numero_contrato}</strong>.</p>
+          <p>• As parcelas pendentes serão excluídas (pagas permanecem no histórico).</p>
+          <p>• Serão criados lançamentos financeiros com prefixo <strong>DIS{contrato?.numero_contrato}</strong>: estorno dos valores recebidos (débito), multa retida (crédito) e devolução ao comprador (débito).</p>
           <p>• O contrato permanece no sistema para consulta no extrato.</p>
         </div>
         <DialogFooter>
