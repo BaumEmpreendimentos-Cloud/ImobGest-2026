@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt, PenLine } from 'lucide-react';
+import { Plus, Pencil, ScrollText, FileCheck, Receipt, PenLine, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import MoneyInput from '@/components/ui/money-input';
 import ReforcosSection from '@/components/propostas/ReforcosSection';
+import RescisaoDialog from '@/components/contratos/RescisaoDialog';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
@@ -30,6 +31,7 @@ export default function Contratos() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [generatingParcels, setGeneratingParcels] = useState(null);
+  const [rescisaoContrato, setRescisaoContrato] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -87,11 +89,7 @@ export default function Contratos() {
     loadData();
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Excluir este contrato?')) return;
-    await base44.entities.Contrato.delete(id);
-    loadData();
-  };
+
 
   const generateParcels = async (contrato) => {
     setGeneratingParcels(contrato.id);
@@ -243,8 +241,10 @@ export default function Contratos() {
                       <Button size="sm" variant="ghost" className="h-7 text-xs text-[#E07B39]" asChild>
                         <Link to={`/contratos/${c.id}/extrato`}><Receipt className="w-3 h-3 mr-1" /> Extrato</Link>
                       </Button>
+                      {c.status !== 'rescindido' && (
+                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setRescisaoContrato(c)} title="Rescindir contrato"><ShieldAlert className="w-3.5 h-3.5 text-red-500" /></Button>
+                      )}
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(c)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(c.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
                     </div>
                   </td>
                 </tr>
@@ -314,6 +314,13 @@ export default function Contratos() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <RescisaoDialog
+        contrato={rescisaoContrato}
+        open={!!rescisaoContrato}
+        onOpenChange={(v) => !v && setRescisaoContrato(null)}
+        onRescinded={loadData}
+      />
     </div>
   );
 }

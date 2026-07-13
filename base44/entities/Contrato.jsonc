@@ -90,6 +90,27 @@
       "default": "aguardando_assinatura",
       "title": "Status"
     },
+    "valor_multa": {
+      "type": "number",
+      "title": "Valor da Multa Retida"
+    },
+    "valor_devolvido": {
+      "type": "number",
+      "title": "Valor Devolvido ao Comprador"
+    },
+    "valor_recebido_rescisao": {
+      "type": "number",
+      "title": "Valor Recebido (na data da rescis\u00e3o)"
+    },
+    "data_rescisao": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Rescis\u00e3o"
+    },
+    "motivo_rescisao": {
+      "type": "string",
+      "title": "Motivo da Rescis\u00e3o"
+    },
     "observacoes": {
       "type": "string",
       "title": "Observa\u00e7\u00f5es"

@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
-import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt } from 'lucide-react';
+import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert } from 'lucide-react';
 
 const INDICE_NAMES = ['INCC', 'IPCA', 'IGP-M', 'SELIC', 'outros'];
 
@@ -172,6 +172,37 @@ export default function ExtratoContrato() {
           <p className="text-slate-500 text-sm mt-0.5">{contrato.numero_contrato} — {comprador?.nome || '—'}</p>
         </div>
       </div>
+
+      {contrato.status === 'rescindido' && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-5 mb-6">
+          <div className="flex items-center gap-2 mb-3">
+            <ShieldAlert className="w-5 h-5 text-red-500" />
+            <h2 className="font-semibold text-red-700">Contrato Rescindido</h2>
+            <span className="text-xs text-red-400 ml-auto">{contrato.data_rescisao ? formatDate(contrato.data_rescisao) : ''}</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <p className="text-xs text-red-400 mb-0.5">Valor Recebido</p>
+              <p className="text-sm font-bold text-slate-700">{formatCurrency(contrato.valor_recebido_rescisao || 0)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-red-400 mb-0.5">Multa Retida</p>
+              <p className="text-sm font-bold text-red-600">{formatCurrency(contrato.valor_multa || 0)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-red-400 mb-0.5">Valor Devolvido</p>
+              <p className="text-sm font-bold text-green-600">{formatCurrency(contrato.valor_devolvido || 0)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-red-400 mb-0.5">Lançamento Financeiro</p>
+              <p className="text-sm font-bold text-slate-700">DIS{contrato.numero_contrato}</p>
+            </div>
+          </div>
+          {contrato.motivo_rescisao && (
+            <p className="text-xs text-slate-500 mt-3"><strong>Motivo:</strong> {contrato.motivo_rescisao}</p>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl border border-slate-200 p-4">
