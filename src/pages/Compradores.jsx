@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react';
+import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 
 const emptyForm = {
@@ -115,7 +116,7 @@ export default function Compradores() {
             <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} /></div>
             <div><Label>Estado</Label><Input value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))} /></div>
             <div><Label>Profissão</Label><Input value={form.profissao} onChange={e => setForm(f => ({ ...f, profissao: e.target.value }))} /></div>
-            <div><Label>Renda Mensal</Label><Input type="number" value={form.renda} onChange={e => setForm(f => ({ ...f, renda: e.target.value }))} /></div>
+            <div><Label>Renda Mensal</Label><MoneyInput value={form.renda} onChange={v => setForm(f => ({ ...f, renda: v }))} /></div>
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
           </div>
           <DialogFooter>

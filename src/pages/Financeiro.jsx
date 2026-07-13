@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText,
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
+import MoneyInput from '@/components/ui/money-input';
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
@@ -331,7 +332,7 @@ export default function Financeiro() {
               </Select>
             </div>
             <div className="col-span-2"><Label>Descrição *</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
-            <div><Label>Valor *</Label><Input type="number" value={form.valor} onChange={e => setForm(f => ({ ...f, valor: e.target.value }))} /></div>
+            <div><Label>Valor *</Label><MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} /></div>
             <div>
               <Label>Condição de Pagamento</Label>
               <Select value={form.condicao_pagamento} onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}>

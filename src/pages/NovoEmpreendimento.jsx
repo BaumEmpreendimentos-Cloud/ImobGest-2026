@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { ArrowLeft, Save, Building2, MapPin, DollarSign, Home, CalendarDays, ClipboardList } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import UnidadeCard from '@/components/empreendimentos/UnidadeCard';
+import MoneyInput from '@/components/ui/money-input';
 
 const emptyUnit = () => ({
   identificacao: '', andar: '', metragem_privativa: '', garagem: '',
@@ -218,8 +219,8 @@ export default function NovoEmpreendimento() {
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
         <SectionHeader icon={DollarSign} title="Custos e Metragens" />
         <div className="grid grid-cols-2 gap-4">
-          <div><Label>Custo Previsto por m² (R$)</Label><Input type="number" value={form.custo_m2} onChange={e => upd('custo_m2', e.target.value)} /></div>
-          <div><Label>Custo Mão de Obra por m² (R$)</Label><Input type="number" value={form.custo_mao_obra_m2} onChange={e => upd('custo_mao_obra_m2', e.target.value)} /></div>
+          <div><Label>Custo Previsto por m² (R$)</Label><MoneyInput value={form.custo_m2} onChange={v => upd('custo_m2', v)} /></div>
+          <div><Label>Custo Mão de Obra por m² (R$)</Label><MoneyInput value={form.custo_mao_obra_m2} onChange={v => upd('custo_mao_obra_m2', v)} /></div>
           <div><Label>Metragem a Construir (m²)</Label><Input type="number" value={form.metragem_construir} onChange={e => upd('metragem_construir', e.target.value)} /></div>
           <div className="flex items-end">
             <div className="bg-slate-50 border border-slate-200 rounded-md px-4 py-2 w-full">

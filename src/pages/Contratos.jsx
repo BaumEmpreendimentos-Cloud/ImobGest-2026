@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
@@ -132,6 +133,24 @@ export default function Contratos() {
         status: 'pendente',
       });
     }
+    if (contrato.reforcos && contrato.reforcos.length > 0) {
+      contrato.reforcos.forEach((ref, idx) => {
+        if (Number(ref.valor) > 0) {
+          parcelas.push({
+            contrato_id: contrato.id,
+            empreendimento_id: contrato.empreendimento_id || '',
+            comprador_id: contrato.comprador_id || '',
+            numero_parcela: 900 + idx + 1,
+            valor_original: Number(ref.valor),
+            valor_atualizado: Number(ref.valor),
+            indice_id: contrato.indice_id || '',
+            mes_base_indice: dataBase.toISOString().slice(0, 7),
+            data_vencimento: ref.data_pagamento || dataBase.toISOString().split('T')[0],
+            status: 'pendente',
+          });
+        }
+      });
+    }
     await base44.entities.Parcela.bulkCreate(parcelas);
     await base44.entities.Evento.bulkCreate(parcelas.map(p => ({
       titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : '#' + p.numero_parcela}`,
@@ -249,11 +268,11 @@ export default function Contratos() {
                 <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>Valor Total *</Label><Input type="number" value={form.valor_total} onChange={e => setForm(f => ({ ...f, valor_total: e.target.value }))} /></div>
-            <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
+            <div><Label>Valor Total *</Label><MoneyInput value={form.valor_total} onChange={v => setForm(f => ({ ...f, valor_total: v }))} /></div>
+            <div><Label>Valor de Entrada</Label><MoneyInput value={form.valor_entrada} onChange={v => setForm(f => ({ ...f, valor_entrada: v }))} /></div>
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
-            <div><Label>Valor da Parcela</Label><Input type="number" value={form.valor_parcela} onChange={e => setForm(f => ({ ...f, valor_parcela: e.target.value }))} /></div>
-            <div><Label>Saldo Restante (pago/financiado)</Label><Input type="number" value={form.saldo_restante} onChange={e => setForm(f => ({ ...f, saldo_restante: e.target.value }))} /></div>
+            <div><Label>Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={form.saldo_restante} onChange={v => setForm(f => ({ ...f, saldo_restante: v }))} /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>

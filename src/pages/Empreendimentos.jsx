@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Pencil, Trash2, Building2, MapPin, Calendar } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
@@ -157,7 +158,7 @@ export default function Empreendimentos() {
             <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} /></div>
             <div><Label>Estado</Label><Input value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))} /></div>
             <div><Label>CEP</Label><Input value={form.cep} onChange={e => setForm(f => ({ ...f, cep: e.target.value }))} /></div>
-            <div><Label>Orçamento Total Obra</Label><Input type="number" value={form.orcamento_total_obra} onChange={e => setForm(f => ({ ...f, orcamento_total_obra: e.target.value }))} /></div>
+            <div><Label>Orçamento Total Obra</Label><MoneyInput value={form.orcamento_total_obra} onChange={v => setForm(f => ({ ...f, orcamento_total_obra: v }))} /></div>
             <div><Label>Data Início</Label><Input type="date" value={form.data_inicio} onChange={e => setForm(f => ({ ...f, data_inicio: e.target.value }))} /></div>
             <div><Label>Previsão Entrega</Label><Input type="date" value={form.data_prevista_entrega} onChange={e => setForm(f => ({ ...f, data_prevista_entrega: e.target.value }))} /></div>
             <div className="col-span-2"><Label>Descrição</Label><Textarea rows={2} value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>

@@ -8,12 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Pencil, Trash2, FileText, Check, X, UserPlus } from 'lucide-react';
 import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog';
+import MoneyInput from '@/components/ui/money-input';
+import ReforcosSection from '@/components/propostas/ReforcosSection';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
   unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
-  valor_proposta: '', valor_entrada: '', num_parcelas: '', valor_parcela: '', saldo_restante: '',
-  indice_id: '', data_proposta: '', status: 'pendente', observacoes: ''
+  valor_proposta: 0, valor_entrada: 0, num_parcelas: '', valor_parcela: 0, saldo_restante: 0,
+  reforcos: [], indice_id: '', data_proposta: '', status: 'pendente', observacoes: ''
 };
 
 export default function Propostas() {
@@ -49,7 +51,7 @@ export default function Propostas() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_proposta: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, data_proposta: item.data_proposta?.split('T')[0] || '', valor_proposta: item.valor_proposta || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '' });
+    setForm({ ...emptyForm, ...item, data_proposta: item.data_proposta?.split('T')[0] || '', valor_proposta: item.valor_proposta || 0, valor_entrada: item.valor_entrada || 0, num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || 0, saldo_restante: item.saldo_restante || 0, reforcos: item.reforcos || [] });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -61,6 +63,7 @@ export default function Propostas() {
       num_parcelas: Number(form.num_parcelas) || 0,
       valor_parcela: Number(form.valor_parcela) || 0,
       saldo_restante: Number(form.saldo_restante) || 0,
+      reforcos: (form.reforcos || []).map(r => ({ valor: Number(r.valor) || 0, data_pagamento: r.data_pagamento || '' })),
     };
     const uni = unidades.find(u => u.id === form.unidade_id);
     if (uni) {
@@ -93,6 +96,7 @@ export default function Propostas() {
       saldo_restante: Number(item.saldo_restante) || 0,
       indice_id: item.indice_id || '',
       carencia_meses: 0,
+      reforcos: item.reforcos || [],
       status: 'aguardando_assinatura',
     });
     if (item.unidade_id) {
@@ -215,11 +219,11 @@ export default function Propostas() {
                 </Button>
               </div>
             </div>
-            <div><Label>Valor da Proposta *</Label><Input type="number" value={form.valor_proposta} onChange={e => setForm(f => ({ ...f, valor_proposta: e.target.value }))} /></div>
-            <div><Label>Valor de Entrada</Label><Input type="number" value={form.valor_entrada} onChange={e => setForm(f => ({ ...f, valor_entrada: e.target.value }))} /></div>
+            <div><Label>Valor da Proposta *</Label><MoneyInput value={form.valor_proposta} onChange={v => setForm(f => ({ ...f, valor_proposta: v }))} /></div>
+            <div><Label>Valor de Entrada</Label><MoneyInput value={form.valor_entrada} onChange={v => setForm(f => ({ ...f, valor_entrada: v }))} /></div>
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
-            <div><Label>Valor da Parcela</Label><Input type="number" value={form.valor_parcela} onChange={e => setForm(f => ({ ...f, valor_parcela: e.target.value }))} /></div>
-            <div><Label>Saldo Restante (pago/financiado)</Label><Input type="number" value={form.saldo_restante} onChange={e => setForm(f => ({ ...f, saldo_restante: e.target.value }))} /></div>
+            <div><Label>Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={form.saldo_restante} onChange={v => setForm(f => ({ ...f, saldo_restante: v }))} /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
@@ -245,6 +249,7 @@ export default function Propostas() {
                 </SelectContent>
               </Select>
             </div>
+            <ReforcosSection reforcos={form.reforcos || []} onChange={arr => setForm(f => ({ ...f, reforcos: arr }))} />
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
           </div>
           <DialogFooter>
