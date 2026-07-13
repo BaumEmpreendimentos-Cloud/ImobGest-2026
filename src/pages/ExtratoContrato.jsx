@@ -159,7 +159,7 @@ export default function ExtratoContrato() {
 
   const totalPago = extrato.filter(e => e.tipo === 'pagamento').reduce((s, e) => s + Math.abs(e.valor), 0);
   const totalAtualizacoes = extrato.filter(e => e.tipo === 'atualizacao').reduce((s, e) => s + e.valor, 0);
-  const pendingParcels = parcelas.filter(p => p.status !== 'paga').sort((a, b) => a.numero_parcela - b.numero_parcela);
+  const pendingParcels = parcelas.filter(p => p.status !== 'paga').sort((a, b) => new Date(a.data_vencimento || '2099-12-31') - new Date(b.data_vencimento || '2099-12-31'));
 
   return (
     <div className="p-6 lg:p-8 max-w-5xl mx-auto">
