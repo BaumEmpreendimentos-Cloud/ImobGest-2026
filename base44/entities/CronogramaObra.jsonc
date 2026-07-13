@@ -1,0 +1,31 @@
+{
+  "name": "CronogramaObra",
+  "type": "object",
+  "properties": {
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "mes_numero": {
+      "type": "number",
+      "title": "N\u00famero do M\u00eas"
+    },
+    "mes_referencia": {
+      "type": "string",
+      "title": "M\u00eas de Refer\u00eancia (YYYY-MM)"
+    },
+    "percentual_previsto": {
+      "type": "number",
+      "title": "Percentual Previsto (%)"
+    },
+    "valor_previsto": {
+      "type": "number",
+      "title": "Valor Previsto (R$)"
+    }
+  },
+  "required": [
+    "empreendimento_id",
+    "mes_numero",
+    "percentual_previsto"
+  ]
+}

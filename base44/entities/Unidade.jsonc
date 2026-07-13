@@ -23,7 +23,7 @@
     },
     "numero": {
       "type": "string",
-      "title": "N\u00famero"
+      "title": "N\u00ba / Identifica\u00e7\u00e3o"
     },
     "andar": {
       "type": "string",
@@ -32,6 +32,31 @@
     "metragem": {
       "type": "number",
       "title": "Metragem (m\u00b2)"
+    },
+    "metragem_privativa": {
+      "type": "number",
+      "title": "Metragem Privativa (m\u00b2)"
+    },
+    "area_comum": {
+      "type": "number",
+      "title": "\u00c1rea Comum (m\u00b2)"
+    },
+    "metragem_total": {
+      "type": "number",
+      "title": "Metragem Total (m\u00b2)"
+    },
+    "garagem": {
+      "type": "string",
+      "title": "Garagem"
+    },
+    "posicao": {
+      "type": "string",
+      "enum": [
+        "frente",
+        "fundos",
+        "lateral"
+      ],
+      "title": "Posi\u00e7\u00e3o"
     },
     "valor_tabela": {
       "type": "number",

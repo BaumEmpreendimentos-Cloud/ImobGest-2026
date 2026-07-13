@@ -9,6 +9,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Empreendimentos from './pages/Empreendimentos';
+import NovoEmpreendimento from './pages/NovoEmpreendimento';
 import EmpreendimentoDetail from './pages/EmpreendimentoDetail';
 import Estoque from './pages/Estoque';
 import Compradores from './pages/Compradores';
@@ -53,6 +54,7 @@ const AuthenticatedApp = () => {
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/empreendimentos" element={<Empreendimentos />} />
+        <Route path="/novo-empreendimento" element={<NovoEmpreendimento />} />
         <Route path="/empreendimentos/:id" element={<EmpreendimentoDetail />} />
         <Route path="/estoque" element={<Estoque />} />
         <Route path="/compradores" element={<Compradores />} />

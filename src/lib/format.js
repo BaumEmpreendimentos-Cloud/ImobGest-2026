@@ -112,4 +112,8 @@ export const statusLabels = {
   debito_conta: 'Débito em Conta',
   a_vista: 'À Vista',
   parcelado: 'Parcelado',
+  frente: 'Frente',
+  fundos: 'Fundos',
+  lateral: 'Lateral',
+  inativo: 'Inativo',
 };
