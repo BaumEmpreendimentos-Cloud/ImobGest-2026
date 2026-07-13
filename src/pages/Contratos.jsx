@@ -9,13 +9,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Plus, Pencil, Trash2, ScrollText, FileCheck, Receipt, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import MoneyInput from '@/components/ui/money-input';
+import ReforcosSection from '@/components/propostas/ReforcosSection';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
   valor_parcela: '', saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
-  status: 'aguardando_assinatura', observacoes: ''
+  reforcos: [], status: 'aguardando_assinatura', observacoes: ''
 };
 
 export default function Contratos() {
@@ -53,7 +54,7 @@ export default function Contratos() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_assinatura: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '' });
+    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '', reforcos: item.reforcos || [] });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -305,6 +306,7 @@ export default function Contratos() {
               </Select>
             </div>
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
+            <ReforcosSection reforcos={form.reforcos || []} onChange={r => setForm(f => ({ ...f, reforcos: r }))} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
