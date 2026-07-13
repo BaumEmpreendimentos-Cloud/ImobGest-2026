@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Pencil, Trash2, Building2, Boxes, Wallet } from 'lucide-react';
 import { formatCurrency, statusColors, statusLabels } from '@/lib/format';
+import MetricCard from '@/components/empreendimentos/MetricCard';
 
 const emptyBloco = { nome: '', tipo: 'torre', andares: '', unidades_por_andar: '' };
 
@@ -65,12 +66,16 @@ export default function EmpreendimentoDetail() {
     loadData();
   };
 
-  const valorTotalVendas = contratos.reduce((s, c) => s + (c.valor_total || 0), 0);
+  const vgvPotencial = unidades.reduce((s, u) => s + (u.valor_tabela || 0), 0);
+  const vendido = contratos.reduce((s, c) => s + (c.valor_total || 0), 0);
+  const aVender = vgvPotencial - vendido;
   const receitasVendas = parcelas.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+  const valorAReceber = parcelas.filter(p => p.status !== 'paga').reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
   const receitasLancamentos = lancamentos.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const receitas = receitasLancamentos + receitasVendas;
   const despesas = lancamentos.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
   const saldo = receitas - despesas;
+  const pct = (val) => vgvPotencial > 0 ? ((val / vgvPotencial) * 100).toFixed(1) + '%' : '0%';
 
   const unidsDisponiveis = unidades.filter(u => u.status === 'disponivel').length;
   const unidsReservadas = unidades.filter(u => u.status === 'reservado').length;
@@ -110,18 +115,12 @@ export default function EmpreendimentoDetail() {
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
-            <p className="text-xs text-slate-400 mb-1">Orçamento da Obra</p>
-            <p className="text-xl font-bold text-slate-800">{formatCurrency(emp.orcamento_total_obra)}</p>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
-            <p className="text-xs text-slate-400 mb-1">Valor Total de Vendas</p>
-            <p className="text-xl font-bold text-slate-800">{formatCurrency(valorTotalVendas)}</p>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
-            <p className="text-xs text-slate-400 mb-1">Saldo Financeiro</p>
-            <p className={`text-xl font-bold ${saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(saldo)}</p>
-          </div>
+          <MetricCard label="VGV Potencial" value={vgvPotencial} />
+          <MetricCard label="Vendido" value={vendido} percentage={pct(vendido)} valueColor="text-blue-600" />
+          <MetricCard label="A Vender" value={aVender} percentage={pct(aVender)} valueColor="text-orange-600" />
+          <MetricCard label="Valores Recebidos" value={receitasVendas} percentage={pct(receitasVendas)} valueColor="text-green-600" />
+          <MetricCard label="Valor a Receber" value={valorAReceber} percentage={pct(valorAReceber)} valueColor="text-yellow-600" />
+          <MetricCard label="Orçamento da Obra" value={emp.orcamento_total_obra} />
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <p className="text-xs text-slate-400 mb-2">Estoque de Unidades</p>
             <div className="flex gap-3 text-sm">
