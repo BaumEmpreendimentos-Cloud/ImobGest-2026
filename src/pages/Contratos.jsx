@@ -73,7 +73,7 @@ export default function Contratos() {
       payload.empreendimento_id = uni.empreendimento_id;
       payload.valor_parcela = Number(form.valor_parcela) || 0;
     }
-    payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+    payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
     if (editing) {
       await base44.entities.Contrato.update(editing.id, payload);
     } else {
@@ -97,9 +97,9 @@ export default function Contratos() {
     const valorEntrada = contrato.valor_entrada || 0;
     const numParcelas = contrato.num_parcelas || 0;
     const valorParcelaDefinido = Number(contrato.valor_parcela) || 0;
-    const valorTotalParcelas = valorParcelaDefinido * numParcelas;
     const saldoRestante = Number(contrato.saldo_restante) || 0;
-    const valorRestante = (contrato.valor_total || 0) - valorEntrada - valorTotalParcelas - saldoRestante;
+    const reforcosTotal = (contrato.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+    const valorRestante = (contrato.valor_total || 0) - valorEntrada - saldoRestante - reforcosTotal;
     if (numParcelas === 0 || valorRestante <= 0) {
       alert('Contrato sem parcelas ou valor insuficiente para gerar parcelas.');
       setGeneratingParcels(null);
@@ -283,7 +283,7 @@ export default function Contratos() {
             <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
             <div><Label>Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
             <ReforcosSection reforcos={form.reforcos || []} onChange={r => setForm(f => ({ ...f, reforcos: r }))} />
-            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={(Number(form.valor_total) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0)} disabled /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={(Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0)} disabled /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>
