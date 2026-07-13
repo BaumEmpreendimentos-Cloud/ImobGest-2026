@@ -73,6 +73,10 @@ export default function Contratos() {
     if (editing) {
       await base44.entities.Contrato.update(editing.id, payload);
     } else {
+      const ano = new Date().getFullYear();
+      const nums = items.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
+      const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
+      payload.numero_contrato = `${String(nextSeq).padStart(5, '0')}.${ano}`;
       await base44.entities.Contrato.create(payload);
       if (uni && uni.status !== 'vendido') {
         await base44.entities.Unidade.update(uni.id, { status: 'vendido' });
@@ -253,7 +257,7 @@ export default function Contratos() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? 'Editar Contrato' : 'Novo Contrato'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
-            <div><Label>Número do Contrato *</Label><Input value={form.numero_contrato} onChange={e => setForm(f => ({ ...f, numero_contrato: e.target.value }))} /></div>
+            <div><Label>Número do Contrato *</Label><Input value={editing ? form.numero_contrato : 'Gerado automaticamente (ex: 00001.2026)'} onChange={e => setForm(f => ({ ...f, numero_contrato: e.target.value }))} disabled={!editing} /></div>
             <div>
               <Label>Unidade *</Label>
               <Select value={form.unidade_id} onValueChange={v => setForm(f => ({ ...f, unidade_id: v }))}>

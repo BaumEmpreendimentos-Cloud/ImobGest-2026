@@ -82,7 +82,11 @@ export default function Propostas() {
   };
 
   const handleApprove = async (item) => {
-    const contratoNum = `CNT-${Date.now().toString().slice(-6)}`;
+    const existingContratos = await base44.entities.Contrato.list('-created_date', 500);
+    const ano = new Date().getFullYear();
+    const nums = existingContratos.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
+    const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
+    const contratoNum = `${String(nextSeq).padStart(5, '0')}.${ano}`;
     await base44.entities.Contrato.create({
       numero_contrato: contratoNum,
       unidade_id: item.unidade_id,
