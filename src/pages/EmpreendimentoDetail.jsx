@@ -18,6 +18,8 @@ export default function EmpreendimentoDetail() {
   const [blocos, setBlocos] = useState([]);
   const [unidades, setUnidades] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
+  const [contratos, setContratos] = useState([]);
+  const [parcelas, setParcelas] = useState([]);
   const [tab, setTab] = useState('overview');
   const [blocoDialog, setBlocoDialog] = useState(false);
   const [editingBloco, setEditingBloco] = useState(null);
@@ -26,16 +28,20 @@ export default function EmpreendimentoDetail() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [empData, blocosData, unidadesData, lansData] = await Promise.all([
+      const [empData, blocosData, unidadesData, lansData, contratosData, parcelasData] = await Promise.all([
         base44.entities.Empreendimento.get(id),
         base44.entities.Bloco.filter({ empreendimento_id: id }, '-created_date', 100),
         base44.entities.Unidade.filter({ empreendimento_id: id }, '-created_date', 300),
         base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: id }, '-created_date', 200),
+        base44.entities.Contrato.filter({ empreendimento_id: id }, '-created_date', 200),
+        base44.entities.Parcela.filter({ empreendimento_id: id }, '-created_date', 500),
       ]);
       setEmp(empData);
       setBlocos(blocosData);
       setUnidades(unidadesData);
       setLancamentos(lansData);
+      setContratos(contratosData);
+      setParcelas(parcelasData);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -59,7 +65,10 @@ export default function EmpreendimentoDetail() {
     loadData();
   };
 
-  const receitas = lancamentos.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
+  const valorTotalVendas = contratos.reduce((s, c) => s + (c.valor_total || 0), 0);
+  const receitasVendas = parcelas.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+  const receitasLancamentos = lancamentos.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
+  const receitas = receitasLancamentos + receitasVendas;
   const despesas = lancamentos.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
   const saldo = receitas - despesas;
 
@@ -107,7 +116,7 @@ export default function EmpreendimentoDetail() {
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <p className="text-xs text-slate-400 mb-1">Valor Total de Vendas</p>
-            <p className="text-xl font-bold text-slate-800">{formatCurrency(emp.valor_total_vendas)}</p>
+            <p className="text-xl font-bold text-slate-800">{formatCurrency(valorTotalVendas)}</p>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <p className="text-xs text-slate-400 mb-1">Saldo Financeiro</p>
@@ -199,7 +208,7 @@ export default function EmpreendimentoDetail() {
         <div>
           <div className="grid grid-cols-3 gap-4 mb-6">
             <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <p className="text-xs text-slate-400">Receitas</p>
+              <p className="text-xs text-slate-400">Receitas (Vendas: {formatCurrency(receitasVendas)})</p>
               <p className="text-lg font-bold text-green-600">{formatCurrency(receitas)}</p>
             </div>
             <div className="bg-white rounded-xl border border-slate-200 p-4">
