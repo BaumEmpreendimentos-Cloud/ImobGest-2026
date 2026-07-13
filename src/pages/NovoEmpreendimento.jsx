@@ -12,7 +12,7 @@ import { formatCurrency } from '@/lib/format';
 import UnidadeCard from '@/components/empreendimentos/UnidadeCard';
 
 const emptyUnit = () => ({
-  identificacao: '', metragem_privativa: '', garagem: '',
+  identificacao: '', andar: '', metragem_privativa: '', garagem: '',
   area_comum: '', metragem_total: '', posicao: ''
 });
 
@@ -122,7 +122,7 @@ export default function NovoEmpreendimento() {
         await base44.entities.Unidade.bulkCreate(
           unidades.map(u => ({
             empreendimento_id: emp.id, bloco_id: blocoId, tipo: 'apartamento',
-            numero: u.identificacao, status: 'disponivel',
+            numero: u.identificacao, andar: u.andar, status: 'disponivel',
             metragem_privativa: Number(u.metragem_privativa) || 0,
             garagem: u.garagem, area_comum: Number(u.area_comum) || 0,
             metragem_total: Number(u.metragem_total) || 0,

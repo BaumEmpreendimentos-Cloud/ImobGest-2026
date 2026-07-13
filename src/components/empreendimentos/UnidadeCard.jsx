@@ -14,6 +14,8 @@ export default function UnidadeCard({ index, unidade, onChange, onRemove }) {
     onChange(next);
   };
 
+  // 'andar' is stored in the unidade object and passed up via onChange
+
   return (
     <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
       <div className="flex items-center justify-between mb-3">
@@ -26,6 +28,10 @@ export default function UnidadeCard({ index, unidade, onChange, onRemove }) {
         <div>
           <Label className="text-xs">Identificação *</Label>
           <Input value={unidade.identificacao} onChange={e => upd('identificacao', e.target.value)} placeholder="Ex: 101, A-01" />
+        </div>
+        <div>
+          <Label className="text-xs">Andar</Label>
+          <Input value={unidade.andar} onChange={e => upd('andar', e.target.value)} placeholder="Ex: 1º" />
         </div>
         <div>
           <Label className="text-xs">Metragem Privativa (m²)</Label>
