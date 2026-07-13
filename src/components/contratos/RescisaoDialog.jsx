@@ -53,8 +53,9 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
         await base44.entities.Unidade.update(contrato.unidade_id, { status: 'disponivel' });
       }
 
-      // 3. Delete all parcels
-      await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id });
+      // 3. Delete only pending parcels (keep paid ones for history)
+      await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'pendente' });
+      await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'atrasada' });
 
       // 4. Create financial entry for the fine
       if (Number(valorMulta) > 0) {
