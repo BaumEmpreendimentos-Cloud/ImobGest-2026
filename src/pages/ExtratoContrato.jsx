@@ -76,9 +76,8 @@ export default function ExtratoContrato() {
     .filter(p => p.status === 'paga' && p.data_pagamento)
     .sort((a, b) => new Date(a.data_pagamento) - new Date(b.data_pagamento));
 
-  const saldoRestante = contrato.saldo_restante || 0;
   const extrato = [];
-  let saldo = valorTotal - saldoRestante;
+  let saldo = valorTotal;
 
   extrato.push({
     data: contrato.data_assinatura,
