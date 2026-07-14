@@ -18,9 +18,11 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const vgvVender = empUnids.filter(u => u.status === 'disponivel').reduce((s, u) => s + (u.valor_tabela || 0), 0);
     const vgvTotal = vgvVendido + vgvVender;
 
-    // Recebido / A Receber
-    const recebido = empPars.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
-    const aReceber = empConts.filter(c => c.status !== 'rescindido').reduce((s, c) => s + (c.valor_total || 0), 0) - recebido;
+    // Recebido / A Receber (parcelas pagas + receitas lançadas e pagas)
+    const recebidoParcelas = empPars.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+    const recebidoLancamentos = empLans.filter(l => l.tipo === 'receita' && l.status === 'pago').reduce((s, l) => s + (l.valor || 0), 0);
+    const recebido = recebidoParcelas + recebidoLancamentos;
+    const aReceber = empConts.filter(c => c.status !== 'rescindido').reduce((s, c) => s + (c.valor_total || 0), 0) - recebidoParcelas;
 
     // Custos de Obra (diretos)
     const catVal = (cats) => empLans
@@ -68,7 +70,8 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const lucroPrevisto = vgvLiquido - custosObra - despOperRestante;
     const margemPrevista = vgvTotal > 0 ? (lucroPrevisto / vgvTotal) * 100 : 0;
 
-    const saldoCaixa = recebido - pagoDespesas;
+    const totalDespesasPagas = pagoDespesas + valorTerreno;
+    const saldoCaixa = recebido - totalDespesasPagas;
 
     return {
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
@@ -81,7 +84,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
       lucroLiquido, margemLiquida,
       lucroPrevisto, margemPrevista,
-      pagoDespesas, saldoCaixa,
+      pagoDespesas, totalDespesasPagas, saldoCaixa,
       numUnidades: empUnids.length,
       numVendidas: empUnids.filter(u => u.status === 'vendido').length,
     };
@@ -223,9 +226,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                         <Wallet className="w-3.5 h-3.5 text-blue-500" />
                         <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Caixa</h4>
                       </div>
-                      <DRELine label="Recebido (Vendas)" value={dre.recebido} />
-                      <DRELine label="A Receber" value={dre.aReceber} />
-                      <DRELine label="Despesas Pagas" value={dre.pagoDespesas} expense />
+                      <DRELine label="Recebido (Parcelas + Receitas)" value={dre.recebido} />
+                      <DRELine label="A Receber (Contratos)" value={dre.aReceber} />
+                      <DRELine label="Despesas Pagas (+ Terreno)" value={dre.totalDespesasPagas} expense />
                       <DRELine label="Saldo de Caixa" value={dre.saldoCaixa} bold />
                     </div>
                   </div>
