@@ -61,56 +61,71 @@ export default function Contratos() {
     setEditing(item); setDialogOpen(true);
   };
 
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async () => {
-    const payload = {
-      ...form,
-      valor_total: Number(form.valor_total) || 0,
-      valor_entrada: Number(form.valor_entrada) || 0,
-      num_parcelas: Number(form.num_parcelas) || 0,
-      carencia_meses: Number(form.carencia_meses) || 0,
-    };
-    const uni = unidades.find(u => u.id === form.unidade_id);
-    if (uni) {
-      payload.empreendimento_id = uni.empreendimento_id;
-      payload.valor_parcela = Number(form.valor_parcela) || 0;
+    if (!form.unidade_id || !form.comprador_id || !Number(form.valor_total)) {
+      alert('Preencha os campos obrigatórios: Unidade, Comprador e Valor Total.');
+      return;
     }
-    payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
-    payload.comissao_calculada = form.comissao_tipo === 'valor'
-      ? (Number(form.comissao_valor) || 0)
-      : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
-    if (editing) {
-      await base44.entities.Contrato.update(editing.id, payload);
-      const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
-      if (payload.comissao_calculada > 0) {
-        if (existingComissao.length > 0) {
-          await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: `Comissão - Contrato ${payload.numero_contrato}` });
-        } else {
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        valor_total: Number(form.valor_total) || 0,
+        valor_entrada: Number(form.valor_entrada) || 0,
+        num_parcelas: Number(form.num_parcelas) || 0,
+        carencia_meses: Number(form.carencia_meses) || 0,
+        valor_parcela: Number(form.valor_parcela) || 0,
+        comissao_percentual: Number(form.comissao_percentual) || 0,
+        comissao_valor: Number(form.comissao_valor) || 0,
+      };
+      const uni = unidades.find(u => u.id === form.unidade_id);
+      if (uni) {
+        payload.empreendimento_id = uni.empreendimento_id;
+      }
+      payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      payload.comissao_calculada = form.comissao_tipo === 'valor'
+        ? (Number(form.comissao_valor) || 0)
+        : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
+      if (editing) {
+        await base44.entities.Contrato.update(editing.id, payload);
+        const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
+        if (payload.comissao_calculada > 0) {
+          if (existingComissao.length > 0) {
+            await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: `Comissão - Contrato ${payload.numero_contrato}` });
+          } else {
+            await base44.entities.LancamentoFinanceiro.create({
+              tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
+              valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
+              contrato_id: editing.id, status: 'pendente'
+            });
+          }
+        }
+      } else {
+        const ano = new Date().getFullYear();
+        const nums = items.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
+        const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
+        payload.numero_contrato = `${String(nextSeq).padStart(5, '0')}.${ano}`;
+        const novoContrato = await base44.entities.Contrato.create(payload);
+        if (uni && uni.status !== 'vendido') {
+          await base44.entities.Unidade.update(uni.id, { status: 'vendido' });
+        }
+        if (payload.comissao_calculada > 0) {
           await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
             valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-            contrato_id: editing.id, status: 'pendente'
+            contrato_id: novoContrato.id, status: 'pendente'
           });
         }
       }
-    } else {
-      const ano = new Date().getFullYear();
-      const nums = items.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
-      const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
-      payload.numero_contrato = `${String(nextSeq).padStart(5, '0')}.${ano}`;
-      const novoContrato = await base44.entities.Contrato.create(payload);
-      if (uni && uni.status !== 'vendido') {
-        await base44.entities.Unidade.update(uni.id, { status: 'vendido' });
-      }
-      if (payload.comissao_calculada > 0) {
-        await base44.entities.LancamentoFinanceiro.create({
-          tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
-          valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-          contrato_id: novoContrato.id, status: 'pendente'
-        });
-      }
+      setDialogOpen(false);
+      loadData();
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao salvar contrato: ' + (e.message || 'Verifique os campos e tente novamente.'));
     }
-    setDialogOpen(false);
-    loadData();
+    setSaving(false);
   };
 
 
@@ -372,7 +387,7 @@ export default function Contratos() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+            <Button onClick={handleSave} disabled={saving} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">{saving ? 'Salvando...' : 'Salvar'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
