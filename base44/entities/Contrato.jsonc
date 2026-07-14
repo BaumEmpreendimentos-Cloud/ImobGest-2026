@@ -79,6 +79,27 @@
       "default": 0,
       "title": "Car\u00eancia (meses)"
     },
+    "comissao_tipo": {
+      "type": "string",
+      "enum": [
+        "percentual",
+        "valor"
+      ],
+      "default": "percentual",
+      "title": "Tipo de Comiss\u00e3o"
+    },
+    "comissao_percentual": {
+      "type": "number",
+      "title": "Percentual de Comiss\u00e3o (%)"
+    },
+    "comissao_valor": {
+      "type": "number",
+      "title": "Valor de Comiss\u00e3o (R$)"
+    },
+    "comissao_calculada": {
+      "type": "number",
+      "title": "Valor da Comiss\u00e3o Calculada"
+    },
     "status": {
       "type": "string",
       "enum": [

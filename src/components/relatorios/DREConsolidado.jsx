@@ -27,15 +27,21 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       .filter(l => l.tipo === 'despesa' && cats.includes(l.categoria))
       .reduce((s, l) => s + (l.valor || 0), 0);
 
-    const custosObra = catVal(['obra', 'material', 'servico']);
+    // Previsto (orçamento): material = (custo_m2 - custo_mao_obra_m2) * metragem
+    const custoMaterialPrevisto = ((emp.custo_m2 || 0) - (emp.custo_mao_obra_m2 || 0)) * (emp.metragem_construir || 0);
+    const custoMaoObraPrevisto = (emp.custo_mao_obra_m2 || 0) * (emp.metragem_construir || 0);
+    const custosObra = (emp.custo_m2 || 0) * (emp.metragem_construir || 0);
+
+    // Realizado (lançamentos efetivos)
     const custoMaterial = catVal(['material']);
     const custoServico = catVal(['servico']);
     const custoObraGeral = catVal(['obra']);
+    const custosObraRealizado = custoMaterial + custoServico + custoObraGeral;
 
     // Despesas Operacionais
     const despAdm = catVal(['administrativo']);
     const despMarketing = catVal(['marketing']);
-    const despImpostos = catVal(['impostos']);
+    const despImpostos = (emp.aliquota_imposto_vendas || 0) * vgvVendido / 100;
     const despVendas = catVal(['vendas']);
     const despOutros = catVal(['outros']);
     const totalDespOper = despAdm + despMarketing + despImpostos + despVendas + despOutros;
@@ -52,7 +58,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
 
     return {
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
-      custoMaterial, custoServico, custoObraGeral, custosObra,
+      custoMaterialPrevisto, custoMaoObraPrevisto,
+      custoMaterial, custoServico, custoObraGeral, custosObraRealizado,
+      custosObra,
       lucroBruto, margemBruta,
       despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
       lucroLiquido, margemLiquida,
@@ -124,10 +132,15 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                         <HardHat className="w-3.5 h-3.5 text-[#E07B39]" />
                         <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Custos de Obra</h4>
                       </div>
+                      <p className="text-[10px] font-medium text-slate-400 uppercase mb-1">Previsto (Orçamento)</p>
+                      <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
+                      <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
+                      <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
+                      <p className="text-[10px] font-medium text-slate-400 uppercase mb-1 mt-2">Realizado (Lançado)</p>
                       <DRELine label="Material" value={dre.custoMaterial} expense />
                       <DRELine label="Serviço" value={dre.custoServico} expense />
                       <DRELine label="Obra (Geral)" value={dre.custoObraGeral} expense />
-                      <DRELine label="Total Custos de Obra" value={dre.custosObra} bold expense />
+                      <DRELine label="Total Realizado" value={dre.custosObraRealizado} expense />
                     </div>
 
                     {/* Lucro Bruto */}

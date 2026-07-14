@@ -94,6 +94,14 @@
       "type": "number",
       "title": "Valor Total de Vendas"
     },
+    "aliquota_imposto_vendas": {
+      "type": "number",
+      "enum": [
+        4,
+        6
+      ],
+      "title": "Al\u00edquota de Imposto sobre Vendas (%)"
+    },
     "ativo": {
       "type": "boolean",
       "default": true,

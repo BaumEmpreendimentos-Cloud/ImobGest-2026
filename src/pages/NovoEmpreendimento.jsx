@@ -47,6 +47,7 @@ export default function NovoEmpreendimento() {
     nome: '', descricao: '', tipo: 'vertical', status: 'planejamento', ativo: true,
     endereco: '', cidade: '', estado: '', cep: '',
     custo_m2: '', custo_mao_obra_m2: '', metragem_construir: '',
+    aliquota_imposto_vendas: '',
     num_unidades: 0, prazo_obra_meses: '', prazo_vendas_meses: '',
     data_compra_terreno: '', data_inicio: '', data_prevista_entrega: ''
   });
@@ -111,7 +112,8 @@ export default function NovoEmpreendimento() {
         data_compra_terreno: form.data_compra_terreno || undefined,
         data_inicio: form.data_inicio || undefined,
         data_prevista_entrega: form.data_prevista_entrega || undefined,
-        orcamento_total_obra: orcamentoCalc
+        orcamento_total_obra: orcamentoCalc,
+        aliquota_imposto_vendas: form.aliquota_imposto_vendas ? Number(form.aliquota_imposto_vendas) : undefined
       });
 
       let blocoId = null;
@@ -227,6 +229,17 @@ export default function NovoEmpreendimento() {
               <p className="text-xs text-slate-400">Orçamento Total Calculado</p>
               <p className="text-lg font-bold text-[#E07B39]">{formatCurrency(orcamentoCalc)}</p>
             </div>
+          </div>
+          <div>
+            <Label>Alíquota de Imposto sobre Vendas (%)</Label>
+            <Select value={form.aliquota_imposto_vendas} onValueChange={v => upd('aliquota_imposto_vendas', v)}>
+              <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="4">4%</SelectItem>
+                <SelectItem value="6">6%</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-slate-400 mt-1">Aplicado sobre o valor dos imóveis vendidos no DRE</p>
           </div>
         </div>
       </div>

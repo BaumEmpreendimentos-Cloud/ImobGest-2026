@@ -17,6 +17,7 @@ const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
   valor_parcela: '', saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
+  comissao_tipo: 'percentual', comissao_percentual: '', comissao_valor: '',
   reforcos: [], status: 'aguardando_assinatura', observacoes: ''
 };
 
@@ -74,16 +75,38 @@ export default function Contratos() {
       payload.valor_parcela = Number(form.valor_parcela) || 0;
     }
     payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+    payload.comissao_calculada = form.comissao_tipo === 'valor'
+      ? (Number(form.comissao_valor) || 0)
+      : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
     if (editing) {
       await base44.entities.Contrato.update(editing.id, payload);
+      const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
+      if (payload.comissao_calculada > 0) {
+        if (existingComissao.length > 0) {
+          await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: `Comissão - Contrato ${payload.numero_contrato}` });
+        } else {
+          await base44.entities.LancamentoFinanceiro.create({
+            tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
+            valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
+            contrato_id: editing.id, status: 'pendente'
+          });
+        }
+      }
     } else {
       const ano = new Date().getFullYear();
       const nums = items.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
       const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
       payload.numero_contrato = `${String(nextSeq).padStart(5, '0')}.${ano}`;
-      await base44.entities.Contrato.create(payload);
+      const novoContrato = await base44.entities.Contrato.create(payload);
       if (uni && uni.status !== 'vendido') {
         await base44.entities.Unidade.update(uni.id, { status: 'vendido' });
+      }
+      if (payload.comissao_calculada > 0) {
+        await base44.entities.LancamentoFinanceiro.create({
+          tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
+          valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
+          contrato_id: novoContrato.id, status: 'pendente'
+        });
       }
     }
     setDialogOpen(false);
@@ -310,6 +333,40 @@ export default function Contratos() {
                   <SelectItem value="quitado">Quitado</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1">
+              <Label className="mb-2 block">Comissão de Vendas</Label>
+              <div className="grid grid-cols-3 gap-3 items-end">
+                <div>
+                  <Label className="text-xs text-slate-400">Tipo</Label>
+                  <Select value={form.comissao_tipo || 'percentual'} onValueChange={v => setForm(f => ({ ...f, comissao_tipo: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percentual">Percentual (%)</SelectItem>
+                      <SelectItem value="valor">Valor (R$)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.comissao_tipo === 'valor' ? (
+                  <div>
+                    <Label className="text-xs text-slate-400">Valor da Comissão</Label>
+                    <MoneyInput value={form.comissao_valor} onChange={v => setForm(f => ({ ...f, comissao_valor: v }))} />
+                  </div>
+                ) : (
+                  <div>
+                    <Label className="text-xs text-slate-400">Percentual (%)</Label>
+                    <Input type="number" value={form.comissao_percentual} onChange={e => setForm(f => ({ ...f, comissao_percentual: e.target.value }))} placeholder="Ex: 5" />
+                  </div>
+                )}
+                <div>
+                  <Label className="text-xs text-slate-400">Comissão Calculada</Label>
+                  <Input value={formatCurrency(
+                    form.comissao_tipo === 'valor'
+                      ? (Number(form.comissao_valor) || 0)
+                      : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100
+                  )} disabled className="bg-slate-50 font-medium" />
+                </div>
+              </div>
             </div>
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
           </div>
