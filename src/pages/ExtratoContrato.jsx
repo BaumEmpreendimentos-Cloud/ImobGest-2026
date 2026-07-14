@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
-import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert, TrendingDown } from 'lucide-react';
+import AmortizacaoDialog from '@/components/contratos/AmortizacaoDialog';
 
 const INDICE_NAMES = ['INCC', 'IPCA', 'IGP-M', 'SELIC', 'outros'];
 
@@ -22,39 +23,40 @@ export default function ExtratoContrato() {
   const [indices, setIndices] = useState([]);
   const [comprador, setComprador] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [amortOpen, setAmortOpen] = useState(false);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const cont = await base44.entities.Contrato.get(id);
-        const parcs = await base44.entities.Parcela.filter({ contrato_id: id });
+  const loadData = async (skipLoading) => {
+    if (!skipLoading) setLoading(true);
+    try {
+      const cont = await base44.entities.Contrato.get(id);
+      const parcs = await base44.entities.Parcela.filter({ contrato_id: id });
 
-        let indiceNome = cont.indice_id;
-        if (indiceNome && !INDICE_NAMES.includes(indiceNome)) {
-          try {
-            const ind = await base44.entities.IndiceMonetario.get(indiceNome);
-            if (ind) indiceNome = ind.nome;
-          } catch (e) { /* might be an old ID */ }
-        }
+      let indiceNome = cont.indice_id;
+      if (indiceNome && !INDICE_NAMES.includes(indiceNome)) {
+        try {
+          const ind = await base44.entities.IndiceMonetario.get(indiceNome);
+          if (ind) indiceNome = ind.nome;
+        } catch (e) { /* might be an old ID */ }
+      }
 
-        const inds = indiceNome && INDICE_NAMES.includes(indiceNome)
-          ? await base44.entities.IndiceMonetario.filter({ nome: indiceNome })
-          : [];
+      const inds = indiceNome && INDICE_NAMES.includes(indiceNome)
+        ? await base44.entities.IndiceMonetario.filter({ nome: indiceNome })
+        : [];
 
-        let comp = null;
-        if (cont.comprador_id) {
-          try { comp = await base44.entities.Comprador.get(cont.comprador_id); } catch (e) {}
-        }
+      let comp = null;
+      if (cont.comprador_id) {
+        try { comp = await base44.entities.Comprador.get(cont.comprador_id); } catch (e) {}
+      }
 
-        setContrato(cont);
-        setParcelas(parcs);
-        setIndices(inds);
-        setComprador(comp);
-      } catch (e) { console.error(e); }
-      setLoading(false);
-    };
-    loadData();
-  }, [id]);
+      setContrato(cont);
+      setParcelas(parcs);
+      setIndices(inds);
+      setComprador(comp);
+    } catch (e) { console.error(e); }
+    if (!skipLoading) setLoading(false);
+  };
+
+  useEffect(() => { loadData(); }, [id]);
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
   if (!contrato) return (
@@ -148,16 +150,16 @@ export default function ExtratoContrato() {
         saldo -= valorPago;
         extrato.push({
           data: p.data_pagamento,
-          descricao: `Pagamento parcela ${p.numero_parcela}`,
+          descricao: p.numero_parcela >= 500 ? 'Amortização Extraordinária' : `Pagamento parcela ${p.numero_parcela}`,
           valor: -valorPago,
-          tipo: 'pagamento',
+          tipo: p.numero_parcela >= 500 ? 'amortizacao' : 'pagamento',
           saldo,
         });
       });
     }
   }
 
-  const totalPago = extrato.filter(e => e.tipo === 'pagamento').reduce((s, e) => s + Math.abs(e.valor), 0);
+  const totalPago = extrato.filter(e => e.tipo === 'pagamento' || e.tipo === 'amortizacao').reduce((s, e) => s + Math.abs(e.valor), 0);
   const totalAtualizacoes = extrato.filter(e => e.tipo === 'atualizacao').reduce((s, e) => s + e.valor, 0);
   const pendingParcels = parcelas.filter(p => p.status !== 'paga').sort((a, b) => new Date(a.data_vencimento || '2099-12-31') - new Date(b.data_vencimento || '2099-12-31'));
 
@@ -171,6 +173,11 @@ export default function ExtratoContrato() {
           <h1 className="text-2xl font-bold text-slate-800">Extrato do Contrato</h1>
           <p className="text-slate-500 text-sm mt-0.5">{contrato.numero_contrato} — {comprador?.nome || '—'}</p>
         </div>
+        {contrato.status !== 'rescindido' && (
+          <Button onClick={() => setAmortOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white ml-auto">
+            <TrendingDown className="w-4 h-4 mr-1" /> Amortização
+          </Button>
+        )}
       </div>
 
       {contrato.status === 'rescindido' && (
@@ -246,6 +253,7 @@ export default function ExtratoContrato() {
                   <td className="px-4 py-2 text-slate-700">
                     {row.tipo === 'atualizacao' && <TrendingUp className="w-3 h-3 inline mr-1 text-blue-500" />}
                     {row.tipo === 'pagamento' && <ArrowDownCircle className="w-3 h-3 inline mr-1 text-green-500" />}
+                    {row.tipo === 'amortizacao' && <TrendingDown className="w-3 h-3 inline mr-1 text-blue-500" />}
                     {row.descricao}
                   </td>
                   <td className="px-4 py-2 text-right text-blue-600 tabular-nums">{row.valor > 0 ? formatCurrency(row.valor) : '—'}</td>
@@ -287,6 +295,12 @@ export default function ExtratoContrato() {
           </table>
         </div>
       )}
+      <AmortizacaoDialog
+        contrato={contrato}
+        open={amortOpen}
+        onOpenChange={setAmortOpen}
+        onAmortized={() => loadData(true)}
+      />
     </div>
   );
 }
