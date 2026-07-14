@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2, Layers } from 'lucide-react';
 import { formatCurrency, statusLabels } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import DREConsolidado from '@/components/relatorios/DREConsolidado';
 
 export default function Relatorios() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -11,24 +12,27 @@ export default function Relatorios() {
   const [parcelas, setParcelas] = useState([]);
   const [contratos, setContratos] = useState([]);
   const [itensNota, setItensNota] = useState([]);
+  const [unidades, setUnidades] = useState([]);
   const [selectedEmp, setSelectedEmp] = useState('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [emps, lans, pars, conts, itens] = await Promise.all([
+        const [emps, lans, pars, conts, itens, unids] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 100),
           base44.entities.LancamentoFinanceiro.list('-created_date', 500),
           base44.entities.Parcela.list('-created_date', 500),
           base44.entities.Contrato.list('-created_date', 200),
           base44.entities.ItemNota.list('-created_date', 500),
+          base44.entities.Unidade.list('-created_date', 500),
         ]);
         setEmpreendimentos(emps);
         setLancamentos(lans);
         setParcelas(pars);
         setContratos(conts);
         setItensNota(itens);
+        setUnidades(unids);
       } catch (e) { console.error(e); }
       setLoading(false);
     };
@@ -74,14 +78,6 @@ export default function Relatorios() {
     .map(([fase, val]) => ({ fase, valor: Math.round(val * 100) / 100 }))
     .sort((a, b) => b.valor - a.valor);
   const totalCustosFase = custosFaseData.reduce((s, d) => s + d.valor, 0);
-
-  // DRE by empreendimento
-  const dreByEmp = empreendimentos.map(emp => {
-    const lans = lancamentos.filter(l => l.empreendimento_id === emp.id);
-    const rec = lans.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
-    const desp = lans.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
-    return { nome: emp.nome, receitas: Math.round(rec * 100) / 100, despesas: Math.round(desp * 100) / 100, resultado: Math.round((rec - desp) * 100) / 100 };
-  }).filter(d => d.receitas > 0 || d.despesas > 0);
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
@@ -212,48 +208,19 @@ export default function Relatorios() {
         ) : <p className="text-sm text-slate-400 text-center py-8">Nenhum item de nota importado com fase vinculada.</p>}
       </div>
 
-      {/* DRE por Empreendimento */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100">
-          <h2 className="font-semibold text-slate-700 text-sm">DRE por Empreendimento</h2>
+      {/* DRE Consolidado por Empreendimento */}
+      <div>
+        <div className="mb-4">
+          <h2 className="font-semibold text-slate-700 text-base">DRE Consolidado por Empreendimento</h2>
+          <p className="text-slate-500 text-sm mt-1">Clique em um empreendimento para ver o demonstrativo completo de resultados</p>
         </div>
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-            <tr>
-              <th className="text-left px-4 py-2">Empreendimento</th>
-              <th className="text-right px-4 py-2">Receitas</th>
-              <th className="text-right px-4 py-2">Despesas</th>
-              <th className="text-right px-4 py-2">Resultado</th>
-              <th className="text-right px-4 py-2">Margem</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50">
-            {dreByEmp.map(d => {
-              const m = d.receitas > 0 ? (d.resultado / d.receitas) * 100 : 0;
-              return (
-                <tr key={d.nome} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-medium text-slate-700">{d.nome}</td>
-                  <td className="px-4 py-2 text-right text-green-600">{formatCurrency(d.receitas)}</td>
-                  <td className="px-4 py-2 text-right text-red-600">{formatCurrency(d.despesas)}</td>
-                  <td className={`px-4 py-2 text-right font-medium ${d.resultado >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(d.resultado)}</td>
-                  <td className="px-4 py-2 text-right text-slate-500">{m.toFixed(1)}%</td>
-                </tr>
-              );
-            })}
-            {dreByEmp.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-400">Sem dados financeiros por empreendimento.</td></tr>}
-          </tbody>
-          {dreByEmp.length > 0 && (
-            <tfoot className="bg-slate-50 font-medium">
-              <tr>
-                <td className="px-4 py-2 text-slate-700">Total Consolidado</td>
-                <td className="px-4 py-2 text-right text-green-600">{formatCurrency(dreByEmp.reduce((s, d) => s + d.receitas, 0))}</td>
-                <td className="px-4 py-2 text-right text-red-600">{formatCurrency(dreByEmp.reduce((s, d) => s + d.despesas, 0))}</td>
-                <td className={`px-4 py-2 text-right ${dreByEmp.reduce((s, d) => s + d.resultado, 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dreByEmp.reduce((s, d) => s + d.resultado, 0))}</td>
-                <td className="px-4 py-2 text-right text-slate-500">{dreByEmp.reduce((s, d) => s + d.receitas, 0) > 0 ? ((dreByEmp.reduce((s, d) => s + d.resultado, 0) / dreByEmp.reduce((s, d) => s + d.receitas, 0)) * 100).toFixed(1) : '0'}%</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
+        <DREConsolidado
+          empreendimentos={selectedEmp === 'all' ? empreendimentos : empreendimentos.filter(e => e.id === selectedEmp)}
+          lancamentos={lancamentos}
+          contratos={contratos}
+          parcelas={parcelas}
+          unidades={unidades}
+        />
       </div>
     </div>
   );

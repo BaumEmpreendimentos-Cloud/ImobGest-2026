@@ -1,0 +1,205 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, HardHat, Briefcase, PieChart } from 'lucide-react';
+import { formatCurrency, formatPercent, statusLabels } from '@/lib/format';
+
+export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades }) {
+  const [expanded, setExpanded] = useState({});
+
+  const toggle = (id) => setExpanded(s => ({ ...s, [id]: !s[id] }));
+
+  const buildDRE = (emp) => {
+    const empLans = lancamentos.filter(l => l.empreendimento_id === emp.id);
+    const empConts = contratos.filter(c => c.empreendimento_id === emp.id);
+    const empPars = parcelas.filter(p => p.empreendimento_id === emp.id);
+    const empUnids = unidades.filter(u => u.empreendimento_id === emp.id);
+
+    // VGV
+    const vgvVendido = empConts.filter(c => c.status !== 'rescindido').reduce((s, c) => s + (c.valor_total || 0), 0);
+    const vgvVender = empUnids.filter(u => u.status === 'disponivel').reduce((s, u) => s + (u.valor_tabela || 0), 0);
+    const vgvTotal = vgvVendido + vgvVender;
+
+    // Recebido / A Receber
+    const recebido = empPars.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+    const aReceber = empConts.filter(c => c.status !== 'rescindido').reduce((s, c) => s + (c.valor_total || 0), 0) - recebido;
+
+    // Custos de Obra (diretos)
+    const catVal = (cats) => empLans
+      .filter(l => l.tipo === 'despesa' && cats.includes(l.categoria))
+      .reduce((s, l) => s + (l.valor || 0), 0);
+
+    const custosObra = catVal(['obra', 'material', 'servico']);
+    const custoMaterial = catVal(['material']);
+    const custoServico = catVal(['servico']);
+    const custoObraGeral = catVal(['obra']);
+
+    // Despesas Operacionais
+    const despAdm = catVal(['administrativo']);
+    const despMarketing = catVal(['marketing']);
+    const despImpostos = catVal(['impostos']);
+    const despVendas = catVal(['vendas']);
+    const despOutros = catVal(['outros']);
+    const totalDespOper = despAdm + despMarketing + despImpostos + despVendas + despOutros;
+
+    // Resultado
+    const lucroBruto = vgvVendido - custosObra;
+    const margemBruta = vgvVendido > 0 ? (lucroBruto / vgvVendido) * 100 : 0;
+    const lucroLiquido = lucroBruto - totalDespOper;
+    const margemLiquida = vgvVendido > 0 ? (lucroLiquido / vgvVendido) * 100 : 0;
+
+    // Caixa
+    const pagoDespesas = empLans.filter(l => l.tipo === 'despesa' && l.status === 'pago').reduce((s, l) => s + (l.valor || 0), 0);
+    const saldoCaixa = recebido - pagoDespesas;
+
+    return {
+      vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
+      custoMaterial, custoServico, custoObraGeral, custosObra,
+      lucroBruto, margemBruta,
+      despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
+      lucroLiquido, margemLiquida,
+      pagoDespesas, saldoCaixa,
+      numUnidades: empUnids.length,
+      numVendidas: empUnids.filter(u => u.status === 'vendido').length,
+    };
+  };
+
+  if (empreendimentos.length === 0) {
+    return <p className="text-sm text-slate-400 text-center py-8">Nenhum empreendimento cadastrado.</p>;
+  }
+
+  return (
+    <div className="space-y-4">
+      {empreendimentos.map(emp => {
+        const dre = buildDRE(emp);
+        const isOpen = expanded[emp.id];
+
+        return (
+          <div key={emp.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            {/* Cabeçalho clicável */}
+            <button
+              onClick={() => toggle(emp.id)}
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#E07B39]/10 flex items-center justify-center">
+                  <Building2 className="w-4 h-4 text-[#E07B39]" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-semibold text-slate-800 text-sm">{emp.nome}</h3>
+                  <p className="text-xs text-slate-400">{dre.numVendidas}/{dre.numUnidades} unidades vendidas · {statusLabels[emp.status] || emp.status}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-6">
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs text-slate-400">Lucro Líquido</p>
+                  <p className={`font-bold text-sm ${dre.lucroLiquido >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroLiquido)}</p>
+                </div>
+                <div className="text-right hidden md:block">
+                  <p className="text-xs text-slate-400">Margem</p>
+                  <p className={`font-bold text-sm ${dre.margemLiquida >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatPercent(dre.margemLiquida)}</p>
+                </div>
+                {isOpen ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+              </div>
+            </button>
+
+            {/* DRE Detalhado */}
+            {isOpen && (
+              <div className="border-t border-slate-100 p-5 space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Coluna Esquerda: Receitas e Custos de Obra */}
+                  <div className="space-y-4">
+                    {/* Receitas */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 pb-1 border-b border-slate-100">
+                        <TrendingUp className="w-3.5 h-3.5 text-green-500" />
+                        <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Receitas (VGV)</h4>
+                      </div>
+                      <DRELine label="VGV Vendido" value={dre.vgvVendido} />
+                      <DRELine label="VGV a Vender" value={dre.vgvVender} />
+                      <DRELine label="VGV Total" value={dre.vgvTotal} bold />
+                    </div>
+
+                    {/* Custos de Obra */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 pb-1 border-b border-slate-100">
+                        <HardHat className="w-3.5 h-3.5 text-[#E07B39]" />
+                        <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Custos de Obra</h4>
+                      </div>
+                      <DRELine label="Material" value={dre.custoMaterial} expense />
+                      <DRELine label="Serviço" value={dre.custoServico} expense />
+                      <DRELine label="Obra (Geral)" value={dre.custoObraGeral} expense />
+                      <DRELine label="Total Custos de Obra" value={dre.custosObra} bold expense />
+                    </div>
+
+                    {/* Lucro Bruto */}
+                    <div className="bg-slate-50 rounded-lg p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Wallet className="w-3.5 h-3.5 text-slate-600" />
+                          <span className="text-sm font-semibold text-slate-700">Lucro Bruto</span>
+                        </div>
+                        <span className={`font-bold text-sm ${dre.lucroBruto >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroBruto)}</span>
+                      </div>
+                      <p className="text-right text-xs text-slate-400 mt-1">Margem Bruta: {formatPercent(dre.margemBruta)}</p>
+                    </div>
+                  </div>
+
+                  {/* Coluna Direita: Despesas Operacionais e Resultado */}
+                  <div className="space-y-4">
+                    {/* Despesas Operacionais */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 pb-1 border-b border-slate-100">
+                        <Briefcase className="w-3.5 h-3.5 text-slate-500" />
+                        <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Despesas Operacionais</h4>
+                      </div>
+                      <DRELine label="Administrativo" value={dre.despAdm} expense />
+                      <DRELine label="Marketing" value={dre.despMarketing} expense />
+                      <DRELine label="Impostos" value={dre.despImpostos} expense />
+                      <DRELine label="Vendas (Comissões)" value={dre.despVendas} expense />
+                      <DRELine label="Outros" value={dre.despOutros} expense />
+                      <DRELine label="Total Despesas Oper." value={dre.totalDespOper} bold expense />
+                    </div>
+
+                    {/* Lucro Líquido */}
+                    <div className={`rounded-lg p-3 ${dre.lucroLiquido >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <PieChart className="w-3.5 h-3.5 text-slate-600" />
+                          <span className="text-sm font-semibold text-slate-700">Lucro Líquido</span>
+                        </div>
+                        <span className={`font-bold text-base ${dre.lucroLiquido >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroLiquido)}</span>
+                      </div>
+                      <p className="text-right text-xs text-slate-400 mt-1">Margem Líquida: {formatPercent(dre.margemLiquida)}</p>
+                    </div>
+
+                    {/* Caixa */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 pb-1 border-b border-slate-100">
+                        <Wallet className="w-3.5 h-3.5 text-blue-500" />
+                        <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Caixa</h4>
+                      </div>
+                      <DRELine label="Recebido (Vendas)" value={dre.recebido} />
+                      <DRELine label="A Receber" value={dre.aReceber} />
+                      <DRELine label="Despesas Pagas" value={dre.pagoDespesas} expense />
+                      <DRELine label="Saldo de Caixa" value={dre.saldoCaixa} bold />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function DRELine({ label, value, bold, expense }) {
+  return (
+    <div className={`flex items-center justify-between py-1.5 ${bold ? 'border-t border-slate-100 mt-0.5' : ''}`}>
+      <span className={`text-sm ${bold ? 'font-semibold text-slate-700' : 'text-slate-500'}`}>{label}</span>
+      <span className={`text-sm tabular-nums ${bold ? 'font-bold' : ''} ${expense ? (bold ? 'text-red-600' : 'text-red-500') : (bold ? 'text-slate-700' : 'text-slate-600')}`}>
+        {formatCurrency(value)}
+      </span>
+    </div>
+  );
+}
