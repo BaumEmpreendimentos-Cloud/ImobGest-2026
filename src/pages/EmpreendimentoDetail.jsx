@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -7,13 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Pencil, Trash2, Building2, Boxes, Wallet } from 'lucide-react';
-import { formatCurrency, statusColors, statusLabels } from '@/lib/format';
+import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import MetricCard from '@/components/empreendimentos/MetricCard';
+import EditarEmpreendimentoDialog from '@/components/empreendimentos/EditarEmpreendimentoDialog';
 
 const emptyBloco = { nome: '', tipo: 'torre', andares: '', unidades_por_andar: '' };
 
 export default function EmpreendimentoDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [emp, setEmp] = useState(null);
   const [blocos, setBlocos] = useState([]);
@@ -25,6 +27,7 @@ export default function EmpreendimentoDetail() {
   const [blocoDialog, setBlocoDialog] = useState(false);
   const [editingBloco, setEditingBloco] = useState(null);
   const [blocoForm, setBlocoForm] = useState(emptyBloco);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -66,6 +69,12 @@ export default function EmpreendimentoDetail() {
     loadData();
   };
 
+  const handleDeleteEmp = async () => {
+    if (!confirm('Excluir este empreendimento e todos os seus dados (blocos, unidades, lançamentos)?')) return;
+    await base44.entities.Empreendimento.delete(id);
+    navigate('/empreendimentos');
+  };
+
   const contratosValidos = contratos.filter(c => c.status !== 'rescindido');
   const vgvPotencial = unidades.reduce((s, u) => s + (u.valor_tabela || 0), 0);
   const vendido = contratosValidos.reduce((s, c) => s + (c.valor_total || 0), 0);
@@ -89,6 +98,7 @@ export default function EmpreendimentoDetail() {
 
   const tabs = [
     { id: 'overview', label: 'Visão Geral' },
+    { id: 'dados', label: 'Dados do Empreendimento' },
     { id: 'blocos', label: `Blocos (${blocos.length})` },
     { id: 'unidades', label: `Unidades (${unidades.length})` },
     { id: 'financeiro', label: 'Financeiro' },
@@ -105,7 +115,11 @@ export default function EmpreendimentoDetail() {
           <h1 className="text-2xl font-bold text-slate-800">{emp.nome}</h1>
           <p className="text-slate-500 text-sm mt-1">{emp.cidade} / {emp.estado} — {statusLabels[emp.tipo]}</p>
         </div>
-        <span className={`text-xs px-3 py-1 rounded-full border font-medium ${statusColors[emp.status]}`}>{statusLabels[emp.status]}</span>
+        <div className="flex items-center gap-2">
+          <span className={`text-xs px-3 py-1 rounded-full border font-medium ${statusColors[emp.status]}`}>{statusLabels[emp.status]}</span>
+          <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}><Pencil className="w-3.5 h-3.5 mr-1" /> Editar</Button>
+          <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={handleDeleteEmp}><Trash2 className="w-3.5 h-3.5" /></Button>
+        </div>
       </div>
 
       <div className="flex gap-1 border-b border-slate-200 mb-6 overflow-x-auto">
@@ -138,6 +152,59 @@ export default function EmpreendimentoDetail() {
               <p className="text-sm text-slate-600">{emp.descricao}</p>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === 'dados' && (
+        <div className="space-y-5">
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">Dados Gerais</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div><p className="text-xs text-slate-400">Tipo</p><p className="text-slate-700">{statusLabels[emp.tipo]}</p></div>
+              <div><p className="text-xs text-slate-400">Status</p><p className="text-slate-700">{statusLabels[emp.status]}</p></div>
+              <div><p className="text-xs text-slate-400">Projeto Ativo</p><p className="text-slate-700">{emp.ativo !== false ? 'Sim' : 'Não'}</p></div>
+              {emp.descricao && <div className="col-span-2 md:col-span-3"><p className="text-xs text-slate-400">Descrição</p><p className="text-slate-700">{emp.descricao}</p></div>}
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">Endereço</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div className="col-span-2 md:col-span-3"><p className="text-xs text-slate-400">Endereço</p><p className="text-slate-700">{emp.endereco || '—'}</p></div>
+              <div><p className="text-xs text-slate-400">Cidade</p><p className="text-slate-700">{emp.cidade || '—'}</p></div>
+              <div><p className="text-xs text-slate-400">Estado</p><p className="text-slate-700">{emp.estado || '—'}</p></div>
+              <div><p className="text-xs text-slate-400">CEP</p><p className="text-slate-700">{emp.cep || '—'}</p></div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">Custos e Metragens</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div><p className="text-xs text-slate-400">Custo Previsto por m²</p><p className="text-slate-700">{formatCurrency(emp.custo_m2)}</p></div>
+              <div><p className="text-xs text-slate-400">Custo Mão de Obra por m²</p><p className="text-slate-700">{formatCurrency(emp.custo_mao_obra_m2)}</p></div>
+              <div><p className="text-xs text-slate-400">Metragem a Construir</p><p className="text-slate-700">{emp.metragem_construir || 0} m²</p></div>
+              <div><p className="text-xs text-slate-400">Orçamento Total da Obra</p><p className="text-slate-700 font-medium">{formatCurrency(emp.orcamento_total_obra)}</p></div>
+              <div><p className="text-xs text-slate-400">Alíquota Imposto s/ Vendas</p><p className="text-slate-700">{emp.aliquota_imposto_vendas ? emp.aliquota_imposto_vendas + '%' : '—'}</p></div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">Prazos e Datas</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div><p className="text-xs text-slate-400">Data de Compra do Terreno</p><p className="text-slate-700">{formatDate(emp.data_compra_terreno)}</p></div>
+              <div><p className="text-xs text-slate-400">Data de Início</p><p className="text-slate-700">{formatDate(emp.data_inicio)}</p></div>
+              <div><p className="text-xs text-slate-400">Previsão de Entrega</p><p className="text-slate-700">{formatDate(emp.data_prevista_entrega)}</p></div>
+              <div><p className="text-xs text-slate-400">Prazo da Obra</p><p className="text-slate-700">{emp.prazo_obra_meses || 0} meses</p></div>
+              <div><p className="text-xs text-slate-400">Prazo p/ Vendas pós-Obra</p><p className="text-slate-700">{emp.prazo_vendas_meses || 0} meses</p></div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">Unidades</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div><p className="text-xs text-slate-400">Número de Unidades Previsto</p><p className="text-slate-700">{emp.num_unidades || 0}</p></div>
+              <div><p className="text-xs text-slate-400">Unidades Cadastradas</p><p className="text-slate-700">{unidades.length}</p></div>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={() => setEditDialogOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"><Pencil className="w-4 h-4 mr-1" /> Editar Dados</Button>
+          </div>
         </div>
       )}
 
@@ -243,6 +310,8 @@ export default function EmpreendimentoDetail() {
           </div>
         </div>
       )}
+
+      <EditarEmpreendimentoDialog empreendimento={emp} open={editDialogOpen} onOpenChange={setEditDialogOpen} onSaved={loadData} />
     </div>
   );
 }
