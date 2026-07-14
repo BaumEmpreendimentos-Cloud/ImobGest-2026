@@ -65,32 +65,9 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
           empId = uni?.empreendimento_id || '';
         } catch (e) { empId = ''; }
       }
-      const prefix = `DIS${contrato.numero_contrato}`;
-      const baseLanc = {
-        empreendimento_id: empId || '',
-        categoria: 'vendas',
-        comprador_id: contrato.comprador_id || '',
-        contrato_id: contrato.id,
-        data_vencimento: dataRescisao,
-        data_pagamento: dataRescisao,
-        status: 'pago',
-      };
-      const lancamentos = [];
-      // 4a. Debit: estorno de valores recebidos
-      if (Number(valorRecebido) > 0) {
-        lancamentos.push({ ...baseLanc, tipo: 'despesa', descricao: `${prefix} — Estorno de valores recebidos (Distrato)`, valor: Number(valorRecebido) });
-      }
-      // 4b. Credit: multa rescisória retida
-      if (Number(valorMulta) > 0) {
-        lancamentos.push({ ...baseLanc, tipo: 'receita', descricao: `${prefix} — Multa rescisória retida`, valor: Number(valorMulta) });
-      }
-      // 4c. Debit: devolução ao comprador
-      if (Number(valorDevolvido) > 0) {
-        lancamentos.push({ ...baseLanc, tipo: 'despesa', descricao: `${prefix} — Devolução ao comprador`, valor: Number(valorDevolvido) });
-      }
-      if (lancamentos.length > 0) {
-        await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
-      }
+      // Os valores recebidos já estão vinculados ao contrato via parcelas pagas.
+      // O valor da multa (recebido - devolvido) fica registrado no contrato e é
+      // refletido nos indicadores do empreendimento através do campo valor_devolvido.
 
       onOpenChange(false);
       if (onRescinded) onRescinded();
@@ -141,7 +118,7 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
         <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
           <p>• O imóvel retornará ao estoque como disponível.</p>
           <p>• As parcelas pendentes serão excluídas (pagas permanecem no histórico).</p>
-          <p>• Serão criados lançamentos financeiros com prefixo <strong>DIS{contrato?.numero_contrato}</strong>: estorno dos valores recebidos (débito), multa rescisória (crédito) e devolução ao comprador (débito).</p>
+          <p>• O valor da multa rescisória (recebido menos devolvido) fica registrado no contrato e refletido nos indicadores financeiros do empreendimento.</p>
           <p>• O contrato permanece no sistema para consulta no extrato.</p>
         </div>
         <DialogFooter>

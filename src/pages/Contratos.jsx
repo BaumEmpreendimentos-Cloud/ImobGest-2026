@@ -268,7 +268,7 @@ export default function Contratos() {
               <Label>Unidade *</Label>
               <Select value={form.unidade_id} onValueChange={v => setForm(f => ({ ...f, unidade_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{unidades.map(u => <SelectItem key={u.id} value={u.id}>{u.numero} — {empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''}</SelectItem>)}</SelectContent>
+                <SelectContent>{unidades.filter(u => u.status !== 'vendido' || u.id === form.unidade_id).map(u => <SelectItem key={u.id} value={u.id}>{u.numero} — {empreendimentos.find(e => e.id === u.empreendimento_id)?.nome || ''}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>

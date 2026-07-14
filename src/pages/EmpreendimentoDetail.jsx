@@ -71,7 +71,8 @@ export default function EmpreendimentoDetail() {
   const vendido = contratosValidos.reduce((s, c) => s + (c.valor_total || 0), 0);
   const aVender = vgvPotencial - vendido;
   const saldoRestanteContratos = contratosValidos.reduce((s, c) => s + (c.saldo_restante || 0), 0);
-  const receitasVendas = parcelas.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+  const totalDevolvidoRescisao = contratos.filter(c => c.status === 'rescindido').reduce((s, c) => s + (c.valor_devolvido || 0), 0);
+  const receitasVendas = parcelas.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0) - totalDevolvidoRescisao;
   const valorAReceber = parcelas.filter(p => p.status !== 'paga').reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0) + saldoRestanteContratos;
   const receitasLancamentos = lancamentos.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const receitas = receitasLancamentos + receitasVendas;
