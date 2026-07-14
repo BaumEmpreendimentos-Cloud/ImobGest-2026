@@ -38,6 +38,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const custoObraGeral = catVal(['obra']);
     const custosObraRealizado = custoMaterial + custoServico + custoObraGeral;
 
+    // Terreno
+    const valorTerreno = emp.valor_terreno || 0;
+
     // Despesas Operacionais
     const despAdm = catVal(['administrativo']);
     const despMarketing = catVal(['marketing']);
@@ -46,24 +49,38 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const despOutros = catVal(['outros']);
     const totalDespOper = despAdm + despMarketing + despImpostos + despVendas + despOutros;
 
-    // Resultado
-    const lucroBruto = vgvVendido - custosObra;
-    const margemBruta = vgvVendido > 0 ? (lucroBruto / vgvVendido) * 100 : 0;
-    const lucroLiquido = lucroBruto - totalDespOper;
-    const margemLiquida = vgvVendido > 0 ? (lucroLiquido / vgvVendido) * 100 : 0;
-
     // Caixa
     const pagoDespesas = empLans.filter(l => l.tipo === 'despesa' && l.status === 'pago').reduce((s, l) => s + (l.valor || 0), 0);
+
+    // Resultado Realizado (receitas recebidas - despesas pagas - terreno)
+    const lucroLiquido = recebido - pagoDespesas - valorTerreno;
+    const margemLiquida = vgvTotal > 0 ? (lucroLiquido / vgvTotal) * 100 : 0;
+
+    // Resultado Bruto (projeção)
+    const lucroBruto = vgvVendido - custosObra;
+    const margemBruta = vgvVendido > 0 ? (lucroBruto / vgvVendido) * 100 : 0;
+
+    // Lucro Previsto (projeção completa: VGV - comissões 6% - impostos - custos obra - despesas oper)
+    const comissaoPrevista = vgvTotal * 0.06;
+    const impostoPrevisto = (emp.aliquota_imposto_vendas || 0) * vgvTotal / 100;
+    const vgvLiquido = vgvTotal - comissaoPrevista - impostoPrevisto;
+    const despOperRestante = despAdm + despMarketing + despOutros;
+    const lucroPrevisto = vgvLiquido - custosObra - despOperRestante;
+    const margemPrevista = vgvTotal > 0 ? (lucroPrevisto / vgvTotal) * 100 : 0;
+
     const saldoCaixa = recebido - pagoDespesas;
 
     return {
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
+      valorTerreno,
       custoMaterialPrevisto, custoMaoObraPrevisto,
       custoMaterial, custoServico, custoObraGeral, custosObraRealizado,
       custosObra,
       lucroBruto, margemBruta,
+      comissaoPrevista, impostoPrevisto, vgvLiquido,
       despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
       lucroLiquido, margemLiquida,
+      lucroPrevisto, margemPrevista,
       pagoDespesas, saldoCaixa,
       numUnidades: empUnids.length,
       numVendidas: empUnids.filter(u => u.status === 'vendido').length,
@@ -98,7 +115,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
               </div>
               <div className="flex items-center gap-6">
                 <div className="text-right hidden sm:block">
-                  <p className="text-xs text-slate-400">Lucro Líquido</p>
+                  <p className="text-xs text-slate-400">Resultado Realizado</p>
                   <p className={`font-bold text-sm ${dre.lucroLiquido >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroLiquido)}</p>
                 </div>
                 <div className="text-right hidden md:block">
@@ -124,6 +141,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <DRELine label="VGV Vendido" value={dre.vgvVendido} />
                       <DRELine label="VGV a Vender" value={dre.vgvVender} />
                       <DRELine label="VGV Total" value={dre.vgvTotal} bold />
+                      <DRELine label="Comissões (6%)" value={dre.comissaoPrevista} expense />
+                      <DRELine label="Impostos s/ Vendas" value={dre.impostoPrevisto} expense />
+                      <DRELine label="VGV Líquido" value={dre.vgvLiquido} bold />
                     </div>
 
                     {/* Custos de Obra */}
@@ -132,6 +152,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                         <HardHat className="w-3.5 h-3.5 text-[#E07B39]" />
                         <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Custos de Obra</h4>
                       </div>
+                      <DRELine label="Terreno (Pago)" value={dre.valorTerreno} expense />
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1">Previsto (Orçamento)</p>
                       <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
                       <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
@@ -172,16 +193,28 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <DRELine label="Total Despesas Oper." value={dre.totalDespOper} bold expense />
                     </div>
 
-                    {/* Lucro Líquido */}
+                    {/* Lucro Líquido (Realizado) */}
                     <div className={`rounded-lg p-3 ${dre.lucroLiquido >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <PieChart className="w-3.5 h-3.5 text-slate-600" />
-                          <span className="text-sm font-semibold text-slate-700">Lucro Líquido</span>
+                          <span className="text-sm font-semibold text-slate-700">Lucro Líquido (Realizado)</span>
                         </div>
                         <span className={`font-bold text-base ${dre.lucroLiquido >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroLiquido)}</span>
                       </div>
-                      <p className="text-right text-xs text-slate-400 mt-1">Margem Líquida: {formatPercent(dre.margemLiquida)}</p>
+                      <p className="text-right text-xs text-slate-400 mt-1">Receitas Recebidas - Despesas Pagas</p>
+                    </div>
+
+                    {/* Lucro Previsto */}
+                    <div className="rounded-lg p-3 bg-blue-50">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                          <span className="text-sm font-semibold text-slate-700">Lucro Previsto</span>
+                        </div>
+                        <span className={`font-bold text-base ${dre.lucroPrevisto >= 0 ? 'text-blue-600' : 'text-red-600'}`}>{formatCurrency(dre.lucroPrevisto)}</span>
+                      </div>
+                      <p className="text-right text-xs text-slate-400 mt-1">Margem Prevista: {formatPercent(dre.margemPrevista)}</p>
                     </div>
 
                     {/* Caixa */}

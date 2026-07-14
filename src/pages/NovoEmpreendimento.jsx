@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft, Save, Building2, MapPin, DollarSign, Home, CalendarDays, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Save, Building2, MapPin, DollarSign, Home, CalendarDays, ClipboardList, Landmark } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import UnidadeCard from '@/components/empreendimentos/UnidadeCard';
 import MoneyInput from '@/components/ui/money-input';
@@ -46,6 +46,7 @@ export default function NovoEmpreendimento() {
   const [form, setForm] = useState({
     nome: '', descricao: '', tipo: 'vertical', status: 'planejamento', ativo: true,
     endereco: '', cidade: '', estado: '', cep: '',
+    valor_terreno: '',
     custo_m2: '', custo_mao_obra_m2: '', metragem_construir: '',
     aliquota_imposto_vendas: '',
     num_unidades: 0, prazo_obra_meses: '', prazo_vendas_meses: '',
@@ -106,6 +107,7 @@ export default function NovoEmpreendimento() {
       const emp = await base44.entities.Empreendimento.create({
         nome: form.nome, descricao: form.descricao, tipo: form.tipo, status: form.status,
         ativo: form.ativo, endereco: form.endereco, cidade: form.cidade, estado: form.estado, cep: form.cep,
+        valor_terreno: Number(form.valor_terreno) || 0,
         custo_m2: Number(form.custo_m2) || 0, custo_mao_obra_m2: Number(form.custo_mao_obra_m2) || 0,
         metragem_construir: Number(form.metragem_construir) || 0,
         num_unidades: Number(form.num_unidades) || 0,
@@ -215,8 +217,17 @@ export default function NovoEmpreendimento() {
           <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => upd('cidade', e.target.value)} /></div>
           <div><Label>Estado</Label><Input value={form.estado} onChange={e => upd('estado', e.target.value)} placeholder="Ex: SP" /></div>
           <div><Label>CEP</Label><Input value={form.cep} onChange={e => upd('cep', e.target.value)} /></div>
-          <div><Label>Data de Compra do Terreno</Label><Input type="date" value={form.data_compra_terreno} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
         </div>
+      </div>
+
+      {/* Section 2.5: Terreno */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
+        <SectionHeader icon={Landmark} title="Terreno" />
+        <div className="grid grid-cols-2 gap-4">
+          <div><Label>Valor do Terreno (R$)</Label><MoneyInput value={form.valor_terreno} onChange={v => upd('valor_terreno', v)} /></div>
+          <div><Label>Data de Aquisição</Label><Input type="date" value={form.data_compra_terreno} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
+        </div>
+        <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do empreendimento (já realizada).</p>
       </div>
 
       {/* Section 3: Custos e Metragens */}

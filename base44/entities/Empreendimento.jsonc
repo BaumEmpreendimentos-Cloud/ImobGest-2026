@@ -47,6 +47,15 @@
       "type": "string",
       "title": "CEP"
     },
+    "valor_terreno": {
+      "type": "number",
+      "title": "Valor do Terreno"
+    },
+    "data_compra_terreno": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Aquisi\u00e7\u00e3o do Terreno"
+    },
     "custo_m2": {
       "type": "number",
       "title": "Custo Previsto por m\u00b2"
@@ -70,11 +79,6 @@
     "prazo_vendas_meses": {
       "type": "number",
       "title": "Prazo para Vendas p\u00f3s-Obra (meses)"
-    },
-    "data_compra_terreno": {
-      "type": "string",
-      "format": "date",
-      "title": "Data de Compra do Terreno"
     },
     "data_inicio": {
       "type": "string",

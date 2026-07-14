@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Building2, MapPin, DollarSign, CalendarDays, ClipboardList } from 'lucide-react';
+import { Building2, MapPin, DollarSign, CalendarDays, ClipboardList, Landmark } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 
@@ -47,6 +47,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         ativo: empreendimento.ativo !== false,
         endereco: empreendimento.endereco || '', cidade: empreendimento.cidade || '',
         estado: empreendimento.estado || '', cep: empreendimento.cep || '',
+        valor_terreno: empreendimento.valor_terreno || '',
         custo_m2: empreendimento.custo_m2 || '', custo_mao_obra_m2: empreendimento.custo_mao_obra_m2 || '',
         metragem_construir: empreendimento.metragem_construir || '',
         aliquota_imposto_vendas: empreendimento.aliquota_imposto_vendas || '',
@@ -103,6 +104,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
       await base44.entities.Empreendimento.update(empreendimento.id, {
         nome: form.nome, descricao: form.descricao, tipo: form.tipo, status: form.status, ativo: form.ativo,
         endereco: form.endereco, cidade: form.cidade, estado: form.estado, cep: form.cep,
+        valor_terreno: Number(form.valor_terreno) || 0,
         custo_m2: Number(form.custo_m2) || 0, custo_mao_obra_m2: Number(form.custo_mao_obra_m2) || 0,
         metragem_construir: Number(form.metragem_construir) || 0,
         aliquota_imposto_vendas: form.aliquota_imposto_vendas ? Number(form.aliquota_imposto_vendas) : undefined,
@@ -156,8 +158,15 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
               <div><Label>Cidade</Label><Input value={form.cidade || ''} onChange={e => upd('cidade', e.target.value)} /></div>
               <div><Label>Estado</Label><Input value={form.estado || ''} onChange={e => upd('estado', e.target.value)} /></div>
               <div><Label>CEP</Label><Input value={form.cep || ''} onChange={e => upd('cep', e.target.value)} /></div>
-              <div><Label>Data de Compra do Terreno</Label><Input type="date" value={form.data_compra_terreno || ''} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
             </div>
+          </div>
+          <div>
+            <SectionHeader icon={Landmark} title="Terreno" />
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Valor do Terreno (R$)</Label><MoneyInput value={form.valor_terreno} onChange={v => upd('valor_terreno', v)} /></div>
+              <div><Label>Data de Aquisição</Label><Input type="date" value={form.data_compra_terreno || ''} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
+            </div>
+            <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do empreendimento (já realizada).</p>
           </div>
           <div>
             <SectionHeader icon={DollarSign} title="Custos e Metragens" />
