@@ -67,7 +67,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const impostoPrevisto = (emp.aliquota_imposto_vendas || 0) * vgvTotal / 100;
     const vgvLiquido = vgvTotal - comissaoPrevista - impostoPrevisto;
     const despOperRestante = despAdm + despMarketing + despOutros;
-    const lucroPrevisto = vgvLiquido - custosObra - despOperRestante;
+    const lucroPrevisto = vgvLiquido - custosObra - despOperRestante - valorTerreno;
     const margemPrevista = vgvTotal > 0 ? (lucroPrevisto / vgvTotal) * 100 : 0;
 
     const totalDespesasPagas = pagoDespesas + valorTerreno;
