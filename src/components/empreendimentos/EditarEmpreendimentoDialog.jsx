@@ -7,9 +7,23 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Building2, MapPin, DollarSign, CalendarDays } from 'lucide-react';
+import { Building2, MapPin, DollarSign, CalendarDays, ClipboardList } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
+
+function generateCronograma(numMeses, dataInicio) {
+  if (!numMeses || !dataInicio) return [];
+  const start = new Date(dataInicio + 'T00:00:00');
+  return Array.from({ length: numMeses }, (_, i) => {
+    const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+    return {
+      mes_numero: i + 1,
+      mes_referencia: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      mes_label: d.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }),
+      percentual: ''
+    };
+  });
+}
 
 function SectionHeader({ icon: Icon, title }) {
   return (
@@ -23,6 +37,7 @@ function SectionHeader({ icon: Icon, title }) {
 export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpenChange, onSaved }) {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const [cronograma, setCronograma] = useState([]);
 
   useEffect(() => {
     if (empreendimento && open) {
@@ -42,10 +57,44 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         data_inicio: empreendimento.data_inicio?.split('T')[0] || '',
         data_prevista_entrega: empreendimento.data_prevista_entrega?.split('T')[0] || '',
       });
+      base44.entities.CronogramaObra.filter({ empreendimento_id: empreendimento.id }, 'mes_numero', 100).then(data => {
+        if (data.length > 0) {
+          setCronograma(data.map(c => {
+            const [y, m] = (c.mes_referencia || '').split('-');
+            const d = y && m ? new Date(y, parseInt(m) - 1, 1) : null;
+            return {
+              mes_numero: c.mes_numero,
+              mes_referencia: c.mes_referencia || '',
+              mes_label: d ? d.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : `Mês ${c.mes_numero}`,
+              percentual: c.percentual_previsto || ''
+            };
+          }));
+        } else {
+          const n = Number(empreendimento.prazo_obra_meses) || 0;
+          const inicio = empreendimento.data_inicio?.split('T')[0] || '';
+          if (n > 0 && inicio) {
+            const dist = (100 / n).toFixed(2);
+            setCronograma(generateCronograma(n, inicio).map(c => ({ ...c, percentual: dist })));
+          } else {
+            setCronograma([]);
+          }
+        }
+      });
     }
   }, [empreendimento, open]);
 
   const upd = (field, value) => setForm(f => ({ ...f, [field]: value }));
+  const regenCronograma = (n, inicio) => {
+    if (n > 0 && inicio) {
+      const dist = (100 / n).toFixed(2);
+      setCronograma(generateCronograma(n, inicio).map(c => ({ ...c, percentual: dist })));
+    } else {
+      setCronograma([]);
+    }
+  };
+  const handlePrazoObra = (meses) => { upd('prazo_obra_meses', meses); regenCronograma(Number(meses) || 0, form.data_inicio); };
+  const handleDataInicio = (date) => { upd('data_inicio', date); regenCronograma(Number(form.prazo_obra_meses) || 0, date); };
+  const updateCronograma = (idx, value) => setCronograma(prev => prev.map((c, i) => i === idx ? { ...c, percentual: value } : c));
   const orcamentoCalc = (Number(form.custo_m2) || 0) * (Number(form.metragem_construir) || 0);
 
   const handleSave = async () => {
@@ -65,6 +114,18 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         data_prevista_entrega: form.data_prevista_entrega || undefined,
         orcamento_total_obra: orcamentoCalc,
       });
+      await base44.entities.CronogramaObra.deleteMany({ empreendimento_id: empreendimento.id });
+      if (cronograma.length > 0) {
+        await base44.entities.CronogramaObra.bulkCreate(
+          cronograma.map(c => ({
+            empreendimento_id: empreendimento.id,
+            mes_numero: c.mes_numero,
+            mes_referencia: c.mes_referencia,
+            percentual_previsto: Number(c.percentual) || 0,
+            valor_previsto: orcamentoCalc * (Number(c.percentual) || 0) / 100
+          }))
+        );
+      }
       onOpenChange(false);
       onSaved?.();
     } catch (e) {
@@ -111,13 +172,41 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
           <div>
             <SectionHeader icon={CalendarDays} title="Prazos e Unidades" />
             <div className="grid grid-cols-2 gap-4">
-              <div><Label>Data de Início</Label><Input type="date" value={form.data_inicio || ''} onChange={e => upd('data_inicio', e.target.value)} /></div>
+              <div><Label>Data de Início</Label><Input type="date" value={form.data_inicio || ''} onChange={e => handleDataInicio(e.target.value)} /></div>
               <div><Label>Previsão de Entrega</Label><Input type="date" value={form.data_prevista_entrega || ''} onChange={e => upd('data_prevista_entrega', e.target.value)} /></div>
-              <div><Label>Prazo da Obra (meses)</Label><Input type="number" value={form.prazo_obra_meses || ''} onChange={e => upd('prazo_obra_meses', e.target.value)} /></div>
+              <div><Label>Prazo da Obra (meses)</Label><Input type="number" value={form.prazo_obra_meses || ''} onChange={e => handlePrazoObra(e.target.value)} /></div>
               <div><Label>Prazo p/ Vendas pós-Obra (meses)</Label><Input type="number" value={form.prazo_vendas_meses || ''} onChange={e => upd('prazo_vendas_meses', e.target.value)} /></div>
               <div><Label>Número de Unidades</Label><Input type="number" value={form.num_unidades || ''} onChange={e => upd('num_unidades', e.target.value)} /></div>
             </div>
           </div>
+          {cronograma.length > 0 && (
+            <div>
+              <SectionHeader icon={ClipboardList} title="Cronograma de Execução" />
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-700">Percentuais por Mês</span>
+                  <span className={`ml-auto text-xs font-medium ${Math.abs(cronograma.reduce((s, c) => s + (Number(c.percentual) || 0), 0) - 100) < 0.01 ? 'text-green-600' : 'text-amber-600'}`}>
+                    Total: {cronograma.reduce((s, c) => s + (Number(c.percentual) || 0), 0).toFixed(2)}%
+                  </span>
+                </div>
+                <div className="max-h-[250px] overflow-y-auto">
+                  {cronograma.map((c, i) => (
+                    <div key={i} className="grid grid-cols-12 gap-3 items-center px-4 py-2 border-b border-slate-50 last:border-0">
+                      <div className="col-span-1 text-xs text-slate-400">Mês {c.mes_numero}</div>
+                      <div className="col-span-4 text-sm text-slate-600 capitalize">{c.mes_label}</div>
+                      <div className="col-span-3">
+                        <Input type="number" value={c.percentual} onChange={e => updateCronograma(i, e.target.value)} placeholder="0" className="h-8" />
+                      </div>
+                      <div className="col-span-1 text-xs text-slate-400">%</div>
+                      <div className="col-span-3 text-sm text-slate-500 text-right tabular-nums">
+                        {formatCurrency(orcamentoCalc * (Number(c.percentual) || 0) / 100)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
