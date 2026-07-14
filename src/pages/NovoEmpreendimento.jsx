@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -83,19 +83,21 @@ export default function NovoEmpreendimento() {
     upd('num_unidades', unidades.length - 1);
   };
 
-  const handlePrazoObra = (meses) => {
-    upd('prazo_obra_meses', meses);
-    const n = Number(meses) || 0;
-    const distribuido = n > 0 ? (100 / n).toFixed(2) : 0;
-    setCronograma(generateCronograma(n, form.data_inicio).map(c => ({ ...c, percentual: distribuido })));
-  };
-  const handleDataInicio = (date) => {
-    upd('data_inicio', date);
-    setCronograma(generateCronograma(Number(form.prazo_obra_meses), date));
-  };
+  const handlePrazoObra = (meses) => upd('prazo_obra_meses', meses);
+  const handleDataInicio = (date) => upd('data_inicio', date);
   const updateCronograma = (idx, value) => {
     setCronograma(prev => prev.map((c, i) => i === idx ? { ...c, percentual: value } : c));
   };
+
+  useEffect(() => {
+    const n = Number(form.prazo_obra_meses) || 0;
+    if (n > 0 && form.data_inicio) {
+      const distribuido = (100 / n).toFixed(2);
+      setCronograma(generateCronograma(n, form.data_inicio).map(c => ({ ...c, percentual: distribuido })));
+    } else {
+      setCronograma([]);
+    }
+  }, [form.prazo_obra_meses, form.data_inicio]);
 
   const handleSave = async () => {
     if (!form.nome.trim()) { alert('Informe o nome do projeto.'); return; }
