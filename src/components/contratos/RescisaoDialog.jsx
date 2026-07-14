@@ -123,12 +123,15 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
             <Input type="date" value={dataRescisao} onChange={e => setDataRescisao(e.target.value)} />
           </div>
           <div>
-            <Label>Multa Retida</Label>
-            <MoneyInput value={valorMulta} onChange={v => setValorMulta(v)} />
+            <Label>Multa Rescisória</Label>
+            <MoneyInput value={valorMulta} onChange={v => {
+              setValorMulta(v);
+              setValorDevolvido(Math.max(0, Number(valorRecebido) - Number(v)));
+            }} />
           </div>
           <div>
             <Label>Valor a Devolver</Label>
-            <MoneyInput value={valorDevolvido} onChange={v => setValorDevolvido(v)} />
+            <MoneyInput value={valorDevolvido} onChange={() => {}} disabled />
           </div>
           <div className="col-span-2">
             <Label>Motivo da Rescisão</Label>
@@ -138,7 +141,7 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
         <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
           <p>• O imóvel retornará ao estoque como disponível.</p>
           <p>• As parcelas pendentes serão excluídas (pagas permanecem no histórico).</p>
-          <p>• Serão criados lançamentos financeiros com prefixo <strong>DIS{contrato?.numero_contrato}</strong>: estorno dos valores recebidos (débito), multa retida (crédito) e devolução ao comprador (débito).</p>
+          <p>• Serão criados lançamentos financeiros com prefixo <strong>DIS{contrato?.numero_contrato}</strong>: estorno dos valores recebidos (débito), multa rescisória (crédito) e devolução ao comprador (débito).</p>
           <p>• O contrato permanece no sistema para consulta no extrato.</p>
         </div>
         <DialogFooter>
