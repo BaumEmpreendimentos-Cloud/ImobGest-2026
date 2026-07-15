@@ -6,11 +6,56 @@
       "type": "string",
       "enum": [
         "admin",
-        "financeiro",
-        "corretor"
+        "gestor",
+        "usuario",
+        "corretor",
+        "financeiro"
       ],
-      "default": "admin",
+      "default": "usuario",
       "title": "Perfil de Acesso"
+    },
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "paginas_extras": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "P\u00e1ginas Extras Liberadas",
+      "description": "P\u00e1ginas adicionais liberadas para este usu\u00e1rio al\u00e9m do padr\u00e3o do seu perfil"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

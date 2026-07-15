@@ -1,0 +1,50 @@
+{
+  "name": "Empresa",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "title": "Nome da Empresa"
+    },
+    "cnpj": {
+      "type": "string",
+      "title": "CNPJ"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "title": "E-mail"
+    },
+    "telefone": {
+      "type": "string",
+      "title": "Telefone"
+    },
+    "cidade": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "estado": {
+      "type": "string",
+      "title": "Estado"
+    },
+    "plano": {
+      "type": "string",
+      "enum": [
+        "trial",
+        "basico",
+        "profissional",
+        "enterprise"
+      ],
+      "default": "trial",
+      "title": "Plano"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativa"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}

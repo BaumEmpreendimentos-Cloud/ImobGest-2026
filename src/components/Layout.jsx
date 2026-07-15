@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/AuthContext';
+import { canAccessPath, isNavItemVisible, ROLE_LABELS } from '@/lib/acesso';
+import { base44 } from '@/api/base44Client';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, Menu, X, ChevronRight, FileUp, Layers
+  BarChart3, Menu, ChevronRight, FileUp, Layers,
+  Building, UserCog, LogOut, ShieldAlert
 } from 'lucide-react';
 
 const navGroups = [
@@ -42,16 +46,52 @@ const navGroups = [
       { label: 'Agenda', path: '/agenda', icon: Calendar },
     ]
   },
+  {
+    label: 'Administração',
+    items: [
+      { label: 'Empresas', path: '/empresas', icon: Building },
+      { label: 'Usuários', path: '/usuarios', icon: UserCog },
+    ]
+  },
 ];
+
+function AcessoNegado() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full text-center px-6 py-20">
+      <ShieldAlert className="w-12 h-12 text-amber-500 mb-3" />
+      <h2 className="text-xl font-semibold text-slate-800">Acesso restrito</h2>
+      <p className="text-slate-500 mt-1 max-w-md">
+        Você não tem permissão para acessar esta página. Solicite liberação ao gestor da sua empresa.
+      </p>
+    </div>
+  );
+}
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { user, logout } = useAuth();
+  const [empresaNome, setEmpresaNome] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (user?.empresa_id) {
+      base44.entities.Empresa.get(user.empresa_id)
+        .then((e) => { if (active) setEmpresaNome(e?.nome || ''); })
+        .catch(() => { if (active) setEmpresaNome(''); });
+    } else {
+      setEmpresaNome('');
+    }
+    return () => { active = false; };
+  }, [user?.empresa_id]);
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
     return location.pathname.startsWith(path);
   };
+
+  const itemVisible = (path) => isNavItemVisible(user, path);
+  const podeAcessarAtual = canAccessPath(user, location.pathname);
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
@@ -66,39 +106,57 @@ export default function Layout() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider px-3 mb-1.5">
-              {group.label}
-            </p>
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.path);
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setMobileOpen(false)}
-                    className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150 group',
-                      active
-                        ? 'bg-[#E07B39] text-white font-medium shadow-sm'
-                        : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    )}
-                  >
-                    <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-white/50 group-hover:text-white')} />
-                    <span className="flex-1">{item.label}</span>
-                    {active && <ChevronRight className="w-3.5 h-3.5" />}
-                  </Link>
-                );
-              })}
+        {navGroups.map((group) => {
+          const items = group.items.filter((i) => itemVisible(i.path));
+          if (items.length === 0) return null;
+          return (
+            <div key={group.label}>
+              <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider px-3 mb-1.5">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.path);
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setMobileOpen(false)}
+                      className={cn(
+                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150 group',
+                        active
+                          ? 'bg-[#E07B39] text-white font-medium shadow-sm'
+                          : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      )}
+                    >
+                      <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-white/50 group-hover:text-white')} />
+                      <span className="flex-1">{item.label}</span>
+                      {active && <ChevronRight className="w-3.5 h-3.5" />}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="px-4 py-3 border-t border-white/10">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+            {(user?.full_name || user?.email || '?').charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-white text-xs font-medium truncate">{user?.full_name || user?.email}</p>
+            <p className="text-white/50 text-[10px] truncate">
+              {ROLE_LABELS[user?.role] || user?.role}{empresaNome ? ` · ${empresaNome}` : ''}
+            </p>
+          </div>
+          <button onClick={() => logout()} className="text-white/50 hover:text-white p-1" title="Sair">
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
         <p className="text-white/40 text-[10px] text-center">© 2026 ConstrutoraPRO</p>
       </div>
     </div>
@@ -137,7 +195,7 @@ export default function Layout() {
         </header>
 
         <main className="flex-1 overflow-auto">
-          <Outlet />
+          {podeAcessarAtual ? <Outlet /> : <AcessoNegado />}
         </main>
       </div>
     </div>

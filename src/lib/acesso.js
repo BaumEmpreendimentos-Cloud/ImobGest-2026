@@ -1,0 +1,95 @@
+// Controle de acesso multi-empresa: perfis hierárquicos + páginas liberadas
+
+const TODAS_AS_PAGINAS = [
+  '/', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
+  '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
+  '/parcelas', '/compradores', '/financeiro', '/importar-notas',
+  '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
+  '/empresas', '/usuarios'
+];
+
+// gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
+const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas');
+
+const PAGES_USUARIO = [
+  '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
+  '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
+  '/compradores', '/financeiro', '/importar-notas', '/fases-obra',
+  '/relatorios', '/fornecedores', '/indices', '/agenda'
+];
+
+// corretor: núcleo comercial
+const PAGES_CORRETOR = [
+  '/', '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato', '/compradores'
+];
+
+const PAGES_FINANCEIRO = [
+  '/', '/financeiro', '/parcelas', '/indices', '/relatorios',
+  '/fornecedores', '/agenda', '/contratos', '/contratos/:id/extrato', '/compradores'
+];
+
+export const ACESSO_BASE = {
+  admin: TODAS_AS_PAGINAS,
+  gestor: PAGES_GESTOR,
+  usuario: PAGES_USUARIO,
+  corretor: PAGES_CORRETOR,
+  financeiro: PAGES_FINANCEIRO
+};
+
+export const ROLE_LABELS = {
+  admin: 'Gestor de Suporte',
+  gestor: 'Gestor',
+  usuario: 'Usuário',
+  corretor: 'Corretor',
+  financeiro: 'Financeiro'
+};
+
+// Lista de páginas para o seletor de "páginas extras" na tela de Usuários
+export const PAGINAS_DISPONIVEIS = [
+  { path: '/', label: 'Dashboard' },
+  { path: '/empreendimentos', label: 'Empreendimentos' },
+  { path: '/novo-empreendimento', label: 'Novo Empreendimento' },
+  { path: '/estoque', label: 'Estoque' },
+  { path: '/propostas', label: 'Propostas' },
+  { path: '/contratos', label: 'Contratos' },
+  { path: '/contratos/:id/extrato', label: 'Extrato de Contrato' },
+  { path: '/parcelas', label: 'Parcelas' },
+  { path: '/compradores', label: 'Compradores' },
+  { path: '/financeiro', label: 'Lançamentos' },
+  { path: '/importar-notas', label: 'Importar NF-e' },
+  { path: '/fases-obra', label: 'Fases de Obra' },
+  { path: '/relatorios', label: 'Relatórios / DRE' },
+  { path: '/fornecedores', label: 'Fornecedores' },
+  { path: '/indices', label: 'Índices' },
+  { path: '/agenda', label: 'Agenda' },
+  { path: '/empresas', label: 'Empresas' },
+  { path: '/usuarios', label: 'Usuários' }
+];
+
+export function getBasePaths(role) {
+  return ACESSO_BASE[role] || ACESSO_BASE.usuario;
+}
+
+function routeToRegex(route) {
+  return new RegExp('^' + route.replace(/:[^/]+/g, '[^/]+') + '$');
+}
+
+export function canAccessPath(user, pathname) {
+  const role = user?.role || 'usuario';
+  const base = getBasePaths(role);
+  const extras = Array.isArray(user?.paginas_extras) ? user.paginas_extras : [];
+  const allowed = [...base, ...extras];
+  return allowed.some((r) => routeToRegex(r).test(pathname));
+}
+
+export function getAccessiblePaths(user) {
+  const role = user?.role || 'usuario';
+  const base = getBasePaths(role);
+  const extras = Array.isArray(user?.paginas_extras) ? user.paginas_extras : [];
+  return new Set([...base, ...extras]);
+}
+
+export function isNavItemVisible(user, path) {
+  const accessible = getAccessiblePaths(user);
+  return [...accessible].some((r) => r === path || r.startsWith(path + '/'));
+}

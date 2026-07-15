@@ -1,0 +1,265 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { PAGINAS_DISPONIVEIS, getBasePaths, ROLE_LABELS } from '@/lib/acesso';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { UserCog, Plus, Pencil } from 'lucide-react';
+
+const ROLE_VARIANT = {
+  admin: 'default',
+  gestor: 'success',
+  financeiro: 'secondary',
+  corretor: 'outline',
+  usuario: 'outline'
+};
+
+export default function Usuarios() {
+  const { user: currentUser } = useAuth();
+  const isAdmin = currentUser?.role === 'admin';
+
+  const [users, setUsers] = useState([]);
+  const [empresas, setEmpresas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ role: 'usuario', empresa_id: '', paginas_extras: [] });
+  const [inviteForm, setInviteForm] = useState({ email: '', role: 'usuario', empresa_id: '' });
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [u, e] = await Promise.all([
+        base44.entities.User.list(),
+        isAdmin ? base44.entities.Empresa.list() : Promise.resolve([])
+      ]);
+      setUsers(u);
+      setEmpresas(e);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const empresaNome = (id) => (empresas.find((e) => e.id === id)?.nome) || '-';
+
+  const rolesDisponiveis = isAdmin
+    ? ['admin', 'gestor', 'financeiro', 'usuario', 'corretor']
+    : ['financeiro', 'usuario', 'corretor'];
+
+  const openEdit = (u) => {
+    setEditing(u);
+    setForm({ role: u.role || 'usuario', empresa_id: u.empresa_id || '', paginas_extras: u.paginas_extras || [] });
+    setEditOpen(true);
+  };
+
+  const saveEdit = async () => {
+    const payload = { role: form.role, paginas_extras: form.paginas_extras };
+    if (isAdmin) payload.empresa_id = form.empresa_id;
+    await base44.entities.User.update(editing.id, payload);
+    setEditOpen(false);
+    load();
+  };
+
+  const doInvite = async () => {
+    if (!inviteForm.email) return;
+    const empId = isAdmin ? inviteForm.empresa_id : currentUser.empresa_id;
+    await base44.users.inviteUser(inviteForm.email, inviteForm.role);
+    // localiza o usuário recém-criado e vincula à empresa
+    const all = await base44.entities.User.list();
+    const novo = all.find((u) => u.email === inviteForm.email);
+    if (novo && empId) {
+      await base44.entities.User.update(novo.id, { empresa_id: empId });
+    }
+    setInviteOpen(false);
+    setInviteForm({ email: '', role: 'usuario', empresa_id: '' });
+    load();
+  };
+
+  const toggleExtra = (path) => {
+    setForm((f) => {
+      const has = f.paginas_extras.includes(path);
+      return { ...f, paginas_extras: has ? f.paginas_extras.filter((p) => p !== path) : [...f.paginas_extras, path] };
+    });
+  };
+
+  const baseDoPerfil = getBasePaths(form.role);
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-[#1B3A5C] flex items-center justify-center">
+            <UserCog className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Usuários</h1>
+            <p className="text-sm text-slate-500">
+              {isAdmin ? 'Gestão de usuários de todas as empresas' : 'Gestão de usuários da sua empresa'}
+            </p>
+          </div>
+        </div>
+        <Button onClick={() => setInviteOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+          <Plus className="w-4 h-4" /> Convidar Usuário
+        </Button>
+      </div>
+
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-slate-400">Carregando...</div>
+        ) : users.length === 0 ? (
+          <div className="p-10 text-center text-slate-400">Nenhum usuário encontrado.</div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600 text-left">
+              <tr>
+                <th className="px-4 py-3 font-medium">Nome</th>
+                <th className="px-4 py-3 font-medium">E-mail</th>
+                <th className="px-4 py-3 font-medium">Perfil</th>
+                {isAdmin && <th className="px-4 py-3 font-medium">Empresa</th>}
+                <th className="px-4 py-3 font-medium">Páginas extras</th>
+                <th className="px-4 py-3 font-medium text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((u) => (
+                <tr key={u.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-3 font-medium text-slate-800">{u.full_name || '-'}</td>
+                  <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant={ROLE_VARIANT[u.role] || 'outline'}>{ROLE_LABELS[u.role] || u.role}</Badge>
+                  </td>
+                  {isAdmin && <td className="px-4 py-3 text-slate-600">{empresaNome(u.empresa_id)}</td>}
+                  <td className="px-4 py-3 text-slate-600">{(u.paginas_extras || []).length}</td>
+                  <td className="px-4 py-3 text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="Editar">
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Editar usuário */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Usuário — {editing?.email}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Perfil de Acesso</Label>
+                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v, paginas_extras: [] })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {rolesDisponiveis.map((r) => (
+                      <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {isAdmin && (
+                <div>
+                  <Label>Empresa</Label>
+                  <Select value={form.empresa_id} onValueChange={(v) => setForm({ ...form, empresa_id: v })}>
+                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                    <SelectContent>
+                      {empresas.map((e) => (
+                        <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <Label>Páginas extras (além do padrão do perfil)</Label>
+              <p className="text-xs text-slate-500 mb-2">Marque as páginas adicionais que este usuário poderá acessar.</p>
+              <div className="grid grid-cols-2 gap-2 border rounded-lg p-3 bg-slate-50">
+                {PAGINAS_DISPONIVEIS.map((p) => {
+                  const noBase = baseDoPerfil.includes(p.path);
+                  const checked = noBase || form.paginas_extras.includes(p.path);
+                  return (
+                    <label key={p.path} className={`flex items-center gap-2 text-sm ${noBase ? 'opacity-50' : ''}`}>
+                      <Checkbox
+                        checked={checked}
+                        disabled={noBase}
+                        onCheckedChange={() => !noBase && toggleExtra(p.path)}
+                      />
+                      <span>{p.label}</span>
+                      {noBase && <span className="text-[10px] text-slate-400">(padrão)</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+            <Button onClick={saveEdit} className="bg-[#E07B39] hover:bg-[#c96a2e]">Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Convidar usuário */}
+      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Convidar Usuário</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <Label>E-mail</Label>
+              <Input type="email" value={inviteForm.email} onChange={(ev) => setInviteForm({ ...inviteForm, email: ev.target.value })} />
+            </div>
+            <div>
+              <Label>Perfil</Label>
+              <Select value={inviteForm.role} onValueChange={(v) => setInviteForm({ ...inviteForm, role: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {rolesDisponiveis.map((r) => (
+                    <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {isAdmin && (
+              <div>
+                <Label>Empresa</Label>
+                <Select value={inviteForm.empresa_id} onValueChange={(v) => setInviteForm({ ...inviteForm, empresa_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                  <SelectContent>
+                    {empresas.map((e) => (
+                      <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {!isAdmin && (
+              <p className="text-xs text-slate-500">O usuário será vinculado à sua empresa.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
+            <Button onClick={doInvite} className="bg-[#E07B39] hover:bg-[#c96a2e]">Convidar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
