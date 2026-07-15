@@ -106,7 +106,7 @@ export default function Layout() {
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {navGroups.map((group) => {
           const items = group.items.filter((i) => itemVisible(i.path));
           if (items.length === 0) return null;
@@ -166,7 +166,7 @@ export default function Layout() {
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8F9FA]">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-60 flex-shrink-0 bg-[#1B3A5C]">
+      <aside className="hidden lg:flex w-60 flex-shrink-0 bg-[#1B3A5C] overflow-hidden">
         <SidebarContent />
       </aside>
 
