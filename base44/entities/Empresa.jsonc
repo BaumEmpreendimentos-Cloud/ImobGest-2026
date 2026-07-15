@@ -19,6 +19,10 @@
       "type": "string",
       "title": "Telefone"
     },
+    "responsavel": {
+      "type": "string",
+      "title": "Respons\u00e1vel"
+    },
     "cidade": {
       "type": "string",
       "title": "Cidade"
