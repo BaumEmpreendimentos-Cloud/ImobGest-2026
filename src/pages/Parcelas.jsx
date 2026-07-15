@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Receipt, CheckCircle2, AlertCircle, DollarSign } from 'lucide-react';
+import { Receipt, CheckCircle2, AlertCircle, DollarSign, CreditCard } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 
 export default function Parcelas() {
@@ -17,6 +17,7 @@ export default function Parcelas() {
   const [filterContrato, setFilterContrato] = useState('all');
   const [payDialog, setPayDialog] = useState(null);
   const [payForm, setPayForm] = useState({ valor_pago: '', data_pagamento: '', juros: 0, multa: 0 });
+  const [payingId, setPayingId] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -65,6 +66,26 @@ export default function Parcelas() {
     await base44.entities.Parcela.update(payDialog.id, payload);
     setPayDialog(null);
     loadData();
+  };
+
+  const handleOnlinePay = async (par) => {
+    if (window.self !== window.top) {
+      alert('O pagamento online funciona apenas com o app publicado. Publique o app e abra em uma nova aba para pagar.');
+      return;
+    }
+    setPayingId(par.id);
+    try {
+      const res = await base44.functions.invoke('stripe-checkout', { parcela_id: par.id });
+      if (res?.data?.url) {
+        window.location.href = res.data.url;
+      } else {
+        alert('Não foi possível gerar o link de pagamento.');
+      }
+    } catch (e) {
+      alert('Erro ao gerar pagamento: ' + (e?.message || 'erro'));
+    } finally {
+      setPayingId(null);
+    }
   };
 
   const totalPendente = filtered.filter(p => p.status === 'pendente').reduce((s, p) => s + (p.valor_atualizado || p.valor_original), 0);
@@ -146,9 +167,14 @@ export default function Parcelas() {
                   </td>
                   <td className="px-4 py-2 text-right">
                     {p.status === 'pendente' && (
-                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => openPay(p)}>
-                        <DollarSign className="w-3 h-3 mr-1" /> Receber
-                      </Button>
+                      <div className="inline-flex gap-1">
+                        <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => openPay(p)}>
+                          <DollarSign className="w-3 h-3 mr-1" /> Receber
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={payingId === p.id} onClick={() => handleOnlinePay(p)}>
+                          <CreditCard className="w-3 h-3 mr-1" /> {payingId === p.id ? 'Gerando...' : 'Online'}
+                        </Button>
+                      </div>
                     )}
                   </td>
                 </tr>
