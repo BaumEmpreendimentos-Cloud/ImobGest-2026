@@ -46,6 +46,34 @@
       "type": "boolean",
       "default": true,
       "title": "Ativa"
+    },
+    "stripe_customer_id": {
+      "type": "string",
+      "title": "Stripe Customer ID"
+    },
+    "stripe_subscription_id": {
+      "type": "string",
+      "title": "Stripe Subscription ID"
+    },
+    "plano_status": {
+      "type": "string",
+      "enum": [
+        "trial",
+        "ativa",
+        "atrasada",
+        "cancelada"
+      ],
+      "default": "trial",
+      "title": "Status da Assinatura"
+    },
+    "valor_mensal": {
+      "type": "number",
+      "title": "Valor Mensal (R$)"
+    },
+    "proxima_cobranca": {
+      "type": "string",
+      "format": "date",
+      "title": "Pr\u00f3xima Cobran\u00e7a"
     }
   },
   "required": [

@@ -26,6 +26,7 @@ import ImportarNotas from './pages/ImportarNotas';
 import FasesObra from './pages/FasesObra';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
+import Assinatura from './pages/Assinatura';
 import LimpezaDados from './pages/LimpezaDados';
 import CadastroEmpresa from './pages/CadastroEmpresa';
 import Landing from './pages/Landing';
@@ -77,6 +78,7 @@ const AuthenticatedApp = () => {
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />
+        <Route path="/assinatura" element={<Assinatura />} />
         <Route path="/limpeza-dados" element={<LimpezaDados />} />
       </Route>
       <Route path="/cadastro-empresa" element={<CadastroEmpresa />} />

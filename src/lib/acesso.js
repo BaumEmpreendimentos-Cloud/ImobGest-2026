@@ -5,7 +5,7 @@ const TODAS_AS_PAGINAS = [
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/importar-notas',
   '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
-  '/empresas', '/usuarios', '/limpeza-dados'
+  '/empresas', '/usuarios', '/limpeza-dados', '/assinatura'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
@@ -64,7 +64,8 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/agenda', label: 'Agenda' },
   { path: '/empresas', label: 'Empresas' },
   { path: '/usuarios', label: 'Usuários' },
-  { path: '/limpeza-dados', label: 'Limpeza de Dados' }
+  { path: '/limpeza-dados', label: 'Limpeza de Dados' },
+  { path: '/assinatura', label: 'Assinatura' }
 ];
 
 export function getBasePaths(role) {
