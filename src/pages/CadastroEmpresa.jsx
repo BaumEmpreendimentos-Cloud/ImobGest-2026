@@ -48,6 +48,8 @@ export default function CadastroEmpresa() {
         plano: "trial",
       });
       await base44.auth.updateMe({ empresa_id: empresa.id });
+      const me = await base44.auth.me();
+      if (me?.id) await base44.entities.User.update(me.id, { role: "gestor", full_name: form.responsavel });
       window.location.href = "/dashboard";
     } catch (err) {
       setError(err.message || "Erro ao confirmar o cadastro.");

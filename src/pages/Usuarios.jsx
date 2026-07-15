@@ -30,7 +30,7 @@ export default function Usuarios() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ role: 'usuario', empresa_id: '', paginas_extras: [] });
-  const [inviteForm, setInviteForm] = useState({ email: '', role: 'usuario', empresa_id: '' });
+  const [inviteForm, setInviteForm] = useState({ nome: '', email: '', role: 'usuario', empresa_id: '' });
 
   const load = async () => {
     setLoading(true);
@@ -74,14 +74,17 @@ export default function Usuarios() {
     if (!inviteForm.email) return;
     const empId = isAdmin ? inviteForm.empresa_id : currentUser.empresa_id;
     await base44.users.inviteUser(inviteForm.email, inviteForm.role);
-    // localiza o usuário recém-criado e vincula à empresa
+    // localiza o usuário recém-criado e vincula à empresa + nome
     const all = await base44.entities.User.list();
     const novo = all.find((u) => u.email === inviteForm.email);
-    if (novo && empId) {
-      await base44.entities.User.update(novo.id, { empresa_id: empId });
+    if (novo) {
+      const upd = {};
+      if (inviteForm.nome) upd.full_name = inviteForm.nome;
+      if (empId) upd.empresa_id = empId;
+      if (Object.keys(upd).length) await base44.entities.User.update(novo.id, upd);
     }
     setInviteOpen(false);
-    setInviteForm({ email: '', role: 'usuario', empresa_id: '' });
+    setInviteForm({ nome: '', email: '', role: 'usuario', empresa_id: '' });
     load();
   };
 
@@ -223,8 +226,12 @@ export default function Usuarios() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
+              <Label>Nome</Label>
+              <Input value={inviteForm.nome} onChange={(ev) => setInviteForm({ ...inviteForm, nome: ev.target.value })} placeholder="Nome do usuário" />
+            </div>
+            <div>
               <Label>E-mail</Label>
-              <Input type="email" value={inviteForm.email} onChange={(ev) => setInviteForm({ ...inviteForm, email: ev.target.value })} />
+              <Input type="email" value={inviteForm.email} onChange={(ev) => setInviteForm({ ...inviteForm, email: ev.target.value })} placeholder="email@empresa.com" />
             </div>
             <div>
               <Label>Perfil</Label>
@@ -253,6 +260,7 @@ export default function Usuarios() {
             {!isAdmin && (
               <p className="text-xs text-slate-500">O usuário será vinculado à sua empresa.</p>
             )}
+            <p className="text-xs text-slate-500">O usuário receberá um e-mail de convite para definir sua senha e acessar o sistema no primeiro acesso.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
