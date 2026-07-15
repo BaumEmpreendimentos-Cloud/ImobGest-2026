@@ -389,7 +389,7 @@ export default function Financeiro() {
                   <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
-                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
+                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

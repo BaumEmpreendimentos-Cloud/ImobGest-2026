@@ -77,7 +77,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                     <SelectContent>
                       <SelectItem value="none">—</SelectItem>
                       {fasesObra.map((f) => (
-                        <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>
+                        <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
