@@ -28,6 +28,7 @@ import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
 import LimpezaDados from './pages/LimpezaDados';
 import CadastroEmpresa from './pages/CadastroEmpresa';
+import Landing from './pages/Landing';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -55,8 +56,9 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/empreendimentos" element={<Empreendimentos />} />
         <Route path="/novo-empreendimento" element={<NovoEmpreendimento />} />
         <Route path="/empreendimentos/:id" element={<EmpreendimentoDetail />} />

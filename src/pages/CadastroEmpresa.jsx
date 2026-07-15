@@ -48,7 +48,7 @@ export default function CadastroEmpresa() {
         plano: "trial",
       });
       await base44.auth.updateMe({ empresa_id: empresa.id });
-      window.location.href = "/";
+      window.location.href = "/dashboard";
     } catch (err) {
       setError(err.message || "Erro ao confirmar o cadastro.");
     } finally {
@@ -94,7 +94,7 @@ export default function CadastroEmpresa() {
       icon={Building2}
       title="Cadastre sua empresa"
       subtitle="Crie sua conta e teste o ConstrutoraPRO"
-      footer={<>Já tem conta? <Link to="/login" className="text-primary font-medium hover:underline">Entrar</Link></>}
+      footer={<>Já tem conta? <Link to="/dashboard" className="text-primary font-medium hover:underline">Acessar o sistema</Link></>}
     >
       {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">

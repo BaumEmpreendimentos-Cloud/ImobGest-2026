@@ -15,7 +15,7 @@ const navGroups = [
   {
     label: 'Principal',
     items: [
-      { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Empreendimentos', path: '/empreendimentos', icon: Building2 },
       { label: 'Estoque', path: '/estoque', icon: Boxes },
     ]
@@ -87,7 +87,7 @@ export default function Layout() {
   }, [user?.empresa_id]);
 
   const isActive = (path) => {
-    if (path === '/') return location.pathname === '/';
+    if (path === '/dashboard') return location.pathname === '/dashboard';
     return location.pathname.startsWith(path);
   };
 
