@@ -26,6 +26,7 @@ import ImportarNotas from './pages/ImportarNotas';
 import FasesObra from './pages/FasesObra';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
+import LimpezaDados from './pages/LimpezaDados';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />
+        <Route path="/limpeza-dados" element={<LimpezaDados />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

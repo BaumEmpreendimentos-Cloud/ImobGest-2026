@@ -5,11 +5,11 @@ const TODAS_AS_PAGINAS = [
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/importar-notas',
   '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
-  '/empresas', '/usuarios'
+  '/empresas', '/usuarios', '/limpeza-dados'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
-const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas');
+const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados');
 
 const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
@@ -63,7 +63,8 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/indices', label: 'Índices' },
   { path: '/agenda', label: 'Agenda' },
   { path: '/empresas', label: 'Empresas' },
-  { path: '/usuarios', label: 'Usuários' }
+  { path: '/usuarios', label: 'Usuários' },
+  { path: '/limpeza-dados', label: 'Limpeza de Dados' }
 ];
 
 export function getBasePaths(role) {

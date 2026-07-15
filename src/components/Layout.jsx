@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
   BarChart3, Menu, ChevronRight, FileUp, Layers,
-  Building, UserCog, LogOut, ShieldAlert
+  Building, UserCog, LogOut, ShieldAlert, Trash2
 } from 'lucide-react';
 
 const navGroups = [
@@ -51,6 +51,7 @@ const navGroups = [
     items: [
       { label: 'Empresas', path: '/empresas', icon: Building },
       { label: 'Usuários', path: '/usuarios', icon: UserCog },
+      { label: 'Limpeza de Dados', path: '/limpeza-dados', icon: Trash2 },
     ]
   },
 ];
