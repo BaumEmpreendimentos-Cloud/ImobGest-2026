@@ -2,6 +2,10 @@
   "name": "Proposta",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
     "unidade_id": {
       "type": "string",
       "title": "Unidade"
@@ -45,13 +49,11 @@
         "type": "object",
         "properties": {
           "valor": {
-            "type": "number",
-            "title": "Valor"
+            "type": "number"
           },
           "data_pagamento": {
             "type": "string",
-            "format": "date",
-            "title": "Data de Pagamento"
+            "format": "date"
           }
         }
       }
@@ -86,5 +88,44 @@
     "comprador_id",
     "valor_proposta",
     "status"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
 }

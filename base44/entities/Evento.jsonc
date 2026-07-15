@@ -2,6 +2,10 @@
   "name": "Evento",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
     "titulo": {
       "type": "string",
       "title": "T\u00edtulo"
@@ -66,5 +70,44 @@
     "tipo",
     "data_hora",
     "status"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
 }

@@ -2,6 +2,10 @@
   "name": "ItemNota",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
     "lancamento_id": {
       "type": "string",
       "title": "Lan\u00e7amento Financeiro"
@@ -68,5 +72,44 @@
     "lancamento_id",
     "item_descricao",
     "valor_total"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
 }
