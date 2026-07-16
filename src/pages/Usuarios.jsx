@@ -31,6 +31,8 @@ export default function Usuarios() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ role: 'usuario', empresa_id: '', paginas_extras: [] });
   const [inviteForm, setInviteForm] = useState({ nome: '', email: '', role: 'usuario', empresa_id: '' });
+  const [inviting, setInviting] = useState(false);
+  const [inviteErro, setInviteErro] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -72,20 +74,30 @@ export default function Usuarios() {
 
   const doInvite = async () => {
     if (!inviteForm.email) return;
-    const empId = isAdmin ? inviteForm.empresa_id : currentUser.empresa_id;
-    await base44.users.inviteUser(inviteForm.email, inviteForm.role);
-    // localiza o usuário recém-criado e vincula à empresa + nome
-    const all = await base44.entities.User.list();
-    const novo = all.find((u) => u.email === inviteForm.email);
-    if (novo) {
-      const upd = {};
-      if (inviteForm.nome) upd.full_name = inviteForm.nome;
-      if (empId) upd.empresa_id = empId;
-      if (Object.keys(upd).length) await base44.entities.User.update(novo.id, upd);
+    setInviteErro('');
+    setInviting(true);
+    try {
+      const empId = isAdmin ? inviteForm.empresa_id : currentUser.empresa_id;
+      // não-admin só pode convidar na role base 'user'; o perfil final é ajustado após o convite
+      const inviteRole = isAdmin ? inviteForm.role : 'user';
+      await base44.users.inviteUser(inviteForm.email, inviteRole);
+      const all = await base44.entities.User.list();
+      const novo = all.find((u) => u.email === inviteForm.email);
+      if (novo) {
+        const upd = {};
+        if (inviteForm.nome) upd.full_name = inviteForm.nome;
+        if (empId) upd.empresa_id = empId;
+        if (!isAdmin && inviteForm.role !== 'user') upd.role = inviteForm.role;
+        if (Object.keys(upd).length) await base44.entities.User.update(novo.id, upd);
+      }
+      setInviteOpen(false);
+      setInviteForm({ nome: '', email: '', role: 'usuario', empresa_id: '' });
+      load();
+    } catch (e) {
+      setInviteErro(e?.message || 'Não foi possível convidar o usuário.');
+    } finally {
+      setInviting(false);
     }
-    setInviteOpen(false);
-    setInviteForm({ nome: '', email: '', role: 'usuario', empresa_id: '' });
-    load();
   };
 
   const toggleExtra = (path) => {
@@ -111,7 +123,7 @@ export default function Usuarios() {
             </p>
           </div>
         </div>
-        <Button onClick={() => setInviteOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+        <Button onClick={() => { setInviteErro(''); setInviteOpen(true); }} className="bg-[#E07B39] hover:bg-[#c96a2e]">
           <Plus className="w-4 h-4" /> Convidar Usuário
         </Button>
       </div>
@@ -261,10 +273,13 @@ export default function Usuarios() {
               <p className="text-xs text-slate-500">O usuário será vinculado à sua empresa.</p>
             )}
             <p className="text-xs text-slate-500">O usuário receberá um e-mail de convite para definir sua senha e acessar o sistema no primeiro acesso.</p>
+            {inviteErro && <p className="text-xs text-red-600">{inviteErro}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
-            <Button onClick={doInvite} className="bg-[#E07B39] hover:bg-[#c96a2e]">Convidar</Button>
+            <Button variant="outline" onClick={() => setInviteOpen(false)} disabled={inviting}>Cancelar</Button>
+            <Button onClick={doInvite} disabled={inviting} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+              {inviting ? 'Convidando...' : 'Convidar'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
