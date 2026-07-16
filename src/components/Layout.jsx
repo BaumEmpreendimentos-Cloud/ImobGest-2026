@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
   BarChart3, Menu, ChevronRight, FileUp, Layers,
-  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown
+  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard
 } from 'lucide-react';
 
 const navGroups = [
@@ -52,6 +52,7 @@ const navGroups = [
       { label: 'Empresas', path: '/empresas', icon: Building },
       { label: 'Usuários', path: '/usuarios', icon: UserCog },
       { label: 'Assinatura', path: '/assinatura', icon: Crown },
+      { label: 'Gestão de Assinaturas', path: '/gestao-assinaturas', icon: CreditCard },
       { label: 'Limpeza de Dados', path: '/limpeza-dados', icon: Trash2 },
     ]
   },

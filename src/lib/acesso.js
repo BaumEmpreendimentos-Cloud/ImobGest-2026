@@ -5,11 +5,12 @@ const TODAS_AS_PAGINAS = [
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/importar-notas',
   '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
-  '/empresas', '/usuarios', '/limpeza-dados', '/assinatura'
+  '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
+  '/gestao-assinaturas'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
-const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados');
+const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados' && p !== '/gestao-assinaturas');
 
 const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
