@@ -1,15 +1,17 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
+import { LogIn, Mail, Lock, Loader2, Clock } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 
 export default function Login() {
-  const [email, setEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  const expirado = searchParams.get("expirado") === "1";
+  const [email, setEmail] = useState(searchParams.get("email") || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,7 @@ export default function Login() {
       await base44.auth.loginViaEmailPassword(email, password);
       window.location.href = "/dashboard";
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      setError(err.message || "E-mail ou senha inválidos");
     } finally {
       setLoading(false);
     }
@@ -35,24 +37,31 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title="Bem-vindo de volta"
+      subtitle="Acesse sua conta"
       footer={
         <>
-          Representa uma construtora?{" "}
-          <Link to="/cadastro-empresa" className="text-primary font-medium hover:underline">
-            Cadastre sua empresa
+          Não tem conta?{" "}
+          <Link to="/register" className="text-primary font-medium hover:underline">
+            Criar minha conta
           </Link>
         </>
       }
     >
+      {expirado && (
+        <div className="mb-4 p-3 rounded-lg bg-amber-50 text-amber-700 text-sm flex items-start gap-2 border border-amber-200">
+          <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>Sua sessão expirou por inatividade. Faça login novamente para continuar.</span>
+        </div>
+      )}
+
       <Button
         variant="outline"
         className="w-full h-12 text-sm font-medium mb-6"
         onClick={handleGoogle}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
+        Continuar com Google
       </Button>
 
       <div className="relative mb-6">
@@ -60,7 +69,7 @@ export default function Login() {
           <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
+          <span className="bg-card px-3 text-muted-foreground">ou</span>
         </div>
       </div>
 
@@ -72,7 +81,7 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">E-mail</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -80,7 +89,7 @@ export default function Login() {
               type="email"
               autoComplete="email"
               autoFocus
-              placeholder="you@example.com"
+              placeholder="voce@exemplo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"
@@ -90,9 +99,9 @@ export default function Login() {
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">Senha</Label>
             <Link to="/forgot-password" className="text-xs text-primary hover:underline">
-              Forgot password?
+              Esqueceu a senha?
             </Link>
           </div>
           <div className="relative">
@@ -113,13 +122,20 @@ export default function Login() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Logging in...
+              Entrando...
             </>
           ) : (
-            "Log in"
+            "Entrar"
           )}
         </Button>
       </form>
+
+      <div className="mt-4 text-xs text-slate-500 text-center">
+        Representa uma construtora?{" "}
+        <Link to="/cadastro-empresa" className="text-primary font-medium hover:underline">
+          Cadastre sua empresa
+        </Link>
+      </div>
     </AuthLayout>
   );
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Building2, FileText, ScrollText, Receipt, Wallet, FileUp, Layers, BarChart3, HardHat, TrendingUp, Calendar, Users, Boxes, ArrowRight } from "lucide-react";
 
@@ -19,6 +19,14 @@ const features = [
 ];
 
 export default function Landing() {
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const email = params.get("email");
+    if (email) {
+      window.location.replace(`/login?email=${encodeURIComponent(email)}`);
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
       {/* Top bar */}

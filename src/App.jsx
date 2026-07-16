@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -31,6 +31,11 @@ import GestaoAssinaturas from './pages/GestaoAssinaturas';
 import LimpezaDados from './pages/LimpezaDados';
 import CadastroEmpresa from './pages/CadastroEmpresa';
 import Landing from './pages/Landing';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import ProtectedRoute from './components/ProtectedRoute';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -49,9 +54,7 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
-      navigateToLogin();
-      return null;
+      return <Navigate to="/login?expirado=1" replace />;
     }
   }
 
@@ -59,8 +62,13 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route element={<Layout />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route element={<Layout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/empreendimentos" element={<Empreendimentos />} />
         <Route path="/novo-empreendimento" element={<NovoEmpreendimento />} />
         <Route path="/empreendimentos/:id" element={<EmpreendimentoDetail />} />
@@ -82,6 +90,7 @@ const AuthenticatedApp = () => {
         <Route path="/assinatura" element={<Assinatura />} />
         <Route path="/gestao-assinaturas" element={<GestaoAssinaturas />} />
         <Route path="/limpeza-dados" element={<LimpezaDados />} />
+        </Route>
       </Route>
       <Route path="/cadastro-empresa" element={<CadastroEmpresa />} />
       <Route path="*" element={<PageNotFound />} />
