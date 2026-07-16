@@ -52,6 +52,43 @@
       "format": "date",
       "title": "Data de Pagamento"
     },
+    "data_prevista_pagamento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data Prevista de Pagamento"
+    },
+    "conta_origem": {
+      "type": "string",
+      "enum": [
+        "caixa",
+        "banco",
+        "carteira",
+        "outros"
+      ],
+      "default": "caixa",
+      "title": "Conta / Origem do Recurso"
+    },
+    "recorrente": {
+      "type": "boolean",
+      "default": false,
+      "title": "Lan\u00e7amento Recorrente"
+    },
+    "frequencia_recorrencia": {
+      "type": "string",
+      "enum": [
+        "mensal",
+        "quinzenal",
+        "semanal",
+        "anual"
+      ],
+      "default": "mensal",
+      "title": "Frequ\u00eancia da Recorr\u00eancia"
+    },
+    "recorrencia_fim": {
+      "type": "string",
+      "format": "date",
+      "title": "Repetir at\u00e9"
+    },
     "forma_pagamento": {
       "type": "string",
       "enum": [

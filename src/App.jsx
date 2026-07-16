@@ -19,6 +19,7 @@ import Contratos from './pages/Contratos';
 import ExtratoContrato from './pages/ExtratoContrato';
 import Parcelas from './pages/Parcelas';
 import Financeiro from './pages/Financeiro';
+import FluxoCaixa from './pages/FluxoCaixa';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
@@ -80,6 +81,7 @@ const AuthenticatedApp = () => {
         <Route path="/contratos/:id/extrato" element={<ExtratoContrato />} />
         <Route path="/parcelas" element={<Parcelas />} />
         <Route path="/financeiro" element={<Financeiro />} />
+        <Route path="/fluxo-caixa" element={<FluxoCaixa />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />

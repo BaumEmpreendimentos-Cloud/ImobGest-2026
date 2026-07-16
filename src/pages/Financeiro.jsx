@@ -11,11 +11,13 @@ import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/fo
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
 import MoneyInput from '@/components/ui/money-input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
-  valor: '', data_vencimento: '', data_pagamento: '', status: 'pendente',
-  fornecedor_id: '', comprador_id: '', contrato_id: '',
+  valor: '', data_vencimento: '', data_pagamento: '', data_prevista_pagamento: '',
+  conta_origem: 'caixa', recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
+  status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
   condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: ''
 };
 
@@ -59,7 +61,7 @@ export default function Financeiro() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1') });
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1') });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -68,54 +70,45 @@ export default function Financeiro() {
     const fase = fasesObra.find(fa => fa.id === form.fase_obra_id);
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
 
-    if (editing) {
-      const payload = { ...form, valor, fase_obra_id: form.fase_obra_id || undefined, fase_obra_nome: faseNome };
-      delete payload.num_parcelas;
-      await base44.entities.LancamentoFinanceiro.update(editing.id, payload);
-    } else {
-      if (form.condicao_pagamento === 'parcelado' && Number(form.num_parcelas) > 1) {
-        const numParc = Number(form.num_parcelas);
-        const valorParcela = Math.round((valor / numParc) * 100) / 100;
-        const baseDate = form.data_vencimento ? new Date(form.data_vencimento + 'T00:00:00') : new Date();
+    const base = {
+      ...form,
+      valor,
+      fase_obra_id: form.fase_obra_id || undefined,
+      fase_obra_nome: faseNome,
+      data_prevista_pagamento: form.data_prevista_pagamento || undefined,
+      recorrencia_fim: form.recorrencia_fim || undefined,
+      recorrente: !!form.recorrente,
+    };
+    delete base.num_parcelas;
 
-        const lancamentos = [];
-        for (let i = 0; i < numParc; i++) {
-          const venc = new Date(baseDate);
-          venc.setMonth(venc.getMonth() + i);
-          lancamentos.push({
-            tipo: form.tipo,
-            empreendimento_id: form.empreendimento_id || undefined,
-            categoria: form.categoria,
-            descricao: form.descricao,
-            valor: valorParcela,
-            data_vencimento: venc.toISOString().split('T')[0],
-            data_pagamento: form.data_pagamento || undefined,
-            forma_pagamento: form.forma_pagamento || undefined,
-            condicao_pagamento: 'parcelado',
-            parcela_numero: i + 1,
-            parcela_total: numParc,
-            numero_nota: form.numero_nota || undefined,
-            status: form.status,
-            fornecedor_id: form.fornecedor_id || undefined,
-            comprador_id: form.comprador_id || undefined,
-            fase_obra_id: form.fase_obra_id || undefined,
-            fase_obra_nome: faseNome,
-          });
-        }
-        await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
-      } else {
-        const payload = {
-          ...form,
-          valor,
-          condicao_pagamento: 'a_vista',
-          parcela_numero: 1,
-          parcela_total: 1,
-          fase_obra_id: form.fase_obra_id || undefined,
-          fase_obra_nome: faseNome,
-        };
-        delete payload.num_parcelas;
-        await base44.entities.LancamentoFinanceiro.create(payload);
+    if (editing) {
+      await base44.entities.LancamentoFinanceiro.update(editing.id, base);
+    } else if (form.condicao_pagamento === 'parcelado' && Number(form.num_parcelas) > 1) {
+      const numParc = Number(form.num_parcelas);
+      const valorParcela = Math.round((valor / numParc) * 100) / 100;
+      const baseDate = form.data_vencimento ? new Date(form.data_vencimento + 'T00:00:00') : new Date();
+
+      const lancamentos = [];
+      for (let i = 0; i < numParc; i++) {
+        const venc = new Date(baseDate);
+        venc.setMonth(venc.getMonth() + i);
+        lancamentos.push({
+          ...base,
+          data_vencimento: venc.toISOString().split('T')[0],
+          data_pagamento: form.data_pagamento || undefined,
+          condicao_pagamento: 'parcelado',
+          parcela_numero: i + 1,
+          parcela_total: numParc,
+        });
       }
+      await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+    } else {
+      await base44.entities.LancamentoFinanceiro.create({
+        ...base,
+        condicao_pagamento: 'a_vista',
+        parcela_numero: 1,
+        parcela_total: 1,
+      });
     }
     setDialogOpen(false);
     loadData();
@@ -358,6 +351,19 @@ export default function Financeiro() {
             </div>
             <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
+            <div><Label>Data Prevista Pagto.</Label><Input type="date" value={form.data_prevista_pagamento} onChange={e => setForm(f => ({ ...f, data_prevista_pagamento: e.target.value }))} /></div>
+            <div>
+              <Label>Conta / Origem</Label>
+              <Select value={form.conta_origem} onValueChange={v => setForm(f => ({ ...f, conta_origem: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="caixa">Caixa</SelectItem>
+                  <SelectItem value="banco">Banco</SelectItem>
+                  <SelectItem value="carteira">Carteira</SelectItem>
+                  <SelectItem value="outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
@@ -402,6 +408,29 @@ export default function Financeiro() {
                   <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
+            )}
+            <div className="col-span-2 border-t pt-3 mt-1">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={form.recorrente} onCheckedChange={(v) => setForm(f => ({ ...f, recorrente: !!v }))} />
+                <span>Lançamento recorrente (repete para projeção do fluxo de caixa)</span>
+              </label>
+            </div>
+            {form.recorrente && (
+              <>
+                <div>
+                  <Label>Frequência</Label>
+                  <Select value={form.frequencia_recorrencia} onValueChange={v => setForm(f => ({ ...f, frequencia_recorrencia: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="mensal">Mensal</SelectItem>
+                      <SelectItem value="quinzenal">Quinzenal</SelectItem>
+                      <SelectItem value="semanal">Semanal</SelectItem>
+                      <SelectItem value="anual">Anual</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>Repetir até (opcional)</Label><Input type="date" value={form.recorrencia_fim} onChange={e => setForm(f => ({ ...f, recorrencia_fim: e.target.value }))} /></div>
+              </>
             )}
           </div>
           <DialogFooter>

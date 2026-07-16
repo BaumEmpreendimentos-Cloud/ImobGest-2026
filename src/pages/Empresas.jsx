@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Building2, Plus, Pencil, Power } from 'lucide-react';
+import MoneyInput from '@/components/ui/money-input';
 
 const PLANO_LABELS = {
   trial: 'Trial',
@@ -21,7 +22,7 @@ export default function Empresas() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({
-    nome: '', cnpj: '', email: '', telefone: '', cidade: '', estado: '', plano: 'trial', ativo: true
+    nome: '', cnpj: '', email: '', telefone: '', cidade: '', estado: '', plano: 'trial', ativo: true, saldo_inicial_caixa: 0
   });
 
   const load = async () => {
@@ -40,7 +41,7 @@ export default function Empresas() {
 
   const openNew = () => {
     setEditing(null);
-    setForm({ nome: '', cnpj: '', email: '', telefone: '', cidade: '', estado: '', plano: 'trial', ativo: true });
+    setForm({ nome: '', cnpj: '', email: '', telefone: '', cidade: '', estado: '', plano: 'trial', ativo: true, saldo_inicial_caixa: 0 });
     setDialogOpen(true);
   };
 
@@ -48,7 +49,8 @@ export default function Empresas() {
     setEditing(e);
     setForm({
       nome: e.nome || '', cnpj: e.cnpj || '', email: e.email || '', telefone: e.telefone || '',
-      cidade: e.cidade || '', estado: e.estado || '', plano: e.plano || 'trial', ativo: e.ativo !== false
+      cidade: e.cidade || '', estado: e.estado || '', plano: e.plano || 'trial', ativo: e.ativo !== false,
+      saldo_inicial_caixa: e.saldo_inicial_caixa || 0
     });
     setDialogOpen(true);
   };
@@ -173,6 +175,10 @@ export default function Empresas() {
                   <SelectItem value="enterprise">Enterprise</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="col-span-2">
+              <Label>Saldo Inicial de Caixa</Label>
+              <MoneyInput value={form.saldo_inicial_caixa} onChange={(v) => setForm({ ...form, saldo_inicial_caixa: v })} />
             </div>
           </div>
           <DialogFooter>

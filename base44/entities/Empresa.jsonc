@@ -74,6 +74,11 @@
       "type": "string",
       "format": "date",
       "title": "Pr\u00f3xima Cobran\u00e7a"
+    },
+    "saldo_inicial_caixa": {
+      "type": "number",
+      "default": 0,
+      "title": "Saldo Inicial de Caixa (R$)"
     }
   },
   "required": [

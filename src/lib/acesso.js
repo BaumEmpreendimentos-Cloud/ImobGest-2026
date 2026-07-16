@@ -3,7 +3,7 @@
 const TODAS_AS_PAGINAS = [
   '/', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
-  '/parcelas', '/compradores', '/financeiro', '/importar-notas',
+  '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/importar-notas',
   '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
   '/gestao-assinaturas'
@@ -15,7 +15,7 @@ const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '
 const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
-  '/compradores', '/financeiro', '/importar-notas', '/fases-obra',
+  '/compradores', '/financeiro', '/fluxo-caixa', '/importar-notas', '/fases-obra',
   '/relatorios', '/fornecedores', '/indices', '/agenda'
 ];
 
@@ -25,7 +25,7 @@ const PAGES_CORRETOR = [
 ];
 
 const PAGES_FINANCEIRO = [
-  '/', '/financeiro', '/parcelas', '/indices', '/relatorios',
+  '/', '/financeiro', '/fluxo-caixa', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/agenda', '/contratos', '/contratos/:id/extrato', '/compradores'
 ];
 
@@ -57,6 +57,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/parcelas', label: 'Parcelas' },
   { path: '/compradores', label: 'Compradores' },
   { path: '/financeiro', label: 'Lançamentos' },
+  { path: '/fluxo-caixa', label: 'Fluxo de Caixa' },
   { path: '/importar-notas', label: 'Importar NF-e' },
   { path: '/fases-obra', label: 'Fases de Obra' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
