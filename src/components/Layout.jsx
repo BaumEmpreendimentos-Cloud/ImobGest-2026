@@ -74,10 +74,11 @@ function AcessoNegado() {
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
+    const allCollapsed = Object.fromEntries(navGroups.map((g) => [g.label, true]));
     try {
       const saved = localStorage.getItem('sidebar_collapsed');
-      return saved ? JSON.parse(saved) : {};
-    } catch { return {}; }
+      return saved ? { ...allCollapsed, ...JSON.parse(saved) } : allCollapsed;
+    } catch { return allCollapsed; }
   });
   const location = useLocation();
   const { user, logout } = useAuth();
