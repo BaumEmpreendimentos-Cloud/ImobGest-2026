@@ -12,6 +12,7 @@ export const FIELDS = [
   { key: 'fornecedor', label: 'Fornecedor', aliases: ['fornecedor', 'fornecedor_nome'] },
   { key: 'comprador', label: 'Comprador', aliases: ['comprador', 'comprador_nome'] },
   { key: 'fase_obra', label: 'Fase Obra', aliases: ['fase_obra', 'fase', 'codigo_fase'] },
+  { key: 'detalhamento', label: 'Detalhamento', aliases: ['detalhamento', 'detalhamento_fase', 'subfase'] },
   { key: 'condicao_pagamento', label: 'Condição Pagamento', aliases: ['condicao_pagamento', 'condicao'] },
   { key: 'parcela_numero', label: 'Parcela Nº', aliases: ['parcela_numero', 'numero_parcela'] },
   { key: 'parcela_total', label: 'Total Parcelas', aliases: ['parcela_total', 'total_parcelas'] },
@@ -173,6 +174,14 @@ export function validateRow(fieldRow, lookups) {
     if (f) { data.fase_obra_id = f.id; data.fase_obra_nome = `${f.codigo} - ${f.nome}`; }
     else errors.push(`Fase de obra código "${codigo}" não encontrada.`);
   }
+  if (fieldRow.detalhamento) {
+    const detNome = String(fieldRow.detalhamento).trim();
+    const dets = lookups.detalhamentos || [];
+    let d = data.fase_obra_id ? dets.find((x) => x.fase_obra_id === data.fase_obra_id && normalizeKey(x.nome) === normalizeKey(detNome)) : null;
+    if (!d) d = dets.find((x) => normalizeKey(x.nome) === normalizeKey(detNome));
+    if (d) { data.detalhamento_id = d.id; data.detalhamento_nome = d.nome; }
+    else errors.push(`Detalhamento "${detNome}" não encontrado.`);
+  }
 
   if (fieldRow.condicao_pagamento) {
     const c = mapCondicao(fieldRow.condicao_pagamento);
@@ -231,10 +240,10 @@ export function parseCSV(text) {
 export const TEMPLATE_HEADERS = FIELDS.map((f) => f.label);
 
 export const TEMPLATE_EXAMPLE_ROWS = [
-  ['Despesa', 'Obra', 'Pagamento fundação', '50000', '15/01/2026', '', '', 'Residencial Aurora', 'Construtora XYZ', '', '1', 'Parcelado', '1', '10', '12345', 'Caixa', 'Não', '', 'Pendente'],
-  ['Despesa', 'Material', 'Compra de cimento', '5000', '20/01/2026', '', '', 'Residencial Aurora', '', '', '2', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
-  ['Receita', 'Vendas', 'Entrada unidade 101', '30000', '05/02/2026', '', '', 'Residencial Aurora', '', 'João Silva', '', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
-  ['Despesa', 'Administrativo', 'Aluguel escritório', '2000', '10/01/2026', '', '', 'Residencial Aurora', '', '', '', 'À Vista', '', '', '', 'Caixa', 'Sim', 'Mensal', 'Pendente'],
+  ['Despesa', 'Obra', 'Pagamento fundação', '50000', '15/01/2026', '', '', 'Residencial Aurora', 'Construtora XYZ', '', '1', 'PROJEÇÕES 3D', 'Parcelado', '1', '10', '12345', 'Caixa', 'Não', '', 'Pendente'],
+  ['Despesa', 'Material', 'Compra de cimento', '5000', '20/01/2026', '', '', 'Residencial Aurora', '', '', '2', 'ABERTURAS ALUMINIO', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
+  ['Receita', 'Vendas', 'Entrada unidade 101', '30000', '05/02/2026', '', '', 'Residencial Aurora', '', 'João Silva', '', '', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
+  ['Despesa', 'Administrativo', 'Aluguel escritório', '2000', '10/01/2026', '', '', 'Residencial Aurora', '', '', '', '', 'À Vista', '', '', '', 'Caixa', 'Sim', 'Mensal', 'Pendente'],
 ];
 
 export function buildTemplateCSV() {
@@ -255,6 +264,7 @@ export const XLSX_SCHEMA = {
           valor: { type: 'number' }, data_vencimento: { type: 'string' }, data_pagamento: { type: 'string' },
           data_prevista_pagamento: { type: 'string' }, empreendimento: { type: 'string' },
           fornecedor: { type: 'string' }, comprador: { type: 'string' }, fase_obra: { type: 'string' },
+          detalhamento: { type: 'string' },
           condicao_pagamento: { type: 'string' }, parcela_numero: { type: 'number' },
           parcela_total: { type: 'number' }, numero_nota: { type: 'string' },
           conta_origem: { type: 'string' }, recorrente: { type: 'string' },

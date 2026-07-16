@@ -17,7 +17,7 @@ const PASSOS = [
   'Use os valores exatamente como nos exemplos: Tipo (Receita/Despesa), Status (Pago/Pendente), Categoria (Vendas, Obra, Material, Serviço, Administrativo, Marketing, Impostos, Outros), Conta/Origem (Caixa, Banco, Carteira, Outros).',
   'Datas no formato DD/MM/AAAA (ex.: 15/01/2026). Valores em reais com vírgula (ex.: 50.000,00).',
   'O campo Empreendimento deve ter o nome exatamente igual ao cadastrado no sistema; se não encontrar, a linha será rejeitada.',
-  'Fase da Obra: informe o código da fase (ex.: 1).',
+  'Fase da Obra: informe o código da fase (ex.: 1). Detalhamento: informe o nome exato do detalhamento cadastrado para a fase (ex.: PROJEÇÕES 3D). Se a fase não tiver detalhamentos, deixe em branco.',
   'Para parcelado, preencha Condição = "Parcelado", o total de parcelas e o número da parcela. O Valor de cada linha é o valor da parcela.',
   'Para recorrente, marque Recorrente = "Sim" e informe a Frequência (Mensal, Quinzenal, Semanal, Anual).',
   'Salve o arquivo em formato CSV (no Excel: Salvar como → CSV). Também aceitamos .xlsx.',
@@ -33,7 +33,7 @@ const CUIDADOS = [
 
 export default function ImportarLancamentos() {
   const { user } = useAuth();
-  const [lookups, setLookups] = useState({ empreendimentos: [], fornecedores: [], compradores: [], fases: [] });
+  const [lookups, setLookups] = useState({ empreendimentos: [], fornecedores: [], compradores: [], fases: [], detalhamentos: [] });
   const [processing, setProcessing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState(null); // { valid: [], errors: [], total }
@@ -43,17 +43,19 @@ export default function ImportarLancamentos() {
   useEffect(() => {
     (async () => {
       try {
-        const [emps, fors, comps, fases] = await Promise.all([
+        const [emps, fors, comps, fases, dets] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 200),
           base44.entities.Fornecedor.list('-created_date', 300),
           base44.entities.Comprador.list('-created_date', 300),
           base44.entities.FaseObra.filter({ ativa: true }),
+          base44.entities.DetalhamentoFase.list('-created_date', 2000),
         ]);
         setLookups({
           empreendimentos: emps,
           fornecedores: fors,
           compradores: comps,
           fases: fases.sort((a, b) => a.codigo - b.codigo),
+          detalhamentos: dets,
         });
       } catch (e) { console.error(e); }
     })();
