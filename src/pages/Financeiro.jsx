@@ -10,13 +10,16 @@ import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText,
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
+import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import MoneyInput from '@/components/ui/money-input';
 import { Checkbox } from '@/components/ui/checkbox';
+
+const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
   valor: '', data_vencimento: '', data_pagamento: '', data_prevista_pagamento: '',
-  conta_origem: 'caixa', recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
+  recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
   status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
   condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: ''
 };
@@ -37,6 +40,7 @@ export default function Financeiro() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
+  const [baixa, setBaixa] = useState({ open: false, lancamento: null });
 
   const loadData = async () => {
     setLoading(true);
@@ -154,13 +158,16 @@ export default function Financeiro() {
     loadData();
   };
 
-  const togglePago = async (item) => {
-    const newStatus = item.status === 'pago' ? 'pendente' : 'pago';
-    const update = { status: newStatus };
-    if (newStatus === 'pago' && !item.data_pagamento) {
-      update.data_pagamento = new Date().toISOString().split('T')[0];
-    }
-    await base44.entities.LancamentoFinanceiro.update(item.id, update);
+  const estornar = async (l) => {
+    await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pendente' });
+    loadData();
+  };
+
+  const confirmarBaixa = async ({ data_pagamento, conta_origem }) => {
+    const l = baixa.lancamento;
+    if (!l) return;
+    await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pago', data_pagamento, conta_origem });
+    setBaixa({ open: false, lancamento: null });
     loadData();
   };
 
@@ -277,9 +284,12 @@ export default function Financeiro() {
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
                 </td>
                 <td className="px-4 py-2 text-center">
-                  <button onClick={() => togglePago(l)}>
+                  <button onClick={() => l.status === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={l.status === 'pago' ? 'Estornar baixa' : 'Baixar'}>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[l.status]}`}>{statusLabels[l.status]}</span>
                   </button>
+                  {l.status === 'pago' && l.conta_origem && (
+                    <span className="block text-[9px] text-slate-400 mt-0.5">{CONTAS[l.conta_origem] || l.conta_origem}</span>
+                  )}
                 </td>
                 <td className="px-4 py-2">
                   <div className="flex gap-1 justify-end">
@@ -352,18 +362,6 @@ export default function Financeiro() {
             <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
             <div><Label>Data Prevista Pagto.</Label><Input type="date" value={form.data_prevista_pagamento} onChange={e => setForm(f => ({ ...f, data_prevista_pagamento: e.target.value }))} /></div>
-            <div>
-              <Label>Conta / Origem</Label>
-              <Select value={form.conta_origem} onValueChange={v => setForm(f => ({ ...f, conta_origem: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="caixa">Caixa</SelectItem>
-                  <SelectItem value="banco">Banco</SelectItem>
-                  <SelectItem value="carteira">Carteira</SelectItem>
-                  <SelectItem value="outros">Outros</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
@@ -451,6 +449,13 @@ export default function Financeiro() {
         open={fornDialogOpen}
         onOpenChange={setFornDialogOpen}
         onSaved={handleFornSaved}
+      />
+
+      <BaixaLancamentoDialog
+        open={baixa.open}
+        onOpenChange={(v) => setBaixa(prev => ({ ...prev, open: v }))}
+        lancamento={baixa.lancamento}
+        onConfirm={confirmarBaixa}
       />
 
       <Dialog open={deleteConf.open} onOpenChange={(v) => setDeleteConf(prev => ({ ...prev, open: v }))}>
