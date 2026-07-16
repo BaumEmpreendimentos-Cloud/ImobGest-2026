@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Trash2, FileText, Calendar, Truck } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 
-export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange }) {
+export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange }) {
   return (
     <Card className="p-4 space-y-3">
       {/* Cabeçalho da nota */}
@@ -44,48 +44,72 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
         </div>
       </div>
 
-      {/* Itens com seleção de fase */}
+      {/* Itens com seleção de fase e detalhamento */}
       <div className="border rounded-md overflow-hidden">
-        <table className="w-full text-xs">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="text-left font-medium px-2 py-1.5">Descrição</th>
-              <th className="text-right font-medium px-2 py-1.5 w-14">Qtd</th>
-              <th className="text-right font-medium px-2 py-1.5 w-20">Vl. Unit.</th>
-              <th className="text-right font-medium px-2 py-1.5 w-20">Total</th>
-              <th className="text-left font-medium px-2 py-1.5 w-44">Fase da Obra</th>
-            </tr>
-          </thead>
-          <tbody>
-            {nota.itens.map((item, i) => (
-              <tr key={i} className="border-t">
-                <td className="px-2 py-1.5">
-                  <span className="text-muted-foreground mr-1">{item.codigo}</span>
-                  {item.descricao}
-                </td>
-                <td className="text-right px-2 py-1.5 tabular-nums">
-                  {item.quantidade} {item.unidade}
-                </td>
-                <td className="text-right px-2 py-1.5 tabular-nums">{formatCurrency(item.valorUnitario)}</td>
-                <td className="text-right px-2 py-1.5 tabular-nums font-medium">{formatCurrency(item.valor)}</td>
-                <td className="px-2 py-1.5">
-                  <Select
-                    value={item.fase_obra_id || 'none'}
-                    onValueChange={(v) => onItemFaseChange(i, v === 'none' ? '' : v)}
-                  >
-                    <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">—</SelectItem>
-                      {fasesObra.map((f) => (
-                        <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs min-w-[640px]">
+            <thead className="bg-muted/50">
+              <tr>
+                <th className="text-left font-medium px-2 py-1.5">Descrição</th>
+                <th className="text-right font-medium px-2 py-1.5 w-14">Qtd</th>
+                <th className="text-right font-medium px-2 py-1.5 w-20">Vl. Unit.</th>
+                <th className="text-right font-medium px-2 py-1.5 w-20">Total</th>
+                <th className="text-left font-medium px-2 py-1.5 w-40">Fase da Obra</th>
+                <th className="text-left font-medium px-2 py-1.5 w-44">Detalhamento</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {nota.itens.map((item, i) => {
+                const dets = (detalhamentos || []).filter(d => d.fase_obra_id === item.fase_obra_id);
+                return (
+                  <tr key={i} className="border-t">
+                    <td className="px-2 py-1.5">
+                      <span className="text-muted-foreground mr-1">{item.codigo}</span>
+                      {item.descricao}
+                    </td>
+                    <td className="text-right px-2 py-1.5 tabular-nums">
+                      {item.quantidade} {item.unidade}
+                    </td>
+                    <td className="text-right px-2 py-1.5 tabular-nums">{formatCurrency(item.valorUnitario)}</td>
+                    <td className="text-right px-2 py-1.5 tabular-nums font-medium">{formatCurrency(item.valor)}</td>
+                    <td className="px-2 py-1.5">
+                      <Select
+                        value={item.fase_obra_id || 'none'}
+                        onValueChange={(v) => {
+                          onItemFaseChange(i, v === 'none' ? '' : v);
+                          onItemDetalhamentoChange && onItemDetalhamentoChange(i, '');
+                        }}
+                      >
+                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">—</SelectItem>
+                          {fasesObra.map((f) => (
+                            <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <Select
+                        value={item.detalhamento_id || 'none'}
+                        onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v === 'none' ? '' : v)}
+                        disabled={!item.fase_obra_id}
+                      >
+                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">—</SelectItem>
+                          {dets.map((d) => (
+                            <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {onRemove && (

@@ -1,0 +1,35 @@
+{
+  "name": "DetalhamentoFase",
+  "type": "object",
+  "properties": {
+    "fase_obra_id": {
+      "type": "string",
+      "title": "Fase da Obra"
+    },
+    "fase_obra_nome": {
+      "type": "string",
+      "title": "Nome da Fase da Obra"
+    },
+    "fase_obra_codigo": {
+      "type": "number",
+      "title": "C\u00f3digo da Fase da Obra"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Detalhamento"
+    },
+    "tipo": {
+      "type": "string",
+      "title": "Tipo"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativo"
+    }
+  },
+  "required": [
+    "fase_obra_id",
+    "nome"
+  ]
+}

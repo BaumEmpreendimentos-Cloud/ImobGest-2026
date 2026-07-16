@@ -20,6 +20,7 @@ export default function ImportarNotas() {
   const [condicaoPagamento, setCondicaoPagamento] = useState('a_vista');
   const [numParcelas, setNumParcelas] = useState('1');
   const [fasesObra, setFasesObra] = useState([]);
+  const [detalhamentos, setDetalhamentos] = useState([]);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [loadingEmp, setLoadingEmp] = useState(true);
@@ -31,10 +32,12 @@ export default function ImportarNotas() {
     Promise.all([
       base44.entities.Empreendimento.list(),
       base44.entities.FaseObra.filter({ ativa: true }),
+      base44.entities.DetalhamentoFase.list('-created_date', 1000),
     ])
-      .then(([emps, fases]) => {
+      .then(([emps, fases, dets]) => {
         setEmpreendimentos(emps);
         setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
+        setDetalhamentos(dets);
       })
       .catch(() => toast({ title: 'Erro ao carregar dados', variant: 'destructive' }))
       .finally(() => setLoadingEmp(false));
@@ -72,7 +75,16 @@ export default function ImportarNotas() {
     setNotas(prev => prev.map(n => {
       if (n.id !== notaId) return n;
       const updatedItens = [...n.nota.itens];
-      updatedItens[itemIndex] = { ...updatedItens[itemIndex], fase_obra_id: faseId };
+      updatedItens[itemIndex] = { ...updatedItens[itemIndex], fase_obra_id: faseId, detalhamento_id: '' };
+      return { ...n, nota: { ...n.nota, itens: updatedItens } };
+    }));
+  };
+
+  const handleItemDetalhamentoChange = (notaId, itemIndex, detalhamentoId) => {
+    setNotas(prev => prev.map(n => {
+      if (n.id !== notaId) return n;
+      const updatedItens = [...n.nota.itens];
+      updatedItens[itemIndex] = { ...updatedItens[itemIndex], detalhamento_id: detalhamentoId };
       return { ...n, nota: { ...n.nota, itens: updatedItens } };
     }));
   };
@@ -160,6 +172,7 @@ export default function ImportarNotas() {
         // 2. Criar itens detalhados da nota (vinculados à primeira parcela)
         const itensData = f.itens.map((item) => {
           const fase = fasesObra.find(fa => fa.id === item.fase_obra_id);
+          const detalh = item.detalhamento_id ? detalhamentos.find(d => d.id === item.detalhamento_id) : null;
           return {
             lancamento_id: firstLancamentoId,
             empreendimento_id: empreendimentoId,
@@ -175,6 +188,8 @@ export default function ImportarNotas() {
             valor_total: item.valor,
             fase_obra_id: item.fase_obra_id || undefined,
             fase_obra_nome: fase ? `${fase.codigo} - ${fase.nome}` : undefined,
+            detalhamento_id: item.detalhamento_id || undefined,
+            detalhamento_nome: detalh ? detalh.nome : undefined,
             data_emissao: f.dataEmissao || undefined,
           };
         });
@@ -388,7 +403,9 @@ export default function ImportarNotas() {
               nota={n.nota}
               onRemove={() => removeNota(n.id)}
               fasesObra={fasesObra}
+              detalhamentos={detalhamentos}
               onItemFaseChange={(itemIndex, faseId) => handleItemFaseChange(n.id, itemIndex, faseId)}
+              onItemDetalhamentoChange={(itemIndex, detId) => handleItemDetalhamentoChange(n.id, itemIndex, detId)}
             />
           ))}
         </div>

@@ -22,7 +22,7 @@ const emptyForm = {
   valor: '', data_vencimento: '', data_pagamento: '', data_prevista_pagamento: '',
   recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
   status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
-  condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: ''
+  condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: '', detalhamento_id: ''
 };
 
 export default function Financeiro() {
@@ -31,6 +31,7 @@ export default function Financeiro() {
   const [fornecedores, setFornecedores] = useState([]);
   const [compradores, setCompradores] = useState([]);
   const [fasesObra, setFasesObra] = useState([]);
+  const [detalhamentos, setDetalhamentos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [fornDialogOpen, setFornDialogOpen] = useState(false);
@@ -46,18 +47,20 @@ export default function Financeiro() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [lans, emps, fors, comps, fases] = await Promise.all([
+      const [lans, emps, fors, comps, fases, dets] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
         base44.entities.Comprador.list('-created_date', 200),
         base44.entities.FaseObra.filter({ ativa: true }),
+        base44.entities.DetalhamentoFase.list('-created_date', 1000),
       ]);
       setItems(lans);
       setEmpreendimentos(emps);
       setFornecedores(fors);
       setCompradores(comps);
       setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
+      setDetalhamentos(dets);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -66,7 +69,7 @@ export default function Financeiro() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1') });
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '' });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -74,12 +77,16 @@ export default function Financeiro() {
     const valor = Number(form.valor) || 0;
     const fase = fasesObra.find(fa => fa.id === form.fase_obra_id);
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
+    const detalh = form.detalhamento_id ? detalhamentos.find(d => d.id === form.detalhamento_id) : null;
+    const detalhNome = detalh ? detalh.nome : undefined;
 
     const base = {
       ...form,
       valor,
       fase_obra_id: form.fase_obra_id || undefined,
       fase_obra_nome: faseNome,
+      detalhamento_id: form.detalhamento_id || undefined,
+      detalhamento_nome: detalhNome,
       data_prevista_pagamento: form.data_prevista_pagamento || undefined,
       recorrencia_fim: form.recorrencia_fim || undefined,
       recorrente: !!form.recorrente,
@@ -398,11 +405,23 @@ export default function Financeiro() {
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fase da Obra</Label>
-                <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v }))}>
+                <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '' }))}>
                   <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
                     {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {form.tipo === 'despesa' && (
+              <div>
+                <Label>Detalhamento</Label>
+                <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
+                  <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

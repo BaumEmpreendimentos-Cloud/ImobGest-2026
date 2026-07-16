@@ -147,6 +147,14 @@
     "fase_obra_nome": {
       "type": "string",
       "title": "Nome da Fase da Obra"
+    },
+    "detalhamento_id": {
+      "type": "string",
+      "title": "Detalhamento"
+    },
+    "detalhamento_nome": {
+      "type": "string",
+      "title": "Nome do Detalhamento"
     }
   },
   "required": [
