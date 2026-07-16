@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { UserCog, Plus, Pencil } from 'lucide-react';
+import { UserCog, Plus, Pencil, Trash2 } from 'lucide-react';
 
 const ROLE_VARIANT = {
   admin: 'default',
@@ -33,6 +33,8 @@ export default function Usuarios() {
   const [inviteForm, setInviteForm] = useState({ nome: '', email: '', role: 'usuario', empresa_id: '' });
   const [inviting, setInviting] = useState(false);
   const [inviteErro, setInviteErro] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -79,6 +81,25 @@ export default function Usuarios() {
     await base44.functions.invoke('link-usuario', { id: editing.id, ...payload });
     setEditOpen(false);
     load();
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget.pendente) {
+        await base44.entities.Convite.delete(deleteTarget.id);
+      } else {
+        const resp = await base44.functions.invoke('excluir-usuario', { id: deleteTarget.id });
+        if (resp.data?.error) throw new Error(resp.data.error);
+      }
+      setDeleteTarget(null);
+      load();
+    } catch (e) {
+      alert(e?.message || 'Não foi possível excluir o usuário.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const doInvite = async () => {
@@ -171,11 +192,18 @@ export default function Usuarios() {
                   {isAdmin && <td className="px-4 py-3 text-slate-600">{empresaNome(u.empresa_id)}</td>}
                   <td className="px-4 py-3 text-slate-600">{(u.paginas_extras || []).length}</td>
                   <td className="px-4 py-3 text-right">
-                    {!u.pendente && (
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="Editar">
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                    )}
+                    <div className="flex items-center justify-end gap-1">
+                      {!u.pendente && (
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="Editar">
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                      )}
+                      {u.id !== currentUser?.id && (
+                        <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(u)} title="Excluir" className="text-red-600 hover:text-red-700">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -296,6 +324,27 @@ export default function Usuarios() {
             <Button variant="outline" onClick={() => setInviteOpen(false)} disabled={inviting}>Cancelar</Button>
             <Button onClick={doInvite} disabled={inviting} className="bg-[#E07B39] hover:bg-[#c96a2e]">
               {inviting ? 'Convidando...' : 'Convidar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Excluir usuário */}
+      <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Excluir usuário</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-slate-600">
+            Tem certeza que deseja excluir <span className="font-medium">{deleteTarget?.email}</span>?
+            {deleteTarget?.pendente
+              ? ' O convite pendente será removido.'
+              : ' O usuário perderá o acesso ao sistema.'}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancelar</Button>
+            <Button onClick={handleDelete} disabled={deleting} className="bg-red-600 hover:bg-red-700">
+              {deleting ? 'Excluindo...' : 'Excluir'}
             </Button>
           </DialogFooter>
         </DialogContent>
