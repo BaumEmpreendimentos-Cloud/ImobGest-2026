@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 
 const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutos de inatividade
 const EVENTS = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart', 'wheel'];
 
 export default function InactivityTimer() {
   const timer = useRef(null);
+  const { user } = useAuth();
 
   useEffect(() => {
+    // Gestor de Suporte (admin) não sofre timeout por inatividade
+    if (user?.role === 'admin') return;
+
     const efetuarLogout = () => {
       clearTimeout(timer.current);
       const url = `${window.location.origin}/login?expirado=1`;
