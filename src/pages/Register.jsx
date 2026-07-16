@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
+import { UserPlus, Mail, Lock, Loader2, User } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/use-toast";
 export default function Register() {
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState(searchParams.get("email") || "");
+  const [nome, setNome] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -47,11 +48,11 @@ export default function Register() {
         base44.auth.setToken(result.access_token);
       }
       try {
-        await base44.functions.invoke('aplicar-convite');
+        await base44.functions.invoke('aplicar-convite', { nome });
       } catch (e) {
         console.error('aplicar-convite:', e);
       }
-      window.location.href = "/dashboard";
+      window.location.href = "/agenda";
     } catch (err) {
       setError(err.message || "Código de verificação inválido");
     } finally {
@@ -73,7 +74,7 @@ export default function Register() {
   };
 
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/");
+    base44.auth.loginWithProvider("google", "/agenda");
   };
 
   if (showOtp) {
@@ -169,6 +170,22 @@ export default function Register() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="nome">Nome</Label>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="nome"
+              type="text"
+              autoComplete="name"
+              placeholder="Seu nome completo"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              className="pl-10 h-12"
+              required
+            />
+          </div>
+        </div>
         <div className="space-y-2">
           <Label htmlFor="email">E-mail</Label>
           <div className="relative">

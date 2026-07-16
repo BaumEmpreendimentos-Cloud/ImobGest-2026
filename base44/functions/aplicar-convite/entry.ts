@@ -6,6 +6,10 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    let body = {};
+    try { body = await req.json(); } catch (e) {}
+    const nomeDigitado = (body.nome && String(body.nome).trim()) || '';
+
     // Busca convites pendentes para o e-mail do usuário recém-cadastrado
     const convites = await base44.asServiceRole.entities.Convite.filter({
       email: user.email,
@@ -13,6 +17,11 @@ Deno.serve(async (req) => {
     });
 
     if (!convites || convites.length === 0) {
+      // Sem convite, mas se o usuário digitou o nome, salvamos mesmo assim
+      if (nomeDigitado) {
+        const updated = await base44.asServiceRole.entities.User.update(user.id, { full_name: nomeDigitado });
+        return Response.json({ aplicado: false, user: updated });
+      }
       return Response.json({ aplicado: false, message: 'Nenhum convite pendente.' });
     }
 
@@ -22,7 +31,8 @@ Deno.serve(async (req) => {
       role: convite.role,
       paginas_extras: convite.paginas_extras || []
     };
-    if (convite.nome) upd.full_name = convite.nome;
+    const nomeFinal = nomeDigitado || convite.nome;
+    if (nomeFinal) upd.full_name = nomeFinal;
 
     const updated = await base44.asServiceRole.entities.User.update(user.id, upd);
 

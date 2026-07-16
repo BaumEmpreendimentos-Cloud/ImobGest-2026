@@ -34,7 +34,7 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
-      window.location.href = "/dashboard";
+      window.location.href = "/agenda";
     } catch (err) {
       setError(err.message || "E-mail ou senha inválidos");
     } finally {
@@ -43,7 +43,7 @@ export default function Login() {
   };
 
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/");
+    base44.auth.loginWithProvider("google", "/agenda");
   };
 
   return (
