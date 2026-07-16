@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -98,6 +99,7 @@ export default function Financeiro() {
         venc.setMonth(venc.getMonth() + i);
         lancamentos.push({
           ...base,
+          valor: valorParcela,
           data_vencimento: venc.toISOString().split('T')[0],
           data_pagamento: form.data_pagamento || undefined,
           condicao_pagamento: 'parcelado',
@@ -193,9 +195,16 @@ export default function Financeiro() {
           <h1 className="text-2xl font-bold text-slate-800">Lançamentos Financeiros</h1>
           <p className="text-slate-500 text-sm mt-1">Receitas e despesas da operação</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
-        </Button>
+        <div className="flex gap-2">
+          <Link to="/importar-notas">
+            <Button variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+              <FileUp className="w-4 h-4 mr-1" /> Importar NF-e
+            </Button>
+          </Link>
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">

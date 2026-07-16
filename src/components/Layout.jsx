@@ -34,7 +34,6 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
-      { label: 'Importar NF-e', path: '/importar-notas', icon: FileUp },
       { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
     ]
