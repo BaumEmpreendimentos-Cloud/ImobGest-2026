@@ -7,7 +7,7 @@ import { base44 } from '@/api/base44Client';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, LineChart, Menu, ChevronRight, FileUp, Layers,
+  BarChart3, LineChart, Upload, Menu, ChevronRight, FileUp, Layers,
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard
 } from 'lucide-react';
 
@@ -34,6 +34,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
+      { label: 'Importar Lançamentos', path: '/importar-lancamentos', icon: Upload },
       { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
     ]

@@ -24,6 +24,7 @@ import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
 import ImportarNotas from './pages/ImportarNotas';
+import ImportarLancamentos from './pages/ImportarLancamentos';
 import FasesObra from './pages/FasesObra';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
@@ -86,6 +87,7 @@ const AuthenticatedApp = () => {
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/importar-notas" element={<ImportarNotas />} />
+        <Route path="/importar-lancamentos" element={<ImportarLancamentos />} />
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />
