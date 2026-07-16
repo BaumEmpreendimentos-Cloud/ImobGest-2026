@@ -37,12 +37,10 @@ export default function Usuarios() {
   const load = async () => {
     setLoading(true);
     try {
-      const [u, e] = await Promise.all([
-        base44.entities.User.list(),
-        isAdmin ? base44.entities.Empresa.list() : Promise.resolve([])
-      ]);
-      setUsers(u);
+      const e = isAdmin ? await base44.entities.Empresa.list() : [];
       setEmpresas(e);
+      const resp = await base44.functions.invoke('listar-usuarios');
+      setUsers(resp.data?.users || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -67,7 +65,7 @@ export default function Usuarios() {
   const saveEdit = async () => {
     const payload = { role: form.role, paginas_extras: form.paginas_extras };
     if (isAdmin) payload.empresa_id = form.empresa_id;
-    await base44.entities.User.update(editing.id, payload);
+    await base44.functions.invoke('link-usuario', { id: editing.id, ...payload });
     setEditOpen(false);
     load();
   };
@@ -81,20 +79,18 @@ export default function Usuarios() {
       // não-admin só pode convidar na role base 'user'; o perfil final é ajustado após o convite
       const inviteRole = isAdmin ? inviteForm.role : 'user';
       await base44.users.inviteUser(inviteForm.email, inviteRole);
-      const all = await base44.entities.User.list();
-      const novo = all.find((u) => u.email === inviteForm.email);
-      if (novo) {
-        const upd = {};
-        if (inviteForm.nome) upd.full_name = inviteForm.nome;
-        if (empId) upd.empresa_id = empId;
-        if (!isAdmin && inviteForm.role !== 'user') upd.role = inviteForm.role;
-        if (Object.keys(upd).length) await base44.entities.User.update(novo.id, upd);
-      }
+      const resp = await base44.functions.invoke('link-usuario', {
+        email: inviteForm.email,
+        nome: inviteForm.nome,
+        role: inviteForm.role,
+        empresa_id: empId,
+      });
+      if (resp.data?.error) throw new Error(resp.data.error);
       setInviteOpen(false);
       setInviteForm({ nome: '', email: '', role: 'usuario', empresa_id: '' });
       load();
     } catch (e) {
-      setInviteErro(e?.message || 'Não foi possível convidar o usuário.');
+      setInviteErro(e?.response?.data?.error || e?.message || 'Não foi possível convidar o usuário.');
     } finally {
       setInviting(false);
     }
