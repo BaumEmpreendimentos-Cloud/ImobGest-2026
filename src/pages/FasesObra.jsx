@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Pencil, Trash2, Layers, ChevronRight, ChevronDown, ListTree } from 'lucide-react';
 
-const emptyForm = { codigo: '', nome: '', ativa: true };
+const emptyForm = { nome: '', ativa: true };
 
 export default function FasesObra() {
   const [fases, setFases] = useState([]);
@@ -36,13 +36,14 @@ export default function FasesObra() {
 
   const openCreate = () => { setForm(emptyForm); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...item, codigo: String(item.codigo || '') });
+    setForm({ nome: item.nome, ativa: item.ativa });
     setEditing(item);
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    const payload = { ...form, codigo: Number(form.codigo) || 0 };
+    const maxCodigo = fases.reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
+    const payload = { nome: form.nome, ativa: form.ativa, codigo: editing ? (Number(editing.codigo) || 0) : maxCodigo + 1 };
     if (editing) await base44.entities.FaseObra.update(editing.id, payload);
     else await base44.entities.FaseObra.create(payload);
     setDialogOpen(false);
@@ -109,7 +110,6 @@ export default function FasesObra() {
                 >
                   {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </button>
-                <span className="font-mono text-slate-500 text-sm w-10">{f.codigo}</span>
                 <span className="font-medium text-slate-700 flex-1">{f.nome}</span>
                 <span className="text-xs text-slate-400 mr-3">{dets.length} detalhamento(s)</span>
                 <Switch checked={f.ativa} onCheckedChange={() => toggleAtiva(f)} className="mr-3" />
@@ -159,15 +159,9 @@ export default function FasesObra() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{editing ? 'Editar Fase' : 'Nova Fase'}</DialogTitle></DialogHeader>
-          <div className="grid grid-cols-3 gap-4 py-2">
-            <div className="col-span-1">
-              <Label>Código *</Label>
-              <Input type="number" value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.target.value }))} />
-            </div>
-            <div className="col-span-2">
-              <Label>Nome *</Label>
-              <Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} />
-            </div>
+          <div className="py-2">
+            <Label>Nome *</Label>
+            <Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} autoFocus />
           </div>
           <p className="text-xs text-slate-400 flex items-center gap-1"><ListTree className="w-3 h-3" /> Os detalhamentos são adicionados na lista de cada fase.</p>
           <DialogFooter>
