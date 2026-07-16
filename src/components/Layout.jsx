@@ -155,10 +155,14 @@ export default function Layout() {
               {ROLE_LABELS[user?.role] || user?.role}{empresaNome ? ` · ${empresaNome}` : ''}
             </p>
           </div>
-          <button onClick={() => logout()} className="text-white/50 hover:text-white p-1" title="Sair">
-            <LogOut className="w-4 h-4" />
-          </button>
         </div>
+        <button
+          onClick={() => logout()}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors mb-2"
+        >
+          <LogOut className="w-4 h-4" />
+          Sair
+        </button>
         <p className="text-white/40 text-[10px] text-center">© 2026 ConstrutoraPRO</p>
       </div>
     </div>
