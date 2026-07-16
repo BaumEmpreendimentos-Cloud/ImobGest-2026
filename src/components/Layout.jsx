@@ -73,6 +73,12 @@ function AcessoNegado() {
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      return saved ? JSON.parse(saved) : {};
+    } catch { return {}; }
+  });
   const location = useLocation();
   const { user, logout } = useAuth();
   const [empresaNome, setEmpresaNome] = useState('');
@@ -88,6 +94,12 @@ export default function Layout() {
     }
     return () => { active = false; };
   }, [user?.empresa_id]);
+
+  useEffect(() => {
+    try { localStorage.setItem('sidebar_collapsed', JSON.stringify(collapsed)); } catch {}
+  }, [collapsed]);
+
+  const toggleGroup = (label) => setCollapsed((c) => ({ ...c, [label]: !c[label] }));
 
   const isActive = (path) => {
     if (path === '/dashboard') return location.pathname === '/dashboard';
@@ -113,34 +125,48 @@ export default function Layout() {
         {navGroups.map((group) => {
           const items = group.items.filter((i) => itemVisible(i.path));
           if (items.length === 0) return null;
+          const isCollapsed = collapsed[group.label];
+          const hasActive = items.some((i) => isActive(i.path));
           return (
             <div key={group.label}>
-              <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider px-3 mb-1.5">
-                {group.label}
-              </p>
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.path);
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150 group',
-                        active
-                          ? 'bg-[#E07B39] text-white font-medium shadow-sm'
-                          : 'text-white/70 hover:bg-white/10 hover:text-white'
-                      )}
-                    >
-                      <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-white/50 group-hover:text-white')} />
-                      <span className="flex-1">{item.label}</span>
-                      {active && <ChevronRight className="w-3.5 h-3.5" />}
-                    </Link>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.label)}
+                className="w-full flex items-center justify-between px-3 py-1.5 mb-1.5 hover:bg-white/5 rounded-md transition-colors group"
+              >
+                <span className="text-white/40 group-hover:text-white/70 text-[10px] font-semibold uppercase tracking-wider">
+                  {group.label}
+                </span>
+                <ChevronRight className={cn('w-3 h-3 text-white/40 group-hover:text-white/70 transition-transform', isCollapsed ? '' : 'rotate-90')} />
+              </button>
+              {!isCollapsed && (
+                <div className="space-y-0.5">
+                  {items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.path);
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150 group',
+                          active
+                            ? 'bg-[#E07B39] text-white font-medium shadow-sm'
+                            : 'text-white/70 hover:bg-white/10 hover:text-white'
+                        )}
+                      >
+                        <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-white/50 group-hover:text-white')} />
+                        <span className="flex-1">{item.label}</span>
+                        {active && <ChevronRight className="w-3.5 h-3.5" />}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+              {isCollapsed && hasActive && (
+                <div className="px-3 py-1 text-[10px] text-[#E07B39]">● item ativo</div>
+              )}
             </div>
           );
         })}
