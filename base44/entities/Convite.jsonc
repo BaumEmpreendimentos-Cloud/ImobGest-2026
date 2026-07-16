@@ -1,0 +1,97 @@
+{
+  "name": "Convite",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "title": "E-mail do Convidado"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "gestor",
+        "financeiro",
+        "usuario",
+        "corretor"
+      ],
+      "default": "usuario",
+      "title": "Perfil"
+    },
+    "paginas_extras": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "P\u00e1ginas Extras",
+      "default": []
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aplicado",
+        "cancelado"
+      ],
+      "default": "pendente",
+      "title": "Status"
+    },
+    "convidado_por": {
+      "type": "string",
+      "title": "Convidado por (usu\u00e1rio)"
+    }
+  },
+  "required": [
+    "empresa_id",
+    "email",
+    "role"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

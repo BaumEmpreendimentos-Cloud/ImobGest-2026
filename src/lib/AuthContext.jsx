@@ -95,8 +95,20 @@ export const AuthProvider = ({ children }) => {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
       const currentUser = await base44.auth.me();
-      setUser(currentUser);
-      setEmpresaContext({ empresaId: currentUser?.empresa_id, role: currentUser?.role });
+      let finalUser = currentUser;
+      // Rede de segurança: se o usuário cadastrou via convite mas ainda sem empresa, aplica o convite pendente
+      if (!currentUser?.empresa_id) {
+        try {
+          const res = await base44.functions.invoke('aplicar-convite');
+          if (res.data?.aplicado && res.data.user) {
+            finalUser = res.data.user;
+          }
+        } catch (e) {
+          console.error('aplicar-convite safety net:', e);
+        }
+      }
+      setUser(finalUser);
+      setEmpresaContext({ empresaId: finalUser?.empresa_id, role: finalUser?.role });
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);

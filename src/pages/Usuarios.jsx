@@ -40,7 +40,18 @@ export default function Usuarios() {
       const e = isAdmin ? await base44.entities.Empresa.list() : [];
       setEmpresas(e);
       const resp = await base44.functions.invoke('listar-usuarios');
-      setUsers(resp.data?.users || []);
+      const ativos = (resp.data?.users || []).map((u) => ({ ...u, pendente: false }));
+      const convites = await base44.entities.Convite.filter({ status: 'pendente' });
+      const pendentes = convites.map((c) => ({
+        id: c.id,
+        email: c.email,
+        full_name: c.nome || c.email,
+        role: c.role,
+        empresa_id: c.empresa_id,
+        paginas_extras: c.paginas_extras || [],
+        pendente: true
+      }));
+      setUsers([...ativos, ...pendentes]);
     } catch (err) {
       console.error(err);
     } finally {
@@ -76,16 +87,23 @@ export default function Usuarios() {
     setInviting(true);
     try {
       const empId = isAdmin ? inviteForm.empresa_id : currentUser.empresa_id;
-      // não-admin só pode convidar na role base 'user'; o perfil final é ajustado após o convite
+      if (!empId) {
+        setInviteErro('Selecione a empresa do convidado.');
+        return;
+      }
+      // não-admin só pode convidar na role base 'user'; o perfil final é aplicado após o cadastro
       const inviteRole = isAdmin ? inviteForm.role : 'user';
       await base44.users.inviteUser(inviteForm.email, inviteRole);
-      const resp = await base44.functions.invoke('link-usuario', {
+      // Cria o convite que será aplicado quando o convidado se cadastrar
+      await base44.entities.Convite.create({
+        empresa_id: empId,
         email: inviteForm.email,
         nome: inviteForm.nome,
         role: inviteForm.role,
-        empresa_id: empId,
+        paginas_extras: [],
+        status: 'pendente',
+        convidado_por: currentUser.id
       });
-      if (resp.data?.error) throw new Error(resp.data.error);
       setInviteOpen(false);
       setInviteForm({ nome: '', email: '', role: 'usuario', empresa_id: '' });
       load();
@@ -148,13 +166,16 @@ export default function Usuarios() {
                   <td className="px-4 py-3 text-slate-600">{u.email}</td>
                   <td className="px-4 py-3">
                     <Badge variant={ROLE_VARIANT[u.role] || 'outline'}>{ROLE_LABELS[u.role] || u.role}</Badge>
+                    {u.pendente && <Badge variant="outline" className="ml-2 text-amber-600 border-amber-300">Pendente</Badge>}
                   </td>
                   {isAdmin && <td className="px-4 py-3 text-slate-600">{empresaNome(u.empresa_id)}</td>}
                   <td className="px-4 py-3 text-slate-600">{(u.paginas_extras || []).length}</td>
                   <td className="px-4 py-3 text-right">
-                    <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="Editar">
-                      <Pencil className="w-4 h-4" />
-                    </Button>
+                    {!u.pendente && (
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="Editar">
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

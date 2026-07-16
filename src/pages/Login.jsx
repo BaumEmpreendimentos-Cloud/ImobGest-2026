@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,18 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const email = searchParams.get("email");
+    const convite = searchParams.get("convite");
+    const invite = searchParams.get("invite");
+    if (email || convite || invite) {
+      const q = new URLSearchParams();
+      if (email) q.set("email", email);
+      if (convite) q.set("convite", convite);
+      window.location.replace(`/register?${q.toString()}`);
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

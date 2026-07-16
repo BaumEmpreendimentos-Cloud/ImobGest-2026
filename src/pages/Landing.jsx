@@ -22,8 +22,13 @@ export default function Landing() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const email = params.get("email");
-    if (email) {
-      window.location.replace(`/login?email=${encodeURIComponent(email)}`);
+    const convite = params.get("convite");
+    const invite = params.get("invite");
+    if (email || convite || invite) {
+      const q = new URLSearchParams();
+      if (email) q.set("email", email);
+      if (convite) q.set("convite", convite);
+      window.location.replace(`/register?${q.toString()}`);
     }
   }, []);
 
