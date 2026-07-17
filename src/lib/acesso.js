@@ -6,7 +6,7 @@ const TODAS_AS_PAGINAS = [
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas',
   '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
-  '/gestao-assinaturas'
+  '/gestao-assinaturas', '/completar-cadastro'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
@@ -65,6 +65,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/fornecedores', label: 'Fornecedores' },
   { path: '/indices', label: 'Índices' },
   { path: '/agenda', label: 'Agenda' },
+  { path: '/completar-cadastro', label: 'Dados da Empresa' },
   { path: '/empresas', label: 'Empresas' },
   { path: '/usuarios', label: 'Usuários' },
   { path: '/limpeza-dados', label: 'Limpeza de Dados' },

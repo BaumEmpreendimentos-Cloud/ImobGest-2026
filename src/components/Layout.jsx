@@ -50,6 +50,7 @@ const navGroups = [
   {
     label: 'Administração',
     items: [
+      { label: 'Dados da Empresa', path: '/completar-cadastro', icon: Building },
       { label: 'Empresas', path: '/empresas', icon: Building },
       { label: 'Usuários', path: '/usuarios', icon: UserCog },
       { label: 'Assinatura', path: '/assinatura', icon: Crown },
