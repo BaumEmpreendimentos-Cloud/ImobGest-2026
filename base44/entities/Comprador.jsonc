@@ -14,6 +14,30 @@
       "type": "string",
       "title": "CPF / CNPJ"
     },
+    "data_nascimento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Nascimento"
+    },
+    "tipo_documento_identidade": {
+      "type": "string",
+      "enum": [
+        "rg",
+        "cnh",
+        "passaporte",
+        "rne",
+        "outros"
+      ],
+      "title": "Tipo de Documento de Identidade"
+    },
+    "numero_documento_identidade": {
+      "type": "string",
+      "title": "N\u00famero do Documento de Identidade"
+    },
+    "orgao_expedidor": {
+      "type": "string",
+      "title": "\u00d3rg\u00e3o Expedidor / UF"
+    },
     "email": {
       "type": "string",
       "format": "email",
@@ -25,7 +49,23 @@
     },
     "endereco": {
       "type": "string",
-      "title": "Endere\u00e7o"
+      "title": "Endere\u00e7o (Logradouro)"
+    },
+    "numero_endereco": {
+      "type": "string",
+      "title": "N\u00famero"
+    },
+    "complemento": {
+      "type": "string",
+      "title": "Complemento"
+    },
+    "bairro": {
+      "type": "string",
+      "title": "Bairro"
+    },
+    "cep": {
+      "type": "string",
+      "title": "CEP"
     },
     "cidade": {
       "type": "string",
@@ -34,6 +74,55 @@
     "estado": {
       "type": "string",
       "title": "Estado"
+    },
+    "estado_civil": {
+      "type": "string",
+      "enum": [
+        "solteiro",
+        "casado",
+        "divorciado",
+        "viuvo",
+        "uniao_estavel"
+      ],
+      "title": "Estado Civil"
+    },
+    "regime_bens": {
+      "type": "string",
+      "enum": [
+        "comunhao_parcial",
+        "comunhao_universal",
+        "separacao_bens",
+        "participacao_final"
+      ],
+      "title": "Regime de Bens"
+    },
+    "conjuge_nome": {
+      "type": "string",
+      "title": "Nome do C\u00f4njuge"
+    },
+    "conjuge_cpf": {
+      "type": "string",
+      "title": "CPF do C\u00f4njuge"
+    },
+    "conjuge_data_nascimento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Nascimento do C\u00f4njuge"
+    },
+    "conjuge_tipo_documento": {
+      "type": "string",
+      "enum": [
+        "rg",
+        "cnh",
+        "passaporte",
+        "rne",
+        "outros"
+      ],
+      "title": "Tipo de Documento do C\u00f4njuge"
+    },
+    "conjuge_numero_documento": {
+      "type": "string",
+      "title": "N\u00famero do Documento do C\u00f4njuge"
     },
     "profissao": {
       "type": "string",

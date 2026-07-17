@@ -5,13 +5,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 
 const emptyForm = {
-  nome: '', cpf_cnpj: '', email: '', telefone: '',
-  endereco: '', cidade: '', estado: '', profissao: '', renda: '', observacoes: ''
+  nome: '', cpf_cnpj: '', data_nascimento: '', tipo_documento_identidade: '', numero_documento_identidade: '', orgao_expedidor: '',
+  email: '', telefone: '',
+  endereco: '', numero_endereco: '', complemento: '', bairro: '', cep: '', cidade: '', estado: '',
+  estado_civil: '', regime_bens: '',
+  conjuge_nome: '', conjuge_cpf: '', conjuge_data_nascimento: '', conjuge_tipo_documento: '', conjuge_numero_documento: '',
+  profissao: '', renda: '', observacoes: ''
 };
 
 export default function Compradores() {
@@ -110,11 +115,85 @@ export default function Compradores() {
           <div className="grid grid-cols-2 gap-4 py-2">
             <div className="col-span-2"><Label>Nome / Razão Social *</Label><Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} /></div>
             <div><Label>CPF / CNPJ *</Label><Input value={form.cpf_cnpj} onChange={e => setForm(f => ({ ...f, cpf_cnpj: e.target.value }))} /></div>
+            <div><Label>Data de Nascimento</Label><Input type="date" value={form.data_nascimento || ''} onChange={e => setForm(f => ({ ...f, data_nascimento: e.target.value }))} /></div>
+            <div>
+              <Label>Tipo de Documento de Identidade</Label>
+              <Select value={form.tipo_documento_identidade || ''} onValueChange={v => setForm(f => ({ ...f, tipo_documento_identidade: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rg">RG</SelectItem>
+                  <SelectItem value="cnh">CNH</SelectItem>
+                  <SelectItem value="passaporte">Passaporte</SelectItem>
+                  <SelectItem value="rne">RNE</SelectItem>
+                  <SelectItem value="outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div><Label>Número do Documento</Label><Input value={form.numero_documento_identidade || ''} onChange={e => setForm(f => ({ ...f, numero_documento_identidade: e.target.value }))} /></div>
+            <div><Label>Órgão Expedidor / UF</Label><Input value={form.orgao_expedidor || ''} onChange={e => setForm(f => ({ ...f, orgao_expedidor: e.target.value }))} /></div>
             <div><Label>Telefone</Label><Input value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} /></div>
-            <div className="col-span-2"><Label>E-mail</Label><Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>
-            <div className="col-span-2"><Label>Endereço</Label><Input value={form.endereco} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} /></div>
+            <div><Label>E-mail</Label><Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Endereço</p></div>
+            <div className="col-span-2"><Label>Logradouro</Label><Input value={form.endereco || ''} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} /></div>
+            <div><Label>Número</Label><Input value={form.numero_endereco || ''} onChange={e => setForm(f => ({ ...f, numero_endereco: e.target.value }))} /></div>
+            <div><Label>Complemento</Label><Input value={form.complemento || ''} onChange={e => setForm(f => ({ ...f, complemento: e.target.value }))} /></div>
+            <div><Label>Bairro</Label><Input value={form.bairro || ''} onChange={e => setForm(f => ({ ...f, bairro: e.target.value }))} /></div>
+            <div><Label>CEP</Label><Input value={form.cep || ''} onChange={e => setForm(f => ({ ...f, cep: e.target.value }))} /></div>
             <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} /></div>
             <div><Label>Estado</Label><Input value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))} /></div>
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Estado Civil</p></div>
+            <div>
+              <Label>Estado Civil</Label>
+              <Select value={form.estado_civil || ''} onValueChange={v => setForm(f => ({ ...f, estado_civil: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="solteiro">Solteiro(a)</SelectItem>
+                  <SelectItem value="casado">Casado(a)</SelectItem>
+                  <SelectItem value="divorciado">Divorciado(a)</SelectItem>
+                  <SelectItem value="viuvo">Viúvo(a)</SelectItem>
+                  <SelectItem value="uniao_estavel">União Estável</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {(form.estado_civil === 'casado' || form.estado_civil === 'uniao_estavel') && (
+              <div>
+                <Label>Regime de Bens</Label>
+                <Select value={form.regime_bens || ''} onValueChange={v => setForm(f => ({ ...f, regime_bens: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="comunhao_parcial">Comunhão Parcial</SelectItem>
+                    <SelectItem value="comunhao_universal">Comunhão Universal</SelectItem>
+                    <SelectItem value="separacao_bens">Separação de Bens</SelectItem>
+                    <SelectItem value="participacao_final">Participação Final nos Aquestos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {(form.estado_civil === 'casado' || form.estado_civil === 'uniao_estavel') && (
+              <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-4">
+                <p className="text-xs font-semibold text-[#1B3A5C] uppercase tracking-wide">Dados do Cônjuge</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2"><Label>Nome do Cônjuge</Label><Input value={form.conjuge_nome || ''} onChange={e => setForm(f => ({ ...f, conjuge_nome: e.target.value }))} /></div>
+                  <div><Label>CPF do Cônjuge</Label><Input value={form.conjuge_cpf || ''} onChange={e => setForm(f => ({ ...f, conjuge_cpf: e.target.value }))} /></div>
+                  <div><Label>Data de Nascimento</Label><Input type="date" value={form.conjuge_data_nascimento || ''} onChange={e => setForm(f => ({ ...f, conjuge_data_nascimento: e.target.value }))} /></div>
+                  <div>
+                    <Label>Tipo de Documento</Label>
+                    <Select value={form.conjuge_tipo_documento || ''} onValueChange={v => setForm(f => ({ ...f, conjuge_tipo_documento: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="rg">RG</SelectItem>
+                        <SelectItem value="cnh">CNH</SelectItem>
+                        <SelectItem value="passaporte">Passaporte</SelectItem>
+                        <SelectItem value="rne">RNE</SelectItem>
+                        <SelectItem value="outros">Outros</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div><Label>Número do Documento</Label><Input value={form.conjuge_numero_documento || ''} onChange={e => setForm(f => ({ ...f, conjuge_numero_documento: e.target.value }))} /></div>
+                </div>
+              </div>
+            )}
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Dados Profissionais</p></div>
             <div><Label>Profissão</Label><Input value={form.profissao} onChange={e => setForm(f => ({ ...f, profissao: e.target.value }))} /></div>
             <div><Label>Renda Mensal</Label><MoneyInput value={form.renda} onChange={v => setForm(f => ({ ...f, renda: v }))} /></div>
             <div className="col-span-2"><Label>Observações</Label><Textarea rows={2} value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} /></div>
