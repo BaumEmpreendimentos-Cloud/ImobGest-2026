@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { canAccessPath, isNavItemVisible, ROLE_LABELS } from '@/lib/acesso';
@@ -81,6 +81,7 @@ export default function Layout() {
     } catch { return allCollapsed; }
   });
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [empresaNome, setEmpresaNome] = useState('');
 
@@ -88,7 +89,13 @@ export default function Layout() {
     let active = true;
     if (user?.empresa_id) {
       base44.entities.Empresa.get(user.empresa_id)
-        .then((e) => { if (active) setEmpresaNome(e?.nome || ''); })
+        .then((e) => {
+          if (!active) return;
+          setEmpresaNome(e?.nome || '');
+          if (e && e.cadastro_completo === false) {
+            navigate('/completar-cadastro', { replace: true });
+          }
+        })
         .catch(() => { if (active) setEmpresaNome(''); });
     } else {
       setEmpresaNome('');

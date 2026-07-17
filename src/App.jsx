@@ -32,6 +32,7 @@ import Assinatura from './pages/Assinatura';
 import GestaoAssinaturas from './pages/GestaoAssinaturas';
 import LimpezaDados from './pages/LimpezaDados';
 import CadastroEmpresa from './pages/CadastroEmpresa';
+import CompletarCadastroEmpresa from './pages/CompletarCadastroEmpresa';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -69,6 +70,7 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route path="/completar-cadastro" element={<CompletarCadastroEmpresa />} />
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/empreendimentos" element={<Empreendimentos />} />
