@@ -70,8 +70,8 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-        <Route path="/completar-cadastro" element={<CompletarCadastroEmpresa />} />
         <Route element={<Layout />}>
+          <Route path="/completar-cadastro" element={<CompletarCadastroEmpresa />} />
           <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/empreendimentos" element={<Empreendimentos />} />
         <Route path="/novo-empreendimento" element={<NovoEmpreendimento />} />

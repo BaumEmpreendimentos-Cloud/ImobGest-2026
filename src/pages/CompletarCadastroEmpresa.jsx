@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, Loader2, MapPin, Phone, User, MessageCircle } from "lucide-react";
+import { Loader2, MapPin, Phone, User, MessageCircle } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -100,26 +100,15 @@ export default function CompletarCadastroEmpresa() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="flex items-center justify-center py-20">
         <Loader2 className="w-8 h-8 animate-spin text-[#1B3A5C]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="bg-[#1B3A5C] text-white py-4 px-6 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-[#E07B39] flex items-center justify-center">
-          <Building2 className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="font-bold text-sm leading-tight">ConstrutoraPRO</h1>
-          <p className="text-white/50 text-[10px]">Concluir cadastro da empresa</p>
-        </div>
-      </header>
-
-      <main className="flex-1 flex items-start justify-center px-4 py-8">
-        <div className="w-full max-w-2xl bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+    <div className="flex items-start justify-center px-4 py-8">
+      <div className="w-full max-w-2xl bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-slate-800 mb-1">Complete o cadastro da sua empresa</h2>
           <p className="text-slate-500 text-sm mb-6">Precisamos de algumas informações para finalizar sua conta.</p>
 
@@ -250,8 +239,7 @@ export default function CompletarCadastroEmpresa() {
               {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Salvando...</> : "Concluir cadastro"}
             </Button>
           </form>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
