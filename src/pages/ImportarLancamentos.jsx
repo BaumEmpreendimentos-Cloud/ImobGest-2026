@@ -134,8 +134,11 @@ export default function ImportarLancamentos() {
     const fail = [];
     const chunkSize = 500;
     try {
+      const empresaId = user?.empresa_id;
       for (let i = 0; i < result.valid.length; i += chunkSize) {
-        const chunk = result.valid.slice(i, i + chunkSize);
+        const chunk = result.valid.slice(i, i + chunkSize).map((r) =>
+          r.empresa_id ? r : { ...r, empresa_id: empresaId }
+        );
         try {
           await base44.entities.LancamentoFinanceiro.bulkCreate(chunk);
           ok += chunk.length;

@@ -158,7 +158,10 @@ export function validateRow(fieldRow, lookups) {
   if (fieldRow.empreendimento) {
     const emp = (lookups.empreendimentos || []).find((e) => normalizeKey(e.nome) === normalizeKey(fieldRow.empreendimento));
     if (!emp) errors.push(`Empreendimento "${fieldRow.empreendimento}" não encontrado.`);
-    else data.empreendimento_id = emp.id;
+    else {
+      data.empreendimento_id = emp.id;
+      if (emp.empresa_id) data.empresa_id = emp.empresa_id;
+    }
   }
   if (fieldRow.fornecedor) {
     const f = (lookups.fornecedores || []).find((x) => normalizeKey(x.nome) === normalizeKey(fieldRow.fornecedor));
