@@ -11,9 +11,9 @@ import {
 
 const PASSOS = [
   'Baixe a planilha modelo e abra no Excel (ou editor compatível).',
-  'Preencha uma linha para cada fornecedor. Campos obrigatórios: Nome/Razão Social e CNPJ.',
+  'Preencha uma linha para cada fornecedor. Campo obrigatório: Nome/Razão Social (CNPJ é opcional).',
   'Categoria use os valores: Construção, Acabamento, Elétrica, Hidráulica, Fundação, Estrutura, Terraplenagem, Outros.',
-  'CNPJ/CPF pode ser informado com ou sem pontuação (ex.: 12.345.678/0001-90 ou 12345678000190).',
+  'CNPJ/CPF (opcional) pode ser informado com ou sem pontuação (ex.: 12.345.678/0001-90 ou 12345678000190).',
   'Estado use a sigla da UF (ex.: SP, RJ).',
   'Salve o arquivo em formato CSV (no Excel: Salvar como → CSV). Também aceitamos .xlsx.',
   'Envie o arquivo, revise o relatório de erros, corrija as linhas rejeitadas e reenvie, depois confirme a importação dos fornecedores válidos.',

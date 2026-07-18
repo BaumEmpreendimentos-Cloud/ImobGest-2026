@@ -2,7 +2,7 @@
 
 export const FIELDS = [
   { key: 'nome', label: 'Nome / Razão Social', aliases: ['nome', 'razao_social', 'razao'], required: true },
-  { key: 'cnpj', label: 'CNPJ', aliases: ['cnpj', 'cpf_cnpj', 'documento'], required: true },
+  { key: 'cnpj', label: 'CNPJ', aliases: ['cnpj', 'cpf_cnpj', 'documento'], required: false },
   { key: 'categoria_servico', label: 'Categoria', aliases: ['categoria', 'categoria_servico', 'servico'] },
   { key: 'telefone', label: 'Telefone', aliases: ['telefone', 'tel', 'fone'] },
   { key: 'email', label: 'E-mail', aliases: ['email', 'e_mail', 'mail'] },
@@ -70,9 +70,10 @@ export function validateRow(fieldRow, lookups) {
   else data.nome = nome;
 
   const cnpj = soDigitos(fieldRow.cnpj);
-  if (!cnpj) errors.push('CNPJ é obrigatório.');
-  else if (cnpj.length !== 14 && cnpj.length !== 11) errors.push('CNPJ/CPF deve ter 14 ou 11 dígitos.');
-  else data.cnpj = cnpj;
+  if (cnpj) {
+    if (cnpj.length !== 14 && cnpj.length !== 11) errors.push('CNPJ/CPF deve ter 14 ou 11 dígitos.');
+    else data.cnpj = cnpj;
+  }
 
   const cat = mapCategoria(fieldRow.categoria_servico);
   if (cat === undefined) errors.push('Categoria inválida (use: Construção, Acabamento, Elétrica, Hidráulica, Fundação, Estrutura, Terraplenagem, Outros).');

@@ -56,8 +56,7 @@
     }
   },
   "required": [
-    "nome",
-    "cnpj"
+    "nome"
   ],
   "rls": {
     "create": true,
