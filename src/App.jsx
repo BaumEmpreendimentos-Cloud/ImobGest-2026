@@ -26,6 +26,7 @@ import Relatorios from './pages/Relatorios';
 import ImportarNotas from './pages/ImportarNotas';
 import ImportarLancamentos from './pages/ImportarLancamentos';
 import ImportarFornecedores from './pages/ImportarFornecedores';
+import Importacoes from './pages/Importacoes';
 import FasesObra from './pages/FasesObra';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
@@ -92,6 +93,7 @@ const AuthenticatedApp = () => {
         <Route path="/importar-notas" element={<ImportarNotas />} />
         <Route path="/importar-lancamentos" element={<ImportarLancamentos />} />
         <Route path="/importar-fornecedores" element={<ImportarFornecedores />} />
+        <Route path="/importacoes" element={<Importacoes />} />
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />

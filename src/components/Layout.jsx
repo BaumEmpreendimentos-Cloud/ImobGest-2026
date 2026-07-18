@@ -36,14 +36,13 @@ const navGroups = [
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
       { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
-      { label: 'Importar Lançamentos', path: '/importar-lancamentos', icon: Upload },
+      { label: 'Importações', path: '/importacoes', icon: Upload },
     ]
   },
   {
     label: 'Operacional',
     items: [
       { label: 'Fornecedores', path: '/fornecedores', icon: HardHat },
-      { label: 'Importar Fornecedores', path: '/importar-fornecedores', icon: Upload },
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
     ]
