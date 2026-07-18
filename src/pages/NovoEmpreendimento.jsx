@@ -104,7 +104,17 @@ export default function NovoEmpreendimento() {
     if (!form.nome.trim()) { alert('Informe o nome do projeto.'); return; }
     setSaving(true);
     try {
+      // Busca o usuário atual para usar a empresa correta (evita contexto em cache desatualizado)
+      const me = await base44.auth.me();
+      const empresa_id = me?.empresa_id;
+      if (!empresa_id) {
+        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar dados.');
+        setSaving(false);
+        return;
+      }
+
       const emp = await base44.entities.Empreendimento.create({
+        empresa_id,
         nome: form.nome, descricao: form.descricao, tipo: form.tipo, status: form.status,
         ativo: form.ativo, endereco: form.endereco, cidade: form.cidade, estado: form.estado, cep: form.cep,
         valor_terreno: Number(form.valor_terreno) || 0,
@@ -123,12 +133,12 @@ export default function NovoEmpreendimento() {
       let blocoId = null;
       if (unidades.length > 0) {
         const bloco = await base44.entities.Bloco.create({
-          empreendimento_id: emp.id, nome: 'Bloco Único', tipo: 'bloco'
+          empresa_id, empreendimento_id: emp.id, nome: 'Bloco Único', tipo: 'bloco'
         });
         blocoId = bloco.id;
         await base44.entities.Unidade.bulkCreate(
           unidades.map(u => ({
-            empreendimento_id: emp.id, bloco_id: blocoId, tipo: 'apartamento',
+            empresa_id, empreendimento_id: emp.id, bloco_id: blocoId, tipo: 'apartamento',
             numero: u.identificacao, andar: u.andar, status: 'disponivel',
             metragem_privativa: Number(u.metragem_privativa) || 0,
             garagem: u.garagem, area_comum: Number(u.area_comum) || 0,
@@ -141,7 +151,7 @@ export default function NovoEmpreendimento() {
       if (cronograma.length > 0) {
         await base44.entities.CronogramaObra.bulkCreate(
           cronograma.map(c => ({
-            empreendimento_id: emp.id, mes_numero: c.mes_numero,
+            empresa_id, empreendimento_id: emp.id, mes_numero: c.mes_numero,
             mes_referencia: c.mes_referencia,
             percentual_previsto: Number(c.percentual) || 0,
             valor_previsto: orcamentoCalc * (Number(c.percentual) || 0) / 100

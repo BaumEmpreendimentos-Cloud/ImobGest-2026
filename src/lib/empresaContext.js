@@ -19,6 +19,8 @@ export function getEmpresaId() {
 }
 
 export function withEmpresa(data = {}) {
+  // Respeita empresa_id informado explicitamente (permite contornar contexto em cache)
+  if (data.empresa_id) return data;
   if (!_ctx.empresaId && _ctx.role !== 'admin') {
     throw new Error('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar dados.');
   }
