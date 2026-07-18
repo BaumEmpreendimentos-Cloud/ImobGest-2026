@@ -58,9 +58,16 @@
     "read": {
       "$or": [
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
@@ -70,9 +77,16 @@
     "update": {
       "$or": [
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
@@ -82,9 +96,16 @@
     "delete": {
       "$or": [
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
