@@ -43,6 +43,7 @@ const navGroups = [
     label: 'Operacional',
     items: [
       { label: 'Fornecedores', path: '/fornecedores', icon: HardHat },
+      { label: 'Importar Fornecedores', path: '/importar-fornecedores', icon: Upload },
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
     ]

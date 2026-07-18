@@ -4,7 +4,7 @@ const TODAS_AS_PAGINAS = [
   '/', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas',
-  '/fases-obra', '/relatorios', '/fornecedores', '/indices', '/agenda',
+  '/fases-obra', '/relatorios', '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
   '/gestao-assinaturas', '/completar-cadastro'
 ];
@@ -16,7 +16,7 @@ const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
-  '/relatorios', '/fornecedores', '/indices', '/agenda'
+  '/relatorios', '/fornecedores', '/importar-fornecedores', '/indices', '/agenda'
 ];
 
 // corretor: núcleo comercial
@@ -26,7 +26,7 @@ const PAGES_CORRETOR = [
 
 const PAGES_FINANCEIRO = [
   '/', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
-  '/fornecedores', '/agenda', '/contratos', '/contratos/:id/extrato', '/compradores'
+  '/fornecedores', '/importar-fornecedores', '/agenda', '/contratos', '/contratos/:id/extrato', '/compradores'
 ];
 
 export const ACESSO_BASE = {
@@ -63,6 +63,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/fases-obra', label: 'Fases de Obra' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
   { path: '/fornecedores', label: 'Fornecedores' },
+  { path: '/importar-fornecedores', label: 'Importar Fornecedores' },
   { path: '/indices', label: 'Índices' },
   { path: '/agenda', label: 'Agenda' },
   { path: '/completar-cadastro', label: 'Dados da Empresa' },
