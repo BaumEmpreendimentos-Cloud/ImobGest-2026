@@ -11,7 +11,7 @@ export const FIELDS = [
   { key: 'empreendimento', label: 'Empreendimento', aliases: ['empreendimento', 'obra', 'empreendimento_nome'] },
   { key: 'fornecedor', label: 'Fornecedor', aliases: ['fornecedor', 'fornecedor_nome'] },
   { key: 'comprador', label: 'Comprador', aliases: ['comprador', 'comprador_nome'] },
-  { key: 'fase_obra', label: 'Fase Obra', aliases: ['fase_obra', 'fase', 'codigo_fase'] },
+  { key: 'fase_obra', label: 'Fase Obra (nome)', aliases: ['fase_obra', 'fase', 'fase_obra_nome', 'nome_fase', 'codigo_fase'] },
   { key: 'detalhamento', label: 'Detalhamento', aliases: ['detalhamento', 'detalhamento_fase', 'subfase'] },
   { key: 'condicao_pagamento', label: 'Condição Pagamento', aliases: ['condicao_pagamento', 'condicao'] },
   { key: 'parcela_numero', label: 'Parcela Nº', aliases: ['parcela_numero', 'numero_parcela'] },
@@ -169,10 +169,10 @@ export function validateRow(fieldRow, lookups) {
     if (c) data.comprador_id = c.id;
   }
   if (fieldRow.fase_obra) {
-    const codigo = String(fieldRow.fase_obra).trim();
-    const f = (lookups.fases || []).find((x) => String(x.codigo) === codigo);
+    const val = String(fieldRow.fase_obra).trim();
+    const f = (lookups.fases || []).find((x) => normalizeKey(x.nome) === normalizeKey(val) || String(x.codigo) === val);
     if (f) { data.fase_obra_id = f.id; data.fase_obra_nome = `${f.codigo} - ${f.nome}`; }
-    else errors.push(`Fase de obra código "${codigo}" não encontrada.`);
+    else errors.push(`Fase de obra "${val}" não encontrada (use o nome da fase).`);
   }
   if (fieldRow.detalhamento) {
     const detNome = String(fieldRow.detalhamento).trim();
@@ -240,8 +240,8 @@ export function parseCSV(text) {
 export const TEMPLATE_HEADERS = FIELDS.map((f) => f.label);
 
 export const TEMPLATE_EXAMPLE_ROWS = [
-  ['Despesa', 'Obra', 'Pagamento fundação', '50000', '15/01/2026', '', '', 'Residencial Aurora', 'Construtora XYZ', '', '1', 'PROJEÇÕES 3D', 'Parcelado', '1', '10', '12345', 'Caixa', 'Não', '', 'Pendente'],
-  ['Despesa', 'Material', 'Compra de cimento', '5000', '20/01/2026', '', '', 'Residencial Aurora', '', '', '2', 'ABERTURAS ALUMINIO', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
+  ['Despesa', 'Obra', 'Pagamento fundação', '50000', '15/01/2026', '', '', 'Residencial Aurora', 'Construtora XYZ', '', 'Fundação', 'PROJEÇÕES 3D', 'Parcelado', '1', '10', '12345', 'Caixa', 'Não', '', 'Pendente'],
+  ['Despesa', 'Material', 'Compra de cimento', '5000', '20/01/2026', '', '', 'Residencial Aurora', '', '', 'Estrutura', 'ABERTURAS ALUMINIO', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
   ['Receita', 'Vendas', 'Entrada unidade 101', '30000', '05/02/2026', '', '', 'Residencial Aurora', '', 'João Silva', '', '', 'À Vista', '', '', '', 'Caixa', 'Não', '', 'Pago'],
   ['Despesa', 'Administrativo', 'Aluguel escritório', '2000', '10/01/2026', '', '', 'Residencial Aurora', '', '', '', '', 'À Vista', '', '', '', 'Caixa', 'Sim', 'Mensal', 'Pendente'],
 ];

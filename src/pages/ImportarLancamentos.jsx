@@ -17,7 +17,7 @@ const PASSOS = [
   'Use os valores exatamente como nos exemplos: Tipo (Receita/Despesa), Status (Pago/Pendente), Categoria (Vendas, Obra, Material, Serviço, Administrativo, Marketing, Impostos, Outros), Conta/Origem (Caixa, Banco, Carteira, Outros).',
   'Datas no formato DD/MM/AAAA (ex.: 15/01/2026). Valores em reais com vírgula (ex.: 50.000,00).',
   'O campo Empreendimento deve ter o nome exatamente igual ao cadastrado no sistema; se não encontrar, a linha será rejeitada.',
-  'Fase da Obra: informe o código da fase (ex.: 1). Detalhamento: informe o nome exato do detalhamento cadastrado para a fase (ex.: PROJEÇÕES 3D). Se a fase não tiver detalhamentos, deixe em branco.',
+  'Fase da Obra: informe o nome da fase (ex.: Fundação). Detalhamento: informe o nome exato do detalhamento cadastrado para a fase (ex.: PROJEÇÕES 3D). Se a fase não tiver detalhamentos, deixe em branco.',
   'Para parcelado, preencha Condição = "Parcelado", o total de parcelas e o número da parcela. O Valor de cada linha é o valor da parcela.',
   'Para recorrente, marque Recorrente = "Sim" e informe a Frequência (Mensal, Quinzenal, Semanal, Anual).',
   'Salve o arquivo em formato CSV (no Excel: Salvar como → CSV). Também aceitamos .xlsx.',
