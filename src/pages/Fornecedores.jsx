@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, HardHat, Phone, Mail } from 'lucide-react';
 import { statusLabels } from '@/lib/format';
+import { useAuth } from '@/lib/AuthContext';
 
 const emptyForm = {
   nome: '', cnpj: '', email: '', telefone: '', categoria_servico: 'construcao',
@@ -14,6 +15,7 @@ const emptyForm = {
 };
 
 export default function Fornecedores() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -36,8 +38,15 @@ export default function Fornecedores() {
   const openEdit = (item) => { setForm({ ...emptyForm, ...item }); setEditing(item); setDialogOpen(true); };
 
   const handleSave = async () => {
-    if (editing) await base44.entities.Fornecedor.update(editing.id, form);
-    else await base44.entities.Fornecedor.create(form);
+    if (editing) {
+      await base44.entities.Fornecedor.update(editing.id, form);
+    } else {
+      if (!user?.empresa_id) {
+        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
+        return;
+      }
+      await base44.entities.Fornecedor.create({ ...form, empresa_id: user.empresa_id });
+    }
     setDialogOpen(false);
     loadData();
   };

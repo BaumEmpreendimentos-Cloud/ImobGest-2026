@@ -9,6 +9,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Plus, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
+import { useAuth } from '@/lib/AuthContext';
 
 const emptyForm = {
   nome: '', cpf_cnpj: '', data_nascimento: '', tipo_documento_identidade: '', numero_documento_identidade: '', orgao_expedidor: '',
@@ -20,6 +21,7 @@ const emptyForm = {
 };
 
 export default function Compradores() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -43,8 +45,16 @@ export default function Compradores() {
 
   const handleSave = async () => {
     const payload = { ...form, renda: Number(form.renda) || 0 };
-    if (editing) await base44.entities.Comprador.update(editing.id, payload);
-    else await base44.entities.Comprador.create(payload);
+    if (editing) {
+      await base44.entities.Comprador.update(editing.id, payload);
+    } else {
+      if (!user?.empresa_id) {
+        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
+        return;
+      }
+      payload.empresa_id = user.empresa_id;
+      await base44.entities.Comprador.create(payload);
+    }
     setDialogOpen(false);
     loadData();
   };
