@@ -214,7 +214,7 @@ export default function Relatorios() {
               </tfoot>
             </table>
           </>
-        ) : <p className="text-sm text-slate-400 text-center py-8">Nenhum item de nota importado com fase vinculada.</p>}
+        ) : <p className="text-sm text-slate-400 text-center py-8">Nenhum custo por fase de obra encontrado. Vincule a fase de obra nos lançamentos ou nos itens de nota para visualizar.</p>}
       </div>
 
       {/* DRE Consolidado por Empreendimento */}
