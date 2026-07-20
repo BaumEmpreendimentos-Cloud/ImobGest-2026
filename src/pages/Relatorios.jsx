@@ -69,11 +69,20 @@ export default function Relatorios() {
 
   // Custos por Fase de Obra
   const filteredItens = itensNota.filter(i => selectedEmp === 'all' || i.empreendimento_id === selectedEmp);
+  const lancamentosComNota = new Set(filteredItens.map(i => i.lancamento_id).filter(Boolean));
   const custosPorFase = {};
+  // Itens de notas fiscais eletrônicas (custo por item, com fase de obra)
   filteredItens.forEach(i => {
     const fase = i.fase_obra_nome || 'Não classificado';
     custosPorFase[fase] = (custosPorFase[fase] || 0) + (i.valor_total || 0);
   });
+  // Lançamentos manuais e importados (despesas), sem duplicar notas já contadas via itens
+  filteredLans
+    .filter(l => l.tipo === 'despesa' && !lancamentosComNota.has(l.id))
+    .forEach(l => {
+      const fase = l.fase_obra_nome || 'Não classificado';
+      custosPorFase[fase] = (custosPorFase[fase] || 0) + (l.valor || 0);
+    });
   const custosFaseData = Object.entries(custosPorFase)
     .map(([fase, val]) => ({ fase, valor: Math.round(val * 100) / 100 }))
     .sort((a, b) => b.valor - a.valor);
