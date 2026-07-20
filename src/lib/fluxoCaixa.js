@@ -61,7 +61,7 @@ function addBucket(key, tipo, valor, receitas, despesas) {
   else despesas[key] = (despesas[key] || 0) + (valor || 0);
 }
 
-export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMensais, saldoInicialMes }) {
+export function buildFluxo({ lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMensais, saldoInicialMes }) {
   const months = buildMonthRange(startKey, endKey);
   const receitas = {};
   const despesas = {};
@@ -90,6 +90,18 @@ export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, 
       addBucket(toMonthKey(l.data_pagamento), l.tipo, l.valor, receitas, despesas);
     } else {
       addBucket(toMonthKey(l.data_prevista_pagamento || l.data_vencimento), l.tipo, l.valor, receitas, despesas);
+    }
+  });
+
+  // Parcelas de vendas: pagas -> receita realizada no mês do pagamento;
+  // pendentes -> receita prevista no mês do vencimento.
+  const targetParc = obraId === 'all' ? (parcelas || []) : (parcelas || []).filter((p) => p.empreendimento_id === obraId);
+  targetParc.forEach((p) => {
+    if (!p) return;
+    if (p.status === 'paga' && p.data_pagamento) {
+      addBucket(toMonthKey(p.data_pagamento), 'receita', p.valor_pago || p.valor_atualizado || p.valor_original || 0, receitas, despesas);
+    } else {
+      addBucket(toMonthKey(p.data_vencimento), 'receita', p.valor_atualizado || p.valor_original || 0, receitas, despesas);
     }
   });
 

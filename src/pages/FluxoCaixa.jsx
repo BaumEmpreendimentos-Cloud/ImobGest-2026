@@ -18,6 +18,7 @@ export default function FluxoCaixa() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [lancamentos, setLancamentos] = useState([]);
+  const [parcelas, setParcelas] = useState([]);
   const [obras, setObras] = useState([]);
   const [cronogramas, setCronogramas] = useState([]);
   const [saldoInicial, setSaldoInicial] = useState(0);
@@ -35,12 +36,14 @@ export default function FluxoCaixa() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [lans, emps, crons] = await Promise.all([
+      const [lans, parcs, emps, crons] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
+        base44.entities.Parcela.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 200),
         base44.entities.CronogramaObra.list('-created_date', 500),
       ]);
       setLancamentos(lans);
+      setParcelas(parcs);
       setObras(emps);
       setCronogramas(crons);
       let saldo = 0;
@@ -74,16 +77,16 @@ export default function FluxoCaixa() {
   }, [saldosMensais]);
 
   const fluxo = useMemo(() => buildFluxo({
-    lancamentos, obras, cronogramas, obraId, startKey, endKey,
+    lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey,
     saldoInicial: obraId === 'all' ? saldoInicial : 0,
     saldosMensais: obraId === 'all' ? saldosMap : {},
     saldoInicialMes: curKey,
-  }), [lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMap, curKey]);
+  }), [lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMap, curKey]);
 
   const fluxoConsolidado = useMemo(() => buildFluxo({
-    lancamentos, obras, cronogramas, obraId: 'all', startKey, endKey,
+    lancamentos, parcelas, obras, cronogramas, obraId: 'all', startKey, endKey,
     saldoInicial, saldosMensais: saldosMap, saldoInicialMes: curKey,
-  }), [lancamentos, obras, cronogramas, startKey, endKey, saldoInicial, saldosMap, curKey]);
+  }), [lancamentos, parcelas, obras, cronogramas, startKey, endKey, saldoInicial, saldosMap, curKey]);
 
   const saldoAtual = useMemo(() => {
     const row = fluxo.rows.find((r) => r.key === curKey);
