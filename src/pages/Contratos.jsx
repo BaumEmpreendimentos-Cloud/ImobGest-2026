@@ -203,13 +203,15 @@ export default function Contratos() {
       setGeneratingParcels(null);
       return;
     }
-    await base44.entities.Parcela.bulkCreate(parcelas);
-    await base44.entities.Evento.bulkCreate(parcelas.map(p => ({
+    const parcelasWithEmpresa = parcelas.map(p => ({ ...p, empresa_id: user.empresa_id }));
+    await base44.entities.Parcela.bulkCreate(parcelasWithEmpresa);
+    await base44.entities.Evento.bulkCreate(parcelasWithEmpresa.map(p => ({
       titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : (p.numero_parcela >= 900 ? 'Reforço #' + (p.numero_parcela - 900) : '#' + p.numero_parcela)}`,
       tipo: 'vencimento_parcela',
       data_hora: new Date(p.data_vencimento + 'T10:00:00').toISOString(),
       empreendimento_id: p.empreendimento_id,
       contrato_id: p.contrato_id,
+      empresa_id: user.empresa_id,
       status: 'pendente',
       prioridade: 'alta',
     })));
