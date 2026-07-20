@@ -61,7 +61,7 @@ function addBucket(key, tipo, valor, receitas, despesas) {
   else despesas[key] = (despesas[key] || 0) + (valor || 0);
 }
 
-export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial }) {
+export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMensais, saldoInicialMes }) {
   const months = buildMonthRange(startKey, endKey);
   const receitas = {};
   const despesas = {};
@@ -100,8 +100,16 @@ export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, 
     Object.entries(m).forEach(([k, v]) => { previsto[k] = (previsto[k] || 0) + v; });
   });
 
-  let acumulado = saldoInicial || 0;
+  const saldosMap = saldosMensais || {};
+  let acumulado = 0;
   const rows = months.map((k) => {
+    if (obraId === 'all') {
+      if (k in saldosMap) {
+        acumulado = saldosMap[k];
+      } else if (saldoInicialMes && k === saldoInicialMes) {
+        acumulado = saldoInicial || 0;
+      }
+    }
     const r = receitas[k] || 0;
     const d = despesas[k] || 0;
     const prev = previsto[k] || 0;
@@ -117,7 +125,8 @@ export function buildFluxo({ lancamentos, obras, cronogramas, obraId, startKey, 
     saldoMes: a.saldoMes + r.saldoMes,
   }), { receitas: 0, despesas: 0, previstoCronograma: 0, saldoMes: 0 });
 
-  const neg = rows.find((r) => r.saldoAcumulado < 0);
+  const alertBase = saldoInicialMes || months[0] || '';
+  const neg = rows.find((r) => r.key >= alertBase && r.saldoAcumulado < 0);
   const alerta = neg ? { mes: neg.key, saldo: neg.saldoAcumulado } : null;
 
   return { months, rows, totals, alerta, saldoInicial: saldoInicial || 0 };

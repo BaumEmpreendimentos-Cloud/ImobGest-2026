@@ -1,0 +1,83 @@
+{
+  "name": "SaldoCaixaMensal",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "mes_referencia": {
+      "type": "string",
+      "title": "M\u00eas de Refer\u00eancia (YYYY-MM)"
+    },
+    "valor": {
+      "type": "number",
+      "title": "Saldo Inicial (R$)"
+    }
+  },
+  "required": [
+    "empresa_id",
+    "mes_referencia",
+    "valor"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MoneyInput from '@/components/ui/money-input';
-import { Wallet, TrendingUp, TrendingDown, AlertTriangle, LineChart as LineChartIcon, PiggyBank, CalendarClock } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown, AlertTriangle, LineChart as LineChartIcon, PiggyBank, CalendarClock, CalendarPlus } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { buildFluxo, monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
+import SaldosMensaisDialog from '@/components/fluxoCaixa/SaldosMensaisDialog';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
@@ -23,6 +24,8 @@ export default function FluxoCaixa() {
   const [saldoEdit, setSaldoEdit] = useState(0);
   const [savingSaldo, setSavingSaldo] = useState(false);
   const [obraId, setObraId] = useState('all');
+  const [saldosMensais, setSaldosMensais] = useState([]);
+  const [openSaldos, setOpenSaldos] = useState(false);
 
   const now = new Date();
   const curKey = toMonthKey(now);
@@ -42,11 +45,16 @@ export default function FluxoCaixa() {
       setCronogramas(crons);
       let saldo = 0;
       if (user?.empresa_id) {
-        const emp = await base44.entities.Empresa.get(user.empresa_id).catch(() => null);
+        const [emp, sm] = await Promise.all([
+          base44.entities.Empresa.get(user.empresa_id).catch(() => null),
+          base44.entities.SaldoCaixaMensal.list('-created_date', 500).catch(() => []),
+        ]);
         saldo = emp?.saldo_inicial_caixa || 0;
+        setSaldosMensais(sm);
       } else {
         const todas = await base44.entities.Empresa.list().catch(() => []);
         saldo = todas.reduce((s, e) => s + (e.saldo_inicial_caixa || 0), 0);
+        setSaldosMensais([]);
       }
       setSaldoInicial(saldo);
       setSaldoEdit(saldo);
@@ -59,10 +67,23 @@ export default function FluxoCaixa() {
 
   useEffect(() => { loadData(); }, []);
 
+  const saldosMap = useMemo(() => {
+    const m = {};
+    saldosMensais.forEach(s => { if (s.mes_referencia) m[s.mes_referencia] = s.valor || 0; });
+    return m;
+  }, [saldosMensais]);
+
   const fluxo = useMemo(() => buildFluxo({
     lancamentos, obras, cronogramas, obraId, startKey, endKey,
     saldoInicial: obraId === 'all' ? saldoInicial : 0,
-  }), [lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial]);
+    saldosMensais: obraId === 'all' ? saldosMap : {},
+    saldoInicialMes: curKey,
+  }), [lancamentos, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMap, curKey]);
+
+  const fluxoConsolidado = useMemo(() => buildFluxo({
+    lancamentos, obras, cronogramas, obraId: 'all', startKey, endKey,
+    saldoInicial, saldosMensais: saldosMap, saldoInicialMes: curKey,
+  }), [lancamentos, obras, cronogramas, startKey, endKey, saldoInicial, saldosMap, curKey]);
 
   const saldoAtual = useMemo(() => {
     const row = fluxo.rows.find((r) => r.key === curKey);
@@ -82,6 +103,12 @@ export default function FluxoCaixa() {
     } finally {
       setSavingSaldo(false);
     }
+  };
+
+  const recarregarSaldos = async () => {
+    if (!user?.empresa_id) return;
+    const sm = await base44.entities.SaldoCaixaMensal.list('-created_date', 500).catch(() => []);
+    setSaldosMensais(sm);
   };
 
   if (loading) {
@@ -130,11 +157,20 @@ export default function FluxoCaixa() {
         </div>
       </div>
 
-      {fluxo.alerta && (
+      {obraId === 'all' && fluxo.alerta && (
         <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-red-700">
             <strong>Atenção: caixa projetado negativo.</strong> A partir de <strong>{monthLabel(fluxo.alerta.mes)}</strong> o saldo acumulado fica em <strong>{formatCurrency(fluxo.alerta.saldo)}</strong>. Pode faltar recurso neste período — considere aporte ou antecipação de receitas.
+          </div>
+        </div>
+      )}
+
+      {obraId !== 'all' && fluxoConsolidado.alerta && (
+        <div className="mb-6 p-4 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+          <div className="text-sm text-amber-700">
+            <strong>Lembrete: caixa consolidado da empresa projetado negativo.</strong> Na visão geral (todas as obras), a partir de <strong>{monthLabel(fluxoConsolidado.alerta.mes)}</strong> o saldo acumulado fica em <strong>{formatCurrency(fluxoConsolidado.alerta.saldo)}</strong>. Considere aporte ou antecipação de receitas.
           </div>
         </div>
       )}
@@ -159,8 +195,9 @@ export default function FluxoCaixa() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <Label className="text-xs text-slate-400">Saldo inicial de caixa {user?.empresa_id ? '' : '(soma das empresas)'}</Label>
+        {obraId === 'all' && (
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <Label className="text-xs text-slate-400">Saldo inicial de caixa {user?.empresa_id ? '' : '(soma das empresas)'}</Label>
           <div className="flex items-center gap-2 mt-2">
             <MoneyInput value={saldoEdit} onChange={setSaldoEdit} />
             {user?.empresa_id ? (
@@ -171,8 +208,18 @@ export default function FluxoCaixa() {
               <span className="text-xs text-slate-400">(somente leitura)</span>
             )}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Ponto de partida do saldo acumulado na visão geral.</p>
-        </div>
+          <p className="text-[11px] text-slate-400 mt-1">Ponto de partida do saldo acumulado a partir do mês atual.</p>
+          {user?.empresa_id && (
+            <button
+              onClick={() => setOpenSaldos(true)}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#1B3A5C] hover:text-[#E07B39] no-select"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" />
+              Saldos por período
+            </button>
+          )}
+          </div>
+        )}
         <div className="bg-white rounded-xl border border-slate-200 p-4">
           <div className="flex items-center gap-2 mb-1"><Wallet className="w-4 h-4 text-slate-500" /><p className="text-xs text-slate-400">Saldo projetado final</p></div>
           <p className={`text-xl font-bold ${saldoFinal >= 0 ? 'text-[#1B3A5C]' : 'text-red-600'}`}>{formatCurrency(saldoFinal)}</p>
@@ -248,8 +295,15 @@ export default function FluxoCaixa() {
       </div>
 
       <p className="text-xs text-slate-400 mt-4">
-        <strong>Como é calculado:</strong> receitas/despesas consideram lançamentos pagos (pela data de pagamento) e pendentes/previstos (pela data prevista de pagamento ou vencimento). Lançamentos recorrentes são projetados automaticamente até o fim do período ou a data "repetir até". O "Prev. Cronograma" usa o cronograma da obra; se inexistente, distribui o orçamento total da obra pelo prazo (em meses) a partir da data de início. O saldo acumulado parte do saldo inicial de caixa (visão geral) ou de zero (visão por obra).
+        <strong>Como é calculado:</strong> receitas/despesas consideram lançamentos pagos (pela data de pagamento) e pendentes/previstos (pela data prevista de pagamento ou vencimento). Lançamentos recorrentes são projetados automaticamente até o fim do período ou a data "repetir até". O "Prev. Cronograma" usa o cronograma da obra; se inexistente, distribui o orçamento total da obra pelo prazo (em meses) a partir da data de início. Na visão geral, o saldo acumulado parte do saldo inicial de caixa a partir do mês atual; meses anteriores utilizam os saldos salvos por período (quando houver) ou apenas o fluxo do mês. Na visão por obra, o saldo acumulado parte de zero.
       </p>
+
+      <SaldosMensaisDialog
+        open={openSaldos}
+        onOpenChange={setOpenSaldos}
+        saldos={saldosMensais}
+        onSaved={recarregarSaldos}
+      />
     </div>
   );
 }
