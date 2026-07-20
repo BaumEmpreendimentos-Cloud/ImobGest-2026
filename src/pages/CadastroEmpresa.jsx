@@ -55,8 +55,11 @@ export default function CadastroEmpresa() {
         trial_fim: trialFim.toISOString().split("T")[0],
       });
       await base44.auth.updateMe({ empresa_id: empresa.id });
-      const me = await base44.auth.me();
-      if (me?.id) await base44.entities.User.update(me.id, { role: "gestor", full_name: form.responsavel });
+      try {
+        await base44.functions.invoke('definir-gestor-inicial', { nome: form.responsavel, role: "gestor" });
+      } catch (e) {
+        console.error('definir-gestor-inicial:', e);
+      }
       window.location.href = "/completar-cadastro";
     } catch (err) {
       setError(err.message || "Erro ao confirmar o cadastro.");
