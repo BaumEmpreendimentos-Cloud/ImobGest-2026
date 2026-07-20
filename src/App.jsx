@@ -23,6 +23,7 @@ import FluxoCaixa from './pages/FluxoCaixa';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
+import CustosMateriaisFornecedor from './pages/CustosMateriaisFornecedor';
 import ImportarNotas from './pages/ImportarNotas';
 import ImportarLancamentos from './pages/ImportarLancamentos';
 import ImportarFornecedores from './pages/ImportarFornecedores';
@@ -91,6 +92,7 @@ const AuthenticatedApp = () => {
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/custos-materiais/:empreendimentoId" element={<CustosMateriaisFornecedor />} />
         <Route path="/importar-notas" element={<ImportarNotas />} />
         <Route path="/importar-lancamentos" element={<ImportarLancamentos />} />
         <Route path="/importar-fornecedores" element={<ImportarFornecedores />} />
