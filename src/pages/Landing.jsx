@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Building2, FileText, ScrollText, Receipt, Wallet, FileUp, Layers, BarChart3, HardHat, TrendingUp, Calendar, Users, Boxes, ArrowRight } from "lucide-react";
+import { Image } from "@/components/ui/image";
 
 const features = [
   { icon: Building2, title: "Empreendimentos", desc: "Cadastre empreendimentos, blocos e unidades com custo por m², prazo de obra e VGV." },
@@ -38,11 +39,14 @@ export default function Landing() {
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#1B3A5C] flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-white" />
-            </div>
+            <Image
+              src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
+              alt="Prumo Web"
+              fittingType="fill"
+              className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0"
+            />
             <div>
-              <p className="font-bold text-sm leading-tight text-slate-900">ConstrutoraPRO</p>
+              <p className="font-bold text-sm leading-tight text-slate-900">Prumo Web</p>
               <p className="text-[10px] text-slate-500 leading-tight">Gestão Imobiliária</p>
             </div>
           </div>
@@ -163,7 +167,7 @@ export default function Landing() {
 
       {/* CTA */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 text-center">
-        <h2 className="text-3xl font-bold text-slate-900">Pronto para testar o ConstrutoraPRO?</h2>
+        <h2 className="text-3xl font-bold text-slate-900">Pronto para testar o Prumo Web?</h2>
         <p className="text-slate-500 mt-3 max-w-xl mx-auto">
           Cadastre sua empresa e comece a usar agora mesmo. Plano trial sem compromisso.
         </p>
@@ -180,12 +184,15 @@ export default function Landing() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#1B3A5C] flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-white" />
-            </div>
-            <p className="font-bold text-sm text-slate-900">ConstrutoraPRO</p>
+            <Image
+              src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
+              alt="Prumo Web"
+              fittingType="fill"
+              className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0"
+            />
+            <p className="font-bold text-sm text-slate-900">Prumo Web</p>
           </div>
-          <p className="text-xs text-slate-500">© 2026 ConstrutoraPRO · Gestão Imobiliária para Incorporadoras</p>
+          <p className="text-xs text-slate-500">© 2026 Prumo Web · Gestão Imobiliária para Incorporadoras</p>
         </div>
       </footer>
     </div>

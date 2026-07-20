@@ -6,6 +6,7 @@ import { canAccessPath, isNavItemVisible, ROLE_LABELS } from '@/lib/acesso';
 import { base44 } from '@/api/base44Client';
 import MobileTabBar from './MobileTabBar';
 import PageTransition from './PageTransition';
+import { Image } from '@/components/ui/image';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
@@ -123,11 +124,14 @@ export default function Layout() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-5 border-b border-white/10">
-        <div className="w-9 h-9 rounded-lg bg-[#E07B39] flex items-center justify-center flex-shrink-0">
-          <Building2 className="w-5 h-5 text-white" />
-        </div>
+        <Image
+          src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
+          alt="Prumo Web"
+          fittingType="fill"
+          className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0"
+        />
         <div>
-          <h1 className="text-white font-bold text-sm leading-tight">ConstrutoraPRO</h1>
+          <h1 className="text-white font-bold text-sm leading-tight">Prumo Web</h1>
           <p className="text-white/50 text-[10px]">Gestão Imobiliária</p>
         </div>
       </div>
@@ -202,7 +206,7 @@ export default function Layout() {
           <LogOut className="w-4 h-4" />
           Sair
         </button>
-        <p className="text-white/40 text-[10px] text-center">© 2026 ConstrutoraPRO</p>
+        <p className="text-white/40 text-[10px] text-center">© 2026 Prumo Web</p>
       </div>
     </div>
   );
@@ -229,10 +233,13 @@ export default function Layout() {
         {/* Mobile header */}
         <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#1B3A5C] flex-shrink-0 pt-safe">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#E07B39] flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-white font-bold text-sm">ConstrutoraPRO</span>
+            <Image
+              src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
+              alt="Prumo Web"
+              fittingType="fill"
+              className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0"
+            />
+            <span className="text-white font-bold text-sm">Prumo Web</span>
           </div>
           <button onClick={() => setMobileOpen(true)} className="text-white p-1">
             <Menu className="w-5 h-5" />

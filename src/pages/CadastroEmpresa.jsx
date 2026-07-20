@@ -95,7 +95,7 @@ export default function CadastroEmpresa() {
     <AuthLayout
       icon={Building2}
       title="Cadastre sua empresa"
-      subtitle="Crie sua conta e teste o ConstrutoraPRO"
+      subtitle="Crie sua conta e teste o Prumo Web"
       footer={<>Já tem conta? <Link to="/dashboard" className="text-primary font-medium hover:underline">Acessar o sistema</Link></>}
     >
       {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}

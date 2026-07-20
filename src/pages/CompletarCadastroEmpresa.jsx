@@ -91,7 +91,7 @@ export default function CompletarCadastroEmpresa() {
         whatsapp_autorizado: form.temWhats ? form.autorizaWhats : false,
         cadastro_completo: true,
       });
-      toast({ title: "Cadastro concluído!", description: "Bem-vindo ao ConstrutoraPRO." });
+      toast({ title: "Cadastro concluído!", description: "Bem-vindo ao Prumo Web." });
       window.location.href = "/dashboard";
     } catch (err) {
       toast({ title: "Erro ao salvar", description: err.message || "Tente novamente.", variant: "destructive" });
