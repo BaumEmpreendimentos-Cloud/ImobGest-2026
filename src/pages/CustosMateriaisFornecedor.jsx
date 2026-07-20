@@ -122,7 +122,7 @@ export default function CustosMateriaisFornecedor() {
               <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
-                {fornecedores.map(f => <SelectItem key={f.id} value={f.nome}>{f.nome}</SelectItem>)}
+                {[...fornecedores].sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')).map(f => <SelectItem key={f.id} value={f.nome}>{f.nome}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
