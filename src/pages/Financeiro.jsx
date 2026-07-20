@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -41,6 +41,7 @@ export default function Financeiro() {
   const [filterTipo, setFilterTipo] = useState('all');
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterMes, setFilterMes] = useState('');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
@@ -49,7 +50,7 @@ export default function Financeiro() {
     if (!silent) setLoading(true);
     try {
       const [lans, emps, fors, comps, fases, dets] = await Promise.all([
-        base44.entities.LancamentoFinanceiro.list('-created_date', 500),
+        base44.entities.LancamentoFinanceiro.list('-created_date', 3000),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
         base44.entities.Comprador.list('-created_date', 200),
@@ -192,7 +193,8 @@ export default function Financeiro() {
   const filtered = items.filter(l =>
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
-    (filterStatus === 'all' || l.status === filterStatus)
+    (filterStatus === 'all' || l.status === filterStatus) &&
+    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
@@ -262,6 +264,14 @@ export default function Financeiro() {
             <SelectItem value="pago">Pago</SelectItem>
           </SelectContent>
         </Select>
+        <div className="flex items-center gap-1">
+          <Input type="month" value={filterMes} onChange={e => setFilterMes(e.target.value)} className="w-44" />
+          {filterMes && (
+            <Button size="icon" variant="ghost" className="h-9 w-9 flex-shrink-0" onClick={() => setFilterMes('')}>
+              <X className="w-4 h-4 text-slate-400" />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-hidden">

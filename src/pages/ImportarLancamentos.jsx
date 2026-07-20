@@ -29,6 +29,8 @@ const CUIDADOS = [
   'Uma linha = um lançamento.',
   'Linhas com erro NÃO serão importadas; corrija e reenvie.',
   'Os lançamentos importados ficam vinculados à empresa do seu usuário.',
+  'Para arquivos com mais de 200 linhas, prefira o formato CSV. Arquivos XLSX grandes são processados por IA, que pode perder linhas em planilhas muito extensas.',
+  'Se a importação tiver muitos lançamentos (1000+), considere dividir em arquivos menores por empreendimento ou por período para evitar perda de dados.',
 ];
 
 export default function ImportarLancamentos() {
@@ -91,6 +93,10 @@ export default function ImportarLancamentos() {
           return mapRawRow(obj);
         });
       } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+        if (file.size > 200 * 1024) {
+          const prossegue = confirm('Arquivos XLSX grandes são processados por IA e podem perder linhas (especialmente com mais de 200 lançamentos). Recomendamos converter para CSV (Salvar como → CSV no Excel) para garantir a importação completa. Deseja continuar mesmo assim?');
+          if (!prossegue) { setProcessing(false); return; }
+        }
         const up = await base44.integrations.Core.UploadFile({ file });
         const res = await base44.integrations.Core.ExtractDataFromUploadedFile({
           file_url: up.file_url,
