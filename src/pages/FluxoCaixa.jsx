@@ -36,7 +36,7 @@ export default function FluxoCaixa() {
     setLoading(true);
     try {
       const [lans, emps, crons] = await Promise.all([
-        base44.entities.LancamentoFinanceiro.list('-created_date', 1000),
+        base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 200),
         base44.entities.CronogramaObra.list('-created_date', 500),
       ]);

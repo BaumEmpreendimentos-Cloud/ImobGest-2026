@@ -18,8 +18,8 @@ export default function Dashboard() {
       const [emps, unis, lans, pars] = await Promise.all([
         base44.entities.Empreendimento.list('-created_date', 50),
         base44.entities.Unidade.list('-created_date', 200),
-        base44.entities.LancamentoFinanceiro.list('-created_date', 200),
-        base44.entities.Parcela.list('-created_date', 200),
+        base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
+        base44.entities.Parcela.list('-created_date', 3000),
       ]);
       setEmpreendimentos(emps);
       setUnidades(unis);

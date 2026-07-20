@@ -50,7 +50,7 @@ export default function Financeiro() {
     if (!silent) setLoading(true);
     try {
       const [lans, emps, fors, comps, fases, dets] = await Promise.all([
-        base44.entities.LancamentoFinanceiro.list('-created_date', 3000),
+        base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
         base44.entities.Comprador.list('-created_date', 200),

@@ -20,12 +20,12 @@ export default function Relatorios() {
     const loadData = async () => {
       try {
         const [emps, lans, pars, conts, itens, unids] = await Promise.all([
-          base44.entities.Empreendimento.list('-created_date', 100),
-          base44.entities.LancamentoFinanceiro.list('-created_date', 500),
-          base44.entities.Parcela.list('-created_date', 500),
-          base44.entities.Contrato.list('-created_date', 200),
-          base44.entities.ItemNota.list('-created_date', 500),
-          base44.entities.Unidade.list('-created_date', 500),
+          base44.entities.Empreendimento.list('-created_date', 200),
+          base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
+          base44.entities.Parcela.list('-created_date', 3000),
+          base44.entities.Contrato.list('-created_date', 500),
+          base44.entities.ItemNota.list('-created_date', 5000),
+          base44.entities.Unidade.list('-created_date', 3000),
         ]);
         setEmpreendimentos(emps);
         setLancamentos(lans);

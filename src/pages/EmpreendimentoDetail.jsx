@@ -36,9 +36,9 @@ export default function EmpreendimentoDetail() {
         base44.entities.Empreendimento.get(id),
         base44.entities.Bloco.filter({ empreendimento_id: id }, '-created_date', 100),
         base44.entities.Unidade.filter({ empreendimento_id: id }, '-created_date', 300),
-        base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: id }, '-created_date', 200),
-        base44.entities.Contrato.filter({ empreendimento_id: id }, '-created_date', 200),
-        base44.entities.Parcela.filter({ empreendimento_id: id }, '-created_date', 500),
+        base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: id }, '-created_date', 5000),
+        base44.entities.Contrato.filter({ empreendimento_id: id }, '-created_date', 500),
+        base44.entities.Parcela.filter({ empreendimento_id: id }, '-created_date', 3000),
       ]);
       setEmp(empData);
       setBlocos(blocosData);

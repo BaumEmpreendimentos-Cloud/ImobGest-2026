@@ -30,8 +30,8 @@ export default function CustosMateriaisFornecedor() {
         const [emps, fors, lans, itens] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 200),
           base44.entities.Fornecedor.list('-created_date', 500),
-          base44.entities.LancamentoFinanceiro.list('-created_date', 1000),
-          base44.entities.ItemNota.list('-created_date', 1000),
+          base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
+          base44.entities.ItemNota.list('-created_date', 5000),
         ]);
         setEmpreendimento(emps.find(e => e.id === empreendimentoId) || null);
         setFornecedores(fors);
