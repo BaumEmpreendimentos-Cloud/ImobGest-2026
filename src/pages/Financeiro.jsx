@@ -14,6 +14,7 @@ import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDial
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import MoneyInput from '@/components/ui/money-input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
 
@@ -44,8 +45,8 @@ export default function Financeiro() {
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent) => {
+    if (!silent) setLoading(true);
     try {
       const [lans, emps, fors, comps, fases, dets] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 500),
@@ -66,6 +67,8 @@ export default function Financeiro() {
   };
 
   useEffect(() => { loadData(); }, []);
+
+  usePullToRefresh(() => loadData(true));
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
@@ -168,8 +171,14 @@ export default function Financeiro() {
   };
 
   const estornar = async (l) => {
-    await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pendente' });
-    loadData();
+    const prevStatus = l.status;
+    setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: 'pendente' } : x));
+    try {
+      await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pendente' });
+    } catch (e) {
+      setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: prevStatus } : x));
+      alert('Erro ao estornar lançamento.');
+    }
   };
 
   const confirmarBaixa = async ({ data_pagamento, conta_origem }) => {

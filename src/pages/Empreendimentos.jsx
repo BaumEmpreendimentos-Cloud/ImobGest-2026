@@ -4,14 +4,15 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Plus, Building2, MapPin, Calendar } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 export default function Empreendimentos() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent) => {
+    if (!silent) setLoading(true);
     try {
       const data = await base44.entities.Empreendimento.list('-created_date', 100);
       setItems(data);
@@ -20,6 +21,8 @@ export default function Empreendimentos() {
   };
 
   useEffect(() => { loadData(); }, []);
+
+  usePullToRefresh(() => loadData(true));
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 

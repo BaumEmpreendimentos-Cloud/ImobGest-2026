@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { canAccessPath, isNavItemVisible, ROLE_LABELS } from '@/lib/acesso';
 import { base44 } from '@/api/base44Client';
 import MobileTabBar from './MobileTabBar';
+import PageTransition from './PageTransition';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
@@ -238,8 +239,8 @@ export default function Layout() {
           </button>
         </header>
 
-        <main className="flex-1 overflow-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-          {podeAcessarAtual ? <Outlet /> : <AcessoNegado />}
+        <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+          <PageTransition>{podeAcessarAtual ? <Outlet /> : <AcessoNegado />}</PageTransition>
         </main>
       </div>
 

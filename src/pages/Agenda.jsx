@@ -80,8 +80,14 @@ export default function Agenda() {
   };
 
   const toggleConcluido = async (item) => {
-    await base44.entities.Evento.update(item.id, { status: item.status === 'concluido' ? 'pendente' : 'concluido' });
-    loadData();
+    const newStatus = item.status === 'concluido' ? 'pendente' : 'concluido';
+    setItems(prev => prev.map(e => e.id === item.id ? { ...e, status: newStatus } : e));
+    try {
+      await base44.entities.Evento.update(item.id, { status: newStatus });
+    } catch (err) {
+      setItems(prev => prev.map(e => e.id === item.id ? { ...e, status: item.status } : e));
+      alert('Erro ao atualizar evento.');
+    }
   };
 
   const filtered = items

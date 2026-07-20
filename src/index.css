@@ -120,3 +120,40 @@
     -webkit-touch-callout: none;
   }
 }
+
+/* Pull-to-refresh spinner */
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+/* Native bottom-sheet for Radix Select on mobile (<md) */
+@media (max-width: 767px) {
+  .mobile-select-sheet {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 56vh !important;
+    transform: none !important;
+    border-radius: 0.75rem 0.75rem 0 0 !important;
+    border-bottom: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: none !important;
+  }
+  .mobile-select-sheet::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 9999px;
+    background: #cbd5e1;
+    margin: 8px auto 4px;
+  }
+}
+
+/* Larger touch targets for small icon buttons on mobile */
+@media (max-width: 767px) {
+  button.h-7.w-7,
+  button.h-8.w-8 {
+    height: 2.75rem !important;
+    width: 2.75rem !important;
+  }
+}

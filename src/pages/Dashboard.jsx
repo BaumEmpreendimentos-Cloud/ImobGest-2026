@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Building2, DollarSign, TrendingDown, Receipt, ArrowRight, AlertCircle } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -11,26 +12,28 @@ export default function Dashboard() {
   const [lancamentos, setLancamentos] = useState([]);
   const [parcelas, setParcelas] = useState([]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [emps, unis, lans, pars] = await Promise.all([
-          base44.entities.Empreendimento.list('-created_date', 50),
-          base44.entities.Unidade.list('-created_date', 200),
-          base44.entities.LancamentoFinanceiro.list('-created_date', 200),
-          base44.entities.Parcela.list('-created_date', 200),
-        ]);
-        setEmpreendimentos(emps);
-        setUnidades(unis);
-        setLancamentos(lans);
-        setParcelas(pars);
-      } catch (e) {
-        console.error(e);
-      }
-      setLoading(false);
-    };
-    loadData();
-  }, []);
+  const loadData = async (silent) => {
+    if (!silent) setLoading(true);
+    try {
+      const [emps, unis, lans, pars] = await Promise.all([
+        base44.entities.Empreendimento.list('-created_date', 50),
+        base44.entities.Unidade.list('-created_date', 200),
+        base44.entities.LancamentoFinanceiro.list('-created_date', 200),
+        base44.entities.Parcela.list('-created_date', 200),
+      ]);
+      setEmpreendimentos(emps);
+      setUnidades(unis);
+      setLancamentos(lans);
+      setParcelas(pars);
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  usePullToRefresh(() => loadData(true));
 
   const now = new Date();
   const currentMonth = now.getMonth();
