@@ -146,30 +146,27 @@ export default function Contratos() {
     const saldoRestante = Number(contrato.saldo_restante) || 0;
     const reforcosTotal = (contrato.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
     const valorRestante = (contrato.valor_total || 0) - valorEntrada - saldoRestante - reforcosTotal;
-    if (numParcelas === 0 || valorRestante <= 0) {
-      alert('Contrato sem parcelas ou valor insuficiente para gerar parcelas.');
-      setGeneratingParcels(null);
-      return;
-    }
-    const valorParcela = valorParcelaDefinido || (valorRestante / numParcelas);
     const dataBase = new Date(contrato.data_assinatura || new Date());
     const carencia = contrato.carencia_meses || 0;
     const parcelas = [];
-    for (let i = 1; i <= numParcelas; i++) {
-      const venc = new Date(dataBase);
-      venc.setMonth(venc.getMonth() + carencia + i);
-      parcelas.push({
-        contrato_id: contrato.id,
-        empreendimento_id: contrato.empreendimento_id || '',
-        comprador_id: contrato.comprador_id || '',
-        numero_parcela: i,
-        valor_original: Math.round(valorParcela * 100) / 100,
-        valor_atualizado: Math.round(valorParcela * 100) / 100,
-        indice_id: contrato.indice_id || '',
-        mes_base_indice: dataBase.toISOString().slice(0, 7),
-        data_vencimento: venc.toISOString().split('T')[0],
-        status: 'pendente',
-      });
+    if (numParcelas > 0 && valorRestante > 0) {
+      const valorParcela = valorParcelaDefinido || (valorRestante / numParcelas);
+      for (let i = 1; i <= numParcelas; i++) {
+        const venc = new Date(dataBase);
+        venc.setMonth(venc.getMonth() + carencia + i);
+        parcelas.push({
+          contrato_id: contrato.id,
+          empreendimento_id: contrato.empreendimento_id || '',
+          comprador_id: contrato.comprador_id || '',
+          numero_parcela: i,
+          valor_original: Math.round(valorParcela * 100) / 100,
+          valor_atualizado: Math.round(valorParcela * 100) / 100,
+          indice_id: contrato.indice_id || '',
+          mes_base_indice: dataBase.toISOString().slice(0, 7),
+          data_vencimento: venc.toISOString().split('T')[0],
+          status: 'pendente',
+        });
+      }
     }
     if (valorEntrada > 0) {
       parcelas.push({
@@ -201,9 +198,14 @@ export default function Contratos() {
         }
       });
     }
+    if (parcelas.length === 0) {
+      alert('Não há valores a lançar (sem parcelas mensais, entrada ou reforços).');
+      setGeneratingParcels(null);
+      return;
+    }
     await base44.entities.Parcela.bulkCreate(parcelas);
     await base44.entities.Evento.bulkCreate(parcelas.map(p => ({
-      titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : '#' + p.numero_parcela}`,
+      titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : (p.numero_parcela >= 900 ? 'Reforço #' + (p.numero_parcela - 900) : '#' + p.numero_parcela)}`,
       tipo: 'vencimento_parcela',
       data_hora: new Date(p.data_vencimento + 'T10:00:00').toISOString(),
       empreendimento_id: p.empreendimento_id,
