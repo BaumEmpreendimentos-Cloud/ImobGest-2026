@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Package, Filter } from 'lucide-react';
+import { ArrowLeft, Package, Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
 export default function CustosMateriaisFornecedor() {
@@ -20,6 +20,10 @@ export default function CustosMateriaisFornecedor() {
   const [filtroMaterial, setFiltroMaterial] = useState('');
   const [dataInicio, setDataInicio] = useState('');
   const [dataFim, setDataFim] = useState('');
+
+  const [openForn, setOpenForn] = useState(true);
+  const [openMat, setOpenMat] = useState(true);
+  const [openGrupos, setOpenGrupos] = useState({});
 
   useEffect(() => {
     const load = async () => {
@@ -70,14 +74,26 @@ export default function CustosMateriaisFornecedor() {
     return true;
   });
 
+  // Agrupamento por fornecedor
   const porFornecedor = {};
   rows.forEach(r => { porFornecedor[r.fornecedor] = (porFornecedor[r.fornecedor] || 0) + r.valor; });
   const fornecedoresData = Object.entries(porFornecedor)
     .map(([fornecedor, valor]) => ({ fornecedor, valor }))
     .sort((a, b) => b.valor - a.valor);
-  const total = rows.reduce((s, r) => s + r.valor, 0);
 
+  // Agrupamento por material (independente do fornecedor)
+  const porMaterial = {};
+  rows.forEach(r => {
+    const key = r.material || '(sem material)';
+    if (!porMaterial[key]) porMaterial[key] = { material: key, valor: 0, itens: [] };
+    porMaterial[key].valor += r.valor;
+    porMaterial[key].itens.push(r);
+  });
+  const materiaisData = Object.values(porMaterial).sort((a, b) => b.valor - a.valor);
+
+  const total = rows.reduce((s, r) => s + r.valor, 0);
   const limpar = () => { setFiltroFornecedor('all'); setFiltroMaterial(''); setDataInicio(''); setDataFim(''); };
+  const toggleGrupo = (mat) => setOpenGrupos(s => ({ ...s, [mat]: !s[mat] }));
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
@@ -126,56 +142,136 @@ export default function CustosMateriaisFornecedor() {
         <div className="mt-3"><Button variant="outline" onClick={limpar}>Limpar filtros</Button></div>
       </div>
 
-      {/* Total por fornecedor */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 mb-6">
-        <div className="flex items-center gap-2 mb-3">
-          <Package className="w-4 h-4 text-[#E07B39]" />
-          <h2 className="text-sm font-semibold text-slate-700">Total por Fornecedor</h2>
-        </div>
-        {fornecedoresData.length > 0 ? (
-          <div className="space-y-1">
-            {fornecedoresData.map(f => (
-              <div key={f.fornecedor} className="flex items-center justify-between py-1.5 border-b border-slate-50">
-                <span className="text-sm text-slate-600">{f.fornecedor}</span>
-                <span className="text-sm font-medium text-red-600">{formatCurrency(f.valor)}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between pt-2 font-semibold">
-              <span className="text-sm text-slate-700">Total</span>
-              <span className="text-sm text-[#1B3A5C]">{formatCurrency(total)}</span>
-            </div>
+      {/* Total por Fornecedor (recolhível) */}
+      <div className="bg-white rounded-xl border border-slate-200 mb-6 overflow-hidden">
+        <button
+          onClick={() => setOpenForn(o => !o)}
+          className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-[#E07B39]" />
+            <h2 className="text-sm font-semibold text-slate-700">Total por Fornecedor</h2>
           </div>
-        ) : <p className="text-sm text-slate-400 text-center py-6">Nenhum custo encontrado com os filtros aplicados.</p>}
+          {openForn ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+        </button>
+        {openForn && (
+          <div className="px-5 pb-4">
+            {fornecedoresData.length > 0 ? (
+              <div className="space-y-1">
+                {fornecedoresData.map(f => (
+                  <div key={f.fornecedor} className="flex items-center justify-between py-1.5 border-b border-slate-50">
+                    <span className="text-sm text-slate-600">{f.fornecedor}</span>
+                    <span className="text-sm font-medium text-red-600">
+                      {formatCurrency(f.valor)}
+                      <span className="text-xs text-slate-400 ml-2">{total > 0 ? ((f.valor / total) * 100).toFixed(1) : '0'}%</span>
+                    </span>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between pt-2 font-semibold">
+                  <span className="text-sm text-slate-700">Total</span>
+                  <span className="text-sm text-[#1B3A5C]">{formatCurrency(total)}</span>
+                </div>
+              </div>
+            ) : <p className="text-sm text-slate-400 text-center py-6">Nenhum custo encontrado com os filtros aplicados.</p>}
+          </div>
+        )}
       </div>
 
-      {/* Detalhamento */}
+      {/* Total por Material (recolhível) */}
+      <div className="bg-white rounded-xl border border-slate-200 mb-6 overflow-hidden">
+        <button
+          onClick={() => setOpenMat(o => !o)}
+          className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-[#E07B39]" />
+            <h2 className="text-sm font-semibold text-slate-700">Total por Material</h2>
+          </div>
+          {openMat ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+        </button>
+        {openMat && (
+          <div className="px-5 pb-4">
+            {materiaisData.length > 0 ? (
+              <div className="space-y-1">
+                {materiaisData.map(m => (
+                  <div key={m.material} className="flex items-center justify-between py-1.5 border-b border-slate-50">
+                    <span className="text-sm text-slate-600">{m.material}</span>
+                    <span className="text-sm font-medium text-red-600">
+                      {formatCurrency(m.valor)}
+                      <span className="text-xs text-slate-400 ml-2">{total > 0 ? ((m.valor / total) * 100).toFixed(1) : '0'}%</span>
+                    </span>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between pt-2 font-semibold">
+                  <span className="text-sm text-slate-700">Total da obra</span>
+                  <span className="text-sm text-[#1B3A5C]">{formatCurrency(total)}</span>
+                </div>
+              </div>
+            ) : <p className="text-sm text-slate-400 text-center py-6">Nenhum material encontrado com os filtros aplicados.</p>}
+          </div>
+        )}
+      </div>
+
+      {/* Detalhamento agrupado por material (expansível) */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
           <h3 className="text-sm font-semibold text-slate-700">Detalhamento ({rows.length})</h3>
         </div>
-        {rows.length > 0 ? (
+        {materiaisData.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
+                  <th className="text-left px-4 py-2">Material</th>
                   <th className="text-left px-4 py-2">Fornecedor</th>
-                  <th className="text-left px-4 py-2">Material / Item</th>
                   <th className="text-left px-4 py-2">Data</th>
                   <th className="text-left px-4 py-2">Nota</th>
                   <th className="text-right px-4 py-2">Valor</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {[...rows].sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(r => (
-                  <tr key={r.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-2 text-slate-700">{r.fornecedor}</td>
-                    <td className="px-4 py-2 text-slate-600">{r.material}</td>
-                    <td className="px-4 py-2 text-slate-500">{r.data ? new Date(r.data + 'T00:00:00').toLocaleDateString('pt-BR') : '—'}</td>
-                    <td className="px-4 py-2 text-slate-500">{r.nota || '—'}</td>
-                    <td className="px-4 py-2 text-right text-red-600">{formatCurrency(r.valor)}</td>
-                  </tr>
-                ))}
+                {materiaisData.map(grupo => {
+                  const open = openGrupos[grupo.material];
+                  const pct = total > 0 ? (grupo.valor / total) * 100 : 0;
+                  return (
+                    <React.Fragment key={grupo.material}>
+                      <tr
+                        onClick={() => toggleGrupo(grupo.material)}
+                        className="bg-slate-50/60 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <td className="px-4 py-2 font-medium text-slate-700">
+                          <span className="inline-flex items-center gap-1.5">
+                            {open ? <ChevronDown className="w-3.5 h-3.5 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
+                            {grupo.material}
+                            <span className="text-xs font-normal text-slate-400">({grupo.itens.length})</span>
+                          </span>
+                        </td>
+                        <td className="px-4 py-2 text-slate-400" colSpan={3}>
+                          {formatCurrency(grupo.valor)} · {pct.toFixed(1)}% do total
+                        </td>
+                        <td className="px-4 py-2 text-right font-semibold text-red-600">{formatCurrency(grupo.valor)}</td>
+                      </tr>
+                      {open && grupo.itens
+                        .sort((a, b) => (b.data || '').localeCompare(a.data || ''))
+                        .map(r => (
+                          <tr key={r.id} className="hover:bg-slate-50">
+                            <td className="px-4 py-2 pl-10 text-slate-500">{r.material}</td>
+                            <td className="px-4 py-2 text-slate-700">{r.fornecedor}</td>
+                            <td className="px-4 py-2 text-slate-500">{r.data ? new Date(r.data + 'T00:00:00').toLocaleDateString('pt-BR') : '—'}</td>
+                            <td className="px-4 py-2 text-slate-500">{r.nota || '—'}</td>
+                            <td className="px-4 py-2 text-right text-red-600">{formatCurrency(r.valor)}</td>
+                          </tr>
+                        ))}
+                    </React.Fragment>
+                  );
+                })}
               </tbody>
+              <tfoot className="bg-slate-50 font-semibold">
+                <tr>
+                  <td className="px-4 py-2 text-slate-700" colSpan={4}>Total da obra</td>
+                  <td className="px-4 py-2 text-right text-[#1B3A5C]">{formatCurrency(total)}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         ) : <p className="text-sm text-slate-400 text-center py-8">Sem registros para os filtros selecionados.</p>}
