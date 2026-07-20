@@ -12,6 +12,7 @@ import MoneyInput from '@/components/ui/money-input';
 import ReforcosSection from '@/components/propostas/ReforcosSection';
 import RescisaoDialog from '@/components/contratos/RescisaoDialog';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import { useAuth } from '@/lib/AuthContext';
 
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
@@ -22,6 +23,7 @@ const emptyForm = {
 };
 
 export default function Contratos() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [unidades, setUnidades] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -88,6 +90,11 @@ export default function Contratos() {
       payload.comissao_calculada = form.comissao_tipo === 'valor'
         ? (Number(form.comissao_valor) || 0)
         : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
+      if (!user?.empresa_id) {
+        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
+        setSaving(false);
+        return;
+      }
       if (editing) {
         await base44.entities.Contrato.update(editing.id, payload);
         const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
@@ -98,11 +105,12 @@ export default function Contratos() {
             await base44.entities.LancamentoFinanceiro.create({
               tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
               valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-              contrato_id: editing.id, status: 'pendente'
+              contrato_id: editing.id, status: 'pendente', empresa_id: user.empresa_id
             });
           }
         }
       } else {
+        payload.empresa_id = user.empresa_id;
         const ano = new Date().getFullYear();
         const nums = items.map(c => { const m = (c.numero_contrato || '').match(/^(\d+)\./); return m ? parseInt(m[1], 10) : 0; });
         const nextSeq = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
@@ -115,7 +123,7 @@ export default function Contratos() {
           await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
             valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-            contrato_id: novoContrato.id, status: 'pendente'
+            contrato_id: novoContrato.id, status: 'pendente', empresa_id: user.empresa_id
           });
         }
       }
