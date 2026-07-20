@@ -57,11 +57,11 @@ export default function Financeiro() {
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
       ]);
       setItems(lans);
-      setEmpreendimentos(emps);
-      setFornecedores(fors);
-      setCompradores(comps);
-      setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
-      setDetalhamentos(dets);
+      setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setFornecedores([...fors].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setCompradores([...comps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -386,14 +386,15 @@ export default function Financeiro() {
               <Select value={form.categoria} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="vendas">Vendas</SelectItem>
-                  <SelectItem value="obra">Obra</SelectItem>
-                  <SelectItem value="material">Material</SelectItem>
-                  <SelectItem value="servico">Serviço</SelectItem>
                   <SelectItem value="administrativo">Administrativo</SelectItem>
-                  <SelectItem value="marketing">Marketing</SelectItem>
                   <SelectItem value="impostos">Impostos</SelectItem>
+                  <SelectItem value="mao_de_obra">Mão de Obra</SelectItem>
+                  <SelectItem value="marketing">Marketing</SelectItem>
+                  <SelectItem value="material">Material</SelectItem>
+                  <SelectItem value="obra">Obra</SelectItem>
                   <SelectItem value="outros">Outros</SelectItem>
+                  <SelectItem value="servico">Serviço</SelectItem>
+                  <SelectItem value="vendas">Vendas</SelectItem>
                 </SelectContent>
               </Select>
             </div>

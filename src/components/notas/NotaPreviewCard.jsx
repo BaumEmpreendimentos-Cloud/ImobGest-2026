@@ -83,7 +83,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                         <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">—</SelectItem>
-                          {fasesObra.map((f) => (
+                          {[...fasesObra].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => (
                             <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
                           ))}
                         </SelectContent>
@@ -98,7 +98,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                         <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">—</SelectItem>
-                          {dets.map((d) => (
+                          {[...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => (
                             <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>
                           ))}
                         </SelectContent>

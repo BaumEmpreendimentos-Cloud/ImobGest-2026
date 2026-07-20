@@ -35,9 +35,9 @@ export default function ImportarNotas() {
       base44.entities.DetalhamentoFase.list('-created_date', 1000),
     ])
       .then(([emps, fases, dets]) => {
-        setEmpreendimentos(emps);
-        setFasesObra(fases.sort((a, b) => a.codigo - b.codigo));
-        setDetalhamentos(dets);
+        setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+        setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+        setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       })
       .catch(() => toast({ title: 'Erro ao carregar dados', variant: 'destructive' }))
       .finally(() => setLoadingEmp(false));

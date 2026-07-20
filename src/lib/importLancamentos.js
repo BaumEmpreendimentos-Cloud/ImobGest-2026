@@ -23,7 +23,7 @@ export const FIELDS = [
   { key: 'status', label: 'Status', aliases: ['status'] },
 ];
 
-const CATEGORIAS = ['vendas', 'obra', 'material', 'servico', 'administrativo', 'marketing', 'impostos', 'outros'];
+const CATEGORIAS = ['vendas', 'obra', 'material', 'servico', 'mao_de_obra', 'administrativo', 'marketing', 'impostos', 'outros'];
 const CONTAS = ['caixa', 'banco', 'carteira', 'outros'];
 const FREQS = ['mensal', 'quinzenal', 'semanal', 'anual'];
 
