@@ -8,9 +8,9 @@ import { CreditCard, CheckCircle2, AlertCircle, Calendar, Loader2, Crown } from 
 import { formatCurrency, formatDate } from '@/lib/format';
 
 const PLANOS = [
-  { id: 'basico', nome: 'Básico', valor: 199, descricao: 'Para pequenas incorporadoras com até 2 empreendimentos.' },
-  { id: 'profissional', nome: 'Profissional', valor: 499, descricao: 'Para equipes com múltiplos empreendimentos e controle financeiro avançado.' },
-  { id: 'enterprise', nome: 'Enterprise', valor: 999, descricao: 'Para grandes operações com múltiplas empresas e usuários ilimitados.' },
+  { id: 'basico', nome: 'Básico', valor: 50, descricao: '1 a 3 usuários da empresa · até 3 corretores.' },
+  { id: 'profissional', nome: 'Profissional', valor: 100, descricao: '4 a 5 usuários da empresa · até 5 corretores.' },
+  { id: 'master', nome: 'Master', valor: 200, descricao: '5 a 10 usuários da empresa · até 10 corretores.' },
 ];
 
 const STATUS_STYLE = {

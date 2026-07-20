@@ -71,7 +71,8 @@
         "trial",
         "basico",
         "profissional",
-        "enterprise"
+        "enterprise",
+        "master"
       ],
       "default": "trial",
       "title": "Plano"

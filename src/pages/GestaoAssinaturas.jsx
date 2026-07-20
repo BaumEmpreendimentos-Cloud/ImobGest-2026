@@ -16,7 +16,8 @@ const PLANO_LABELS = {
   trial: 'Trial',
   basico: 'Básico',
   profissional: 'Profissional',
-  enterprise: 'Enterprise'
+  enterprise: 'Enterprise',
+  master: 'Master'
 };
 
 const STATUS_STYLE = {
