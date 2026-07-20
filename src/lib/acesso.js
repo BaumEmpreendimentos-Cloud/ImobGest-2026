@@ -5,7 +5,8 @@ const TODAS_AS_PAGINAS = [
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas',
   '/importacoes',
-  '/fases-obra', '/relatorios', '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
+  '/fases-obra', '/relatorios', '/custos-materiais/:empreendimentoId',
+  '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
   '/gestao-assinaturas', '/completar-cadastro'
 ];
@@ -17,7 +18,8 @@ const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
-  '/relatorios', '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda'
+  '/relatorios', '/custos-materiais/:empreendimentoId',
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda'
 ];
 
 // corretor: núcleo comercial
@@ -27,7 +29,8 @@ const PAGES_CORRETOR = [
 
 const PAGES_FINANCEIRO = [
   '/', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
-  '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda', '/contratos', '/contratos/:id/extrato', '/compradores'
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda',
+  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId'
 ];
 
 export const ACESSO_BASE = {
@@ -64,6 +67,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/importar-notas', label: 'Importar NF-e' },
   { path: '/fases-obra', label: 'Fases de Obra' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
+  { path: '/custos-materiais/:empreendimentoId', label: 'Custos por Material/Fornecedor' },
   { path: '/fornecedores', label: 'Fornecedores' },
   { path: '/importar-fornecedores', label: 'Importar Fornecedores' },
   { path: '/indices', label: 'Índices' },
