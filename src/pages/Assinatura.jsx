@@ -109,12 +109,38 @@ export default function Assinatura() {
             </div>
           </div>
           {ativa ? (
-            <p className="mt-4 text-xs text-slate-500 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-              {empresa?.plano_status === 'trial'
-                ? 'Você está no período de teste. Assine um plano abaixo para habilitar a cobrança mensal automática.'
-                : 'Assinatura ativa. A cobrança é feita automaticamente todo mês via cartão de crédito.'}
-            </p>
+            <>
+              {empresa?.plano_status === 'trial' && (() => {
+                const hoje = new Date(); hoje.setHours(0,0,0,0);
+                const fim = empresa?.trial_fim ? new Date(empresa.trial_fim + 'T00:00:00') : null;
+                const diasRestantes = fim ? Math.ceil((fim - hoje) / 86400000) : null;
+                const expirado = diasRestantes !== null && diasRestantes <= 0;
+                return (
+                  <div className={`mt-4 p-3 rounded-lg text-sm flex items-start gap-2 ${expirado ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
+                    {expirado ? <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-500" />}
+                    <div>
+                      <p className="font-medium">
+                        {expirado
+                          ? 'Seu período de teste de 30 dias terminou.'
+                          : `Período de teste: ${diasRestantes} ${diasRestantes === 1 ? 'dia restante' : 'dias restantes'}.`}
+                      </p>
+                      {empresa?.trial_fim && <p className="text-xs mt-0.5 opacity-80">Término: {formatDate(empresa.trial_fim)}</p>}
+                      <p className="text-xs mt-1 opacity-80">
+                        {expirado
+                          ? 'Assine um plano abaixo para continuar usando o sistema.'
+                          : 'Você tem acesso ao plano Básico durante o trial. Assine abaixo para habilitar a cobrança mensal automática após o período.'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+              {empresa?.plano_status !== 'trial' && (
+                <p className="mt-4 text-xs text-slate-500 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                  Assinatura ativa. A cobrança é feita automaticamente todo mês via cartão de crédito.
+                </p>
+              )}
+            </>
           ) : (
             <p className="mt-4 text-xs text-red-600 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />

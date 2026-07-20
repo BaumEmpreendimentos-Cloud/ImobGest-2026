@@ -114,6 +114,16 @@
       "type": "number",
       "default": 0,
       "title": "Saldo Inicial de Caixa (R$)"
+    },
+    "trial_inicio": {
+      "type": "string",
+      "format": "date",
+      "title": "In\u00edcio do Trial"
+    },
+    "trial_fim": {
+      "type": "string",
+      "format": "date",
+      "title": "Fim do Trial"
     }
   },
   "required": [

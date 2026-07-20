@@ -40,12 +40,19 @@ export default function CadastroEmpresa() {
     try {
       const result = await base44.auth.verifyOtp({ email: form.email, otpCode });
       if (result?.access_token) base44.auth.setToken(result.access_token);
+      const hoje = new Date();
+      const trialFim = new Date(hoje);
+      trialFim.setDate(trialFim.getDate() + 30);
       const empresa = await base44.entities.Empresa.create({
         nome: form.nomeEmpresa,
         email: form.email,
         telefone: form.telefone,
         responsavel: form.responsavel,
-        plano: "trial",
+        plano: "basico",
+        plano_status: "trial",
+        valor_mensal: 50,
+        trial_inicio: hoje.toISOString().split("T")[0],
+        trial_fim: trialFim.toISOString().split("T")[0],
       });
       await base44.auth.updateMe({ empresa_id: empresa.id });
       const me = await base44.auth.me();
