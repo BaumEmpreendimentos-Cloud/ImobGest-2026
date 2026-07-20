@@ -255,7 +255,7 @@ export default function Financeiro() {
         </Select>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
@@ -318,6 +318,44 @@ export default function Financeiro() {
             {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile cards */}
+      <div className="md:hidden space-y-3">
+        {filtered.slice(0, 200).map(l => (
+          <div key={l.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium text-slate-800 truncate">
+                  {l.descricao}
+                  {l.parcela_total > 1 && (
+                    <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200 font-medium align-middle">
+                      {l.parcela_numero}/{l.parcela_total}
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5 truncate">
+                  {statusLabels[l.categoria]} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
+                </p>
+              </div>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[l.status]}`}>{statusLabels[l.status]}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className={`font-semibold ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
+                  {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
+                </p>
+                <p className="text-xs text-slate-400">Venc.: {formatDate(l.data_vencimento)}{l.numero_nota ? ` · NF: ${l.numero_nota}` : ''}</p>
+              </div>
+              <div className="flex gap-1 flex-shrink-0">
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => l.status === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={l.status === 'pago' ? 'Estornar baixa' : 'Baixar'}><Wallet className="w-3 h-3 text-slate-500" /></Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)} title="Editar"><Pencil className="w-3 h-3 text-slate-500" /></Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l)} title="Excluir"><Trash2 className="w-3 h-3 text-red-400" /></Button>
+              </div>
+            </div>
+          </div>
+        ))}
+        {filtered.length === 0 && <p className="text-center text-slate-400 py-8">Nenhum lançamento encontrado.</p>}
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

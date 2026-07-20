@@ -242,7 +242,7 @@ export default function Contratos() {
           <p className="text-slate-400">Nenhum contrato cadastrado.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
@@ -294,6 +294,44 @@ export default function Contratos() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Mobile cards */}
+      {items.length > 0 && (
+        <div className="md:hidden space-y-3">
+          {items.map(c => (
+            <div key={c.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-800">{c.numero_contrato}</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[c.status]}`}>{statusLabels[c.status]}</span>
+              </div>
+              <div className="text-sm text-slate-600 space-y-0.5">
+                <p><span className="text-slate-400">Unidade:</span> {uniLabel(c.unidade_id)}</p>
+                <p><span className="text-slate-400">Comprador:</span> {compLabel(c.comprador_id)}</p>
+                <p><span className="text-slate-400">Valor:</span> <span className="font-medium">{formatCurrency(c.valor_total)}</span> · {c.num_parcelas || '—'}x</p>
+                <p><span className="text-slate-400">Assinatura:</span> {formatDate(c.data_assinatura)}</p>
+              </div>
+              <div className="flex flex-wrap gap-1 pt-1">
+                {c.status === 'aguardando_assinatura' ? (
+                  <Button size="sm" variant="outline" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" disabled={generatingParcels === c.id} onClick={() => confirmSignature(c)}>
+                    {generatingParcels === c.id ? 'Confirmando...' : <><PenLine className="w-3 h-3 mr-1" /> Assinar</>}
+                  </Button>
+                ) : c.status !== 'rescindido' && (
+                  <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generatingParcels === c.id || contractsComParcelas.has(c.id)} onClick={() => generateParcels(c)}>
+                    {generatingParcels === c.id ? 'Gerando...' : contractsComParcelas.has(c.id) ? <><FileCheck className="w-3 h-3 mr-1 text-green-500" /> Geradas</> : <><FileCheck className="w-3 h-3 mr-1" /> Parcelas</>}
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" className="h-7 text-xs text-[#E07B39]" asChild>
+                  <Link to={`/contratos/${c.id}/extrato`}><Receipt className="w-3 h-3 mr-1" /> Extrato</Link>
+                </Button>
+                {c.status !== 'rescindido' && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setRescisaoContrato(c)} title="Rescindir contrato"><ShieldAlert className="w-3.5 h-3.5 text-red-500" /></Button>
+                )}
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(c)} title="Editar"><Pencil className="w-3 h-3 text-slate-500" /></Button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

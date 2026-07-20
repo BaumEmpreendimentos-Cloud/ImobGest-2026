@@ -135,7 +135,7 @@ export default function Parcelas() {
         </Select>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
@@ -183,6 +183,41 @@ export default function Parcelas() {
             {filtered.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-slate-400">Nenhuma parcela encontrada.</td></tr>}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile cards */}
+      <div className="md:hidden space-y-3">
+        {filtered.slice(0, 200).map(p => {
+          const overdue = p.status === 'pendente' && p.data_vencimento && new Date(p.data_vencimento) < now;
+          return (
+            <div key={p.id} className={`bg-white rounded-xl border p-4 space-y-2 ${overdue ? 'border-red-200 bg-red-50/30' : 'border-slate-200'}`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800">{p.numero_parcela === 0 ? 'Entrada' : 'Parcela #' + p.numero_parcela}</p>
+                  <p className="text-xs text-slate-400 truncate">{contratoLabel(p.contrato_id)}</p>
+                </div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${overdue ? statusColors.atrasada : statusColors[p.status]}`}>{overdue ? 'Atrasada' : statusLabels[p.status]}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-slate-700">{formatCurrency(p.valor_atualizado || p.valor_original)}</p>
+                  <p className="text-xs text-slate-400">Venc.: {formatDate(p.data_vencimento)}{p.data_pagamento ? ` · Pago: ${formatDate(p.data_pagamento)}` : ''}</p>
+                </div>
+                {p.status === 'pendente' && (
+                  <div className="flex gap-1 flex-shrink-0">
+                    <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => openPay(p)}>
+                      <DollarSign className="w-3 h-3 mr-1" /> Receber
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={payingId === p.id} onClick={() => handleOnlinePay(p)}>
+                      <CreditCard className="w-3 h-3 mr-1" /> {payingId === p.id ? '...' : 'Online'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && <p className="text-center text-slate-400 py-8">Nenhuma parcela encontrada.</p>}
       </div>
 
       <Dialog open={!!payDialog} onOpenChange={(v) => !v && setPayDialog(null)}>

@@ -9,12 +9,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, MapPin, Phone, User, MessageCircle } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
+import ExcluirContaDialog from "@/components/ExcluirContaDialog";
 
 export default function CompletarCadastroEmpresa() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [excluirOpen, setExcluirOpen] = useState(false);
   const [empresa, setEmpresa] = useState(null);
   const [docTipo, setDocTipo] = useState("cnpj");
   const [form, setForm] = useState({
@@ -239,7 +241,19 @@ export default function CompletarCadastroEmpresa() {
               {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Salvando...</> : "Concluir cadastro"}
             </Button>
           </form>
+
+          <div className="pt-4 mt-4 border-t border-slate-100 text-center">
+            <button
+              type="button"
+              onClick={() => setExcluirOpen(true)}
+              className="text-xs text-red-500 hover:text-red-700 hover:underline no-select"
+            >
+              Excluir minha conta
+            </button>
+          </div>
       </div>
+
+      <ExcluirContaDialog open={excluirOpen} onOpenChange={setExcluirOpen} />
     </div>
   );
 }
