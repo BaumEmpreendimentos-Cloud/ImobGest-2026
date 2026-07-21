@@ -78,7 +78,7 @@ export default function Relatorios() {
           <p className="text-slate-500 text-sm mt-1">Demonstrativo de resultado e fluxo de caixa</p>
         </div>
         <Select value={selectedEmp} onValueChange={setSelectedEmp}>
-          <SelectTrigger className="w-56"><SelectValue placeholder="Empreendimento" /></SelectTrigger>
+          <SelectTrigger className="w-56"><SelectValue placeholder="Projeto" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Consolidado (Todos)</SelectItem>
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
@@ -164,8 +164,8 @@ export default function Relatorios() {
       {/* DRE Consolidado por Empreendimento */}
       <div>
         <div className="mb-4">
-          <h2 className="font-semibold text-slate-700 text-base">DRE Consolidado por Empreendimento</h2>
-          <p className="text-slate-500 text-sm mt-1">Clique em um empreendimento para ver o demonstrativo completo de resultados</p>
+          <h2 className="font-semibold text-slate-700 text-base">DRE Consolidado por Projeto</h2>
+          <p className="text-slate-500 text-sm mt-1">Clique em um projeto para ver o demonstrativo completo de resultados</p>
         </div>
         <DREConsolidado
           empreendimentos={selectedEmp === 'all' ? empreendimentos : empreendimentos.filter(e => e.id === selectedEmp)}

@@ -30,19 +30,19 @@ export default function Empreendimentos() {
     <div className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Empreendimentos</h1>
-          <p className="text-slate-500 text-sm mt-1">Gestão de empreendimentos imobiliários</p>
+          <h1 className="text-2xl font-bold text-slate-800">Projetos</h1>
+          <p className="text-slate-500 text-sm mt-1">Gestão de projetos imobiliários</p>
         </div>
         <Button onClick={() => navigate('/novo-empreendimento')} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Empreendimento
+          <Plus className="w-4 h-4 mr-1" /> Novo Projeto
         </Button>
       </div>
 
       {items.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-400">Nenhum empreendimento cadastrado ainda.</p>
-          <Button onClick={() => navigate('/novo-empreendimento')} variant="outline" className="mt-4">Criar primeiro empreendimento</Button>
+          <p className="text-slate-400">Nenhum projeto cadastrado ainda.</p>
+          <Button onClick={() => navigate('/novo-empreendimento')} variant="outline" className="mt-4">Criar primeiro projeto</Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

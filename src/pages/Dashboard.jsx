@@ -113,14 +113,14 @@ export default function Dashboard() {
         {/* Empreendimentos */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-700">Empreendimentos</h2>
+            <h2 className="font-semibold text-slate-700">Projetos</h2>
             <Link to="/empreendimentos" className="text-xs text-[#E07B39] hover:underline flex items-center gap-1">
               Ver todos <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
           <div className="divide-y divide-slate-50">
             {empreendimentos.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-400">Nenhum empreendimento cadastrado</div>
+              <div className="px-5 py-8 text-center text-sm text-slate-400">Nenhum projeto cadastrado</div>
             ) : empreendimentos.slice(0, 5).map((emp) => (
               <Link key={emp.id} to={`/empreendimentos/${emp.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50 transition-colors">
                 <div>

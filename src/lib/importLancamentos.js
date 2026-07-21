@@ -8,7 +8,7 @@ export const FIELDS = [
   { key: 'data_vencimento', label: 'Data Vencimento', aliases: ['data_vencimento', 'vencimento', 'data_venc'] },
   { key: 'data_pagamento', label: 'Data Pagamento', aliases: ['data_pagamento', 'pagamento'] },
   { key: 'data_prevista_pagamento', label: 'Data Prevista Pagamento', aliases: ['data_prevista_pagamento', 'data_prevista'] },
-  { key: 'empreendimento', label: 'Empreendimento', aliases: ['empreendimento', 'obra', 'empreendimento_nome'] },
+  { key: 'empreendimento', label: 'Projeto', aliases: ['empreendimento', 'obra', 'empreendimento_nome', 'projeto'] },
   { key: 'fornecedor', label: 'Fornecedor', aliases: ['fornecedor', 'fornecedor_nome'] },
   { key: 'comprador', label: 'Comprador', aliases: ['comprador', 'comprador_nome'] },
   { key: 'fase_obra', label: 'Fase Obra (nome)', aliases: ['fase_obra', 'fase', 'fase_obra_nome', 'nome_fase', 'codigo_fase'] },
@@ -157,7 +157,7 @@ export function validateRow(fieldRow, lookups) {
 
   if (fieldRow.empreendimento) {
     const emp = (lookups.empreendimentos || []).find((e) => normalizeKey(e.nome) === normalizeKey(fieldRow.empreendimento));
-    if (!emp) errors.push(`Empreendimento "${fieldRow.empreendimento}" não encontrado.`);
+    if (!emp) errors.push(`Projeto "${fieldRow.empreendimento}" não encontrado.`);
     else {
       data.empreendimento_id = emp.id;
       if (emp.empresa_id) data.empresa_id = emp.empresa_id;

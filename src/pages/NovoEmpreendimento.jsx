@@ -170,9 +170,9 @@ export default function NovoEmpreendimento() {
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto">
       <Link to="/empreendimentos" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#E07B39] mb-4">
-        <ArrowLeft className="w-4 h-4" /> Empreendimentos
+        <ArrowLeft className="w-4 h-4" /> Projetos
       </Link>
-      <h1 className="text-2xl font-bold text-slate-800 mb-6">Novo Empreendimento</h1>
+      <h1 className="text-2xl font-bold text-slate-800 mb-6">Novo Projeto</h1>
 
       {/* Section 1: Dados Gerais */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
@@ -237,7 +237,7 @@ export default function NovoEmpreendimento() {
           <div><Label>Valor do Terreno (R$)</Label><MoneyInput value={form.valor_terreno} onChange={v => upd('valor_terreno', v)} /></div>
           <div><Label>Data de Aquisição</Label><Input type="date" value={form.data_compra_terreno} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
         </div>
-        <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do empreendimento (já realizada).</p>
+        <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do projeto (já realizada).</p>
       </div>
 
       {/* Section 3: Custos e Metragens */}
@@ -326,7 +326,7 @@ export default function NovoEmpreendimento() {
         <Button variant="outline" onClick={() => navigate('/empreendimentos')} disabled={saving}>Cancelar</Button>
         <Button onClick={handleSave} disabled={saving} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
           {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4 mr-1" />}
-          {saving ? 'Salvando...' : 'Salvar Empreendimento'}
+          {saving ? 'Salvando...' : 'Salvar Projeto'}
         </Button>
       </div>
     </div>

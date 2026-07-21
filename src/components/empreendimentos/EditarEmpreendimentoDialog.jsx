@@ -139,7 +139,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Editar Empreendimento</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Editar Projeto</DialogTitle></DialogHeader>
         <div className="space-y-4 py-2">
           <div>
             <SectionHeader icon={Building2} title="Dados Gerais" />
@@ -166,7 +166,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
               <div><Label>Valor do Terreno (R$)</Label><MoneyInput value={form.valor_terreno} onChange={v => upd('valor_terreno', v)} /></div>
               <div><Label>Data de Aquisição</Label><Input type="date" value={form.data_compra_terreno || ''} onChange={e => upd('data_compra_terreno', e.target.value)} /></div>
             </div>
-            <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do empreendimento (já realizada).</p>
+            <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do projeto (já realizada).</p>
           </div>
           <div>
             <SectionHeader icon={DollarSign} title="Custos e Metragens" />

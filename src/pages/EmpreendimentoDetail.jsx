@@ -70,7 +70,7 @@ export default function EmpreendimentoDetail() {
   };
 
   const handleDeleteEmp = async () => {
-    if (!confirm('Excluir este empreendimento e todos os seus dados (blocos, unidades, lançamentos)?')) return;
+    if (!confirm('Excluir este projeto e todos os seus dados (blocos, unidades, lançamentos)?')) return;
     await base44.entities.Empreendimento.delete(id);
     navigate('/empreendimentos');
   };
@@ -94,11 +94,11 @@ export default function EmpreendimentoDetail() {
   const unidsVendidas = unidades.filter(u => u.status === 'vendido').length;
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
-  if (!emp) return <div className="p-8 text-center text-slate-400">Empreendimento não encontrado. <Link to="/empreendimentos" className="text-[#E07B39]">Voltar</Link></div>;
+  if (!emp) return <div className="p-8 text-center text-slate-400">Projeto não encontrado. <Link to="/empreendimentos" className="text-[#E07B39]">Voltar</Link></div>;
 
   const tabs = [
     { id: 'overview', label: 'Visão Geral' },
-    { id: 'dados', label: 'Dados do Empreendimento' },
+    { id: 'dados', label: 'Dados do Projeto' },
     { id: 'blocos', label: `Blocos (${blocos.length})` },
     { id: 'unidades', label: `Unidades (${unidades.length})` },
     { id: 'financeiro', label: 'Financeiro' },
@@ -107,7 +107,7 @@ export default function EmpreendimentoDetail() {
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <Link to="/empreendimentos" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#E07B39] mb-4">
-        <ArrowLeft className="w-4 h-4" /> Empreendimentos
+        <ArrowLeft className="w-4 h-4" /> Projetos
       </Link>
 
       <div className="flex items-start justify-between mb-6">

@@ -94,7 +94,7 @@ export default function ImportarNotas() {
 
   const handleImport = async () => {
     if (!empreendimentoId) {
-      toast({ title: 'Selecione um empreendimento', variant: 'destructive' });
+      toast({ title: 'Selecione um projeto', variant: 'destructive' });
       return;
     }
     if (validNotas.length === 0) {
@@ -271,9 +271,9 @@ export default function ImportarNotas() {
       {validNotas.length > 0 && (
         <Card className="p-4 space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Empreendimento de Destino *</Label>
+            <Label className="text-xs font-semibold">Projeto de Destino *</Label>
             <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
-              <SelectTrigger><SelectValue placeholder="Selecione o empreendimento" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Selecione o projeto" /></SelectTrigger>
               <SelectContent>
                 {empreendimentos.map((emp) => (
                   <SelectItem key={emp.id} value={emp.id}>{emp.nome}</SelectItem>

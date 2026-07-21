@@ -250,9 +250,9 @@ export default function Financeiro() {
           </SelectContent>
         </Select>
         <Select value={filterEmp} onValueChange={setFilterEmp}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="Empreendimento" /></SelectTrigger>
+          <SelectTrigger className="w-52"><SelectValue placeholder="Projeto" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos Empreendimentos</SelectItem>
+            <SelectItem value="all">Todos os Projetos</SelectItem>
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -281,7 +281,7 @@ export default function Financeiro() {
               <th className="text-left px-4 py-2">Descrição</th>
               <th className="text-left px-4 py-2">Nota</th>
               <th className="text-left px-4 py-2">Fornecedor</th>
-              <th className="text-left px-4 py-2">Empreendimento</th>
+              <th className="text-left px-4 py-2">Projeto</th>
               <th className="text-left px-4 py-2">Categoria</th>
               <th className="text-left px-4 py-2">Vencimento</th>
               <th className="text-right px-4 py-2">Valor</th>
@@ -427,7 +427,7 @@ export default function Financeiro() {
               </div>
             )}
             <div>
-              <Label>Empreendimento</Label>
+              <Label>Projeto</Label>
               <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>

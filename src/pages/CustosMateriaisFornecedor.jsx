@@ -105,7 +105,7 @@ export default function CustosMateriaisFornecedor() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Custos por Material e Fornecedor</h1>
-          <p className="text-slate-500 text-sm">{empreendimento?.nome || 'Empreendimento'}</p>
+          <p className="text-slate-500 text-sm">{empreendimento?.nome || 'Projeto'}</p>
         </div>
       </div>
 

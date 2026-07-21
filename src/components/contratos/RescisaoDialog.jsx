@@ -118,7 +118,7 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
         <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
           <p>• O imóvel retornará ao estoque como disponível.</p>
           <p>• As parcelas pendentes serão excluídas (pagas permanecem no histórico).</p>
-          <p>• O valor da multa rescisória (recebido menos devolvido) fica registrado no contrato e refletido nos indicadores financeiros do empreendimento.</p>
+          <p>• O valor da multa rescisória (recebido menos devolvido) fica registrado no contrato e refletido nos indicadores financeiros do projeto.</p>
           <p>• O contrato permanece no sistema para consulta no extrato.</p>
         </div>
         <DialogFooter>

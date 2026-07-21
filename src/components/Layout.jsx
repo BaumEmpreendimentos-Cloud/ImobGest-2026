@@ -19,7 +19,7 @@ const navGroups = [
     label: 'Principal',
     items: [
       { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'Empreendimentos', path: '/empreendimentos', icon: Building2 },
+      { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
       { label: 'Estoque', path: '/estoque', icon: Boxes },
     ]
   },

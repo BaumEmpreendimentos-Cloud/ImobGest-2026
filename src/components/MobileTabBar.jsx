@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 const tabs = [
   { label: 'Início', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'Empreend.', path: '/empreendimentos', icon: Building2 },
+  { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
   { label: 'Financeiro', path: '/financeiro', icon: Wallet },
   { label: 'Agenda', path: '/agenda', icon: Calendar },
 ];

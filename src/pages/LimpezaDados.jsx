@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Trash2, AlertTriangle, RefreshCw } from 'lucide-react';
 
 const ENTIDADES = [
-  { name: 'Empreendimento', label: 'Empreendimentos' },
+  { name: 'Empreendimento', label: 'Projetos' },
   { name: 'Bloco', label: 'Blocos / Torres' },
   { name: 'Unidade', label: 'Unidades' },
   { name: 'Comprador', label: 'Compradores' },

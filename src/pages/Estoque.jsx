@@ -96,7 +96,7 @@ export default function Estoque() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Estoque de Unidades</h1>
-          <p className="text-slate-500 text-sm mt-1">Controle de unidades por empreendimento</p>
+          <p className="text-slate-500 text-sm mt-1">Controle de unidades por projeto</p>
         </div>
         <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
           <Plus className="w-4 h-4 mr-1" /> Nova Unidade
@@ -105,9 +105,9 @@ export default function Estoque() {
 
       <div className="flex flex-wrap gap-3 mb-4">
         <Select value={filterEmp} onValueChange={setFilterEmp}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="Empreendimento" /></SelectTrigger>
+          <SelectTrigger className="w-52"><SelectValue placeholder="Projeto" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos Empreendimentos</SelectItem>
+            <SelectItem value="all">Todos os Projetos</SelectItem>
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -140,7 +140,7 @@ export default function Estoque() {
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
                 <th className="text-left px-4 py-2">Unidade</th>
-                <th className="text-left px-4 py-2">Empreendimento</th>
+                <th className="text-left px-4 py-2">Projeto</th>
                 <th className="text-left px-4 py-2">Bloco</th>
                 <th className="text-left px-4 py-2">Tipo</th>
                 <th className="text-right px-4 py-2">m²</th>
@@ -177,7 +177,7 @@ export default function Estoque() {
           <DialogHeader><DialogTitle>{editing ? 'Editar Unidade' : 'Nova Unidade'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
             <div className="col-span-2">
-              <Label>Empreendimento *</Label>
+              <Label>Projeto *</Label>
               <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v, bloco_id: '' }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>

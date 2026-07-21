@@ -195,7 +195,7 @@ export default function Agenda() {
             </div>
             <div><Label>Data e Hora *</Label><Input type="datetime-local" value={form.data_hora} onChange={e => setForm(f => ({ ...f, data_hora: e.target.value }))} /></div>
             <div>
-              <Label>Empreendimento</Label>
+              <Label>Projeto</Label>
               <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>

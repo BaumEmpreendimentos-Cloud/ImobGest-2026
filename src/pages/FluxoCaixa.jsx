@@ -140,7 +140,7 @@ export default function FluxoCaixa() {
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <Label className="text-xs">Empreendimento</Label>
+            <Label className="text-xs">Projeto</Label>
             <Select value={obraId} onValueChange={setObraId}>
               <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent>

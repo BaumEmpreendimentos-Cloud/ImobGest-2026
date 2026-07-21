@@ -92,7 +92,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
   };
 
   if (empreendimentos.length === 0) {
-    return <p className="text-sm text-slate-400 text-center py-8">Nenhum empreendimento cadastrado.</p>;
+    return <p className="text-sm text-slate-400 text-center py-8">Nenhum projeto cadastrado.</p>;
   }
 
   return (

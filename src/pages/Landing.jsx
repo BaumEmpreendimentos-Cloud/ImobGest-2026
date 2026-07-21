@@ -4,13 +4,13 @@ import { Building2, FileText, ScrollText, Receipt, Wallet, FileUp, Layers, BarCh
 import { Image } from "@/components/ui/image";
 
 const features = [
-  { icon: Building2, title: "Empreendimentos", desc: "Cadastre empreendimentos, blocos e unidades com custo por m², prazo de obra e VGV." },
+  { icon: Building2, title: "Projetos", desc: "Cadastre projetos, blocos e unidades com custo por m², prazo de obra e VGV." },
   { icon: Boxes, title: "Estoque de Unidades", desc: "Controle disponibilidade, reservas e vendas por torre, andar e posição." },
   { icon: FileText, title: "Propostas", desc: "Registre propostas com entrada, parcelas, reforços e índice de atualização." },
   { icon: ScrollText, title: "Contratos", desc: "Formalize contratos, calcule comissões e gere parcelas automaticamente." },
   { icon: Receipt, title: "Parcelas", desc: "Acompanhe vencimentos, atualização monetária e pagamentos online via Stripe." },
   { icon: Users, title: "Compradores", desc: "Cadastro completo de compradores com renda, profissão e histórico." },
-  { icon: Wallet, title: "Lançamentos", desc: "Receitas e despesas por empreendimento, com conciliação de notas fiscais." },
+  { icon: Wallet, title: "Lançamentos", desc: "Receitas e despesas por projeto, com conciliação de notas fiscais." },
   { icon: FileUp, title: "Importar NF-e", desc: "Importe notas e desagregue itens por fase de obra automaticamente." },
   { icon: Layers, title: "Fases de Obra", desc: "Classifique custos por fase e acompanhe o cronograma físico-financeiro." },
   { icon: BarChart3, title: "Relatórios / DRE", desc: "DRE consolidado, fluxo de caixa e análise de custo por fase." },
@@ -110,7 +110,7 @@ export default function Landing() {
         <div className="text-center max-w-2xl mx-auto mb-14">
           <h2 className="text-3xl font-bold text-slate-900">Funcionalidades completas</h2>
           <p className="text-slate-500 mt-3">
-            Do lançamento do empreendimento à entrega das chaves, tudo integrado.
+            Do lançamento do projeto à entrega das chaves, tudo integrado.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -136,12 +136,12 @@ export default function Landing() {
             <h2 className="text-3xl font-bold text-slate-900">Controle financeiro de ponta a ponta</h2>
             <p className="text-slate-500 mt-4 leading-relaxed">
               Importe notas fiscais e desagregue os custos por fase de obra. Calcule o DRE consolidado,
-              acompanhe o fluxo de caixa e a margem realizada de cada empreendimento — com atualização
+              acompanhe o fluxo de caixa e a margem realizada de cada projeto — com atualização
               monetária automática das parcelas por INCC, IPCA, IGP-M ou SELIC.
             </p>
             <ul className="mt-6 space-y-3">
               {[
-                "DRE consolidado por empreendimento",
+                "DRE consolidado por projeto",
                 "Custos por nota e por fase de obra",
                 "Atualização monetária de parcelas",
                 "Pagamentos online via Stripe",
