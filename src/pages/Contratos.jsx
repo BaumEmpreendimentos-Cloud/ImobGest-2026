@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import MoneyInput from '@/components/ui/money-input';
 import ReforcosSection from '@/components/propostas/ReforcosSection';
 import RescisaoDialog from '@/components/contratos/RescisaoDialog';
+import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -35,6 +36,7 @@ export default function Contratos() {
   const [form, setForm] = useState(emptyForm);
   const [generatingParcels, setGeneratingParcels] = useState(null);
   const [rescisaoContrato, setRescisaoContrato] = useState(null);
+  const [compradorDialogOpen, setCompradorDialogOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -360,7 +362,12 @@ export default function Contratos() {
               </Select>
             </div>
             <div>
-              <Label>Comprador *</Label>
+              <div className="flex items-center justify-between">
+                <Label>Comprador *</Label>
+                <button type="button" onClick={() => setCompradorDialogOpen(true)} className="text-xs text-[#E07B39] hover:underline flex items-center gap-1 no-select">
+                  <Plus className="w-3 h-3" /> Novo
+                </button>
+              </div>
               <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
@@ -447,6 +454,16 @@ export default function Contratos() {
         open={!!rescisaoContrato}
         onOpenChange={(v) => !v && setRescisaoContrato(null)}
         onRescinded={loadData}
+      />
+
+      <CompradorQuickDialog
+        open={compradorDialogOpen}
+        onOpenChange={setCompradorDialogOpen}
+        empresaId={user?.empresa_id}
+        onSaved={(novo) => {
+          setCompradores(prev => [novo, ...prev]);
+          setForm(f => ({ ...f, comprador_id: novo.id }));
+        }}
       />
     </div>
   );

@@ -10,7 +10,7 @@ const emptyForm = {
   nome: '', cpf_cnpj: '', email: '', telefone: '', cidade: '', estado: ''
 };
 
-export default function CompradorQuickDialog({ open, onOpenChange, onSaved }) {
+export default function CompradorQuickDialog({ open, onOpenChange, onSaved, empresaId }) {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
@@ -18,7 +18,7 @@ export default function CompradorQuickDialog({ open, onOpenChange, onSaved }) {
     if (!form.nome || !form.cpf_cnpj) return;
     setSaving(true);
     try {
-      const novo = await base44.entities.Comprador.create(form);
+      const novo = await base44.entities.Comprador.create({ ...form, empresa_id: empresaId });
       onSaved(novo);
       setForm(emptyForm);
       onOpenChange(false);
