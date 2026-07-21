@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, Ha
 import { formatCurrency, formatPercent, statusLabels } from '@/lib/format';
 import CustosPorFaseObra from '@/components/relatorios/CustosPorFaseObra';
 
-export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota }) {
+export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota, fornecedores }) {
   const [expanded, setExpanded] = useState({});
 
   const toggle = (id) => setExpanded(s => ({ ...s, [id]: !s[id] }));
@@ -234,7 +234,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                     </div>
                   </div>
                 </div>
-                <CustosPorFaseObra empreendimentoId={emp.id} lancamentos={lancamentos} itensNota={itensNota} />
+                <CustosPorFaseObra empreendimentoId={emp.id} lancamentos={lancamentos} itensNota={itensNota} fornecedores={fornecedores} />
               </div>
             )}
           </div>

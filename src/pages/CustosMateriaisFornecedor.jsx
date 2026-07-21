@@ -7,6 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Package, Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+import InsumosAccordion from '@/components/relatorios/InsumosAccordion';
+
+const cleanFaseName = (nome) => {
+  if (!nome) return '';
+  const limpo = String(nome).replace(/^\d+\s*-\s*/, '').trim();
+  return limpo || '';
+};
 
 export default function CustosMateriaisFornecedor() {
   const { empreendimentoId } = useParams();
@@ -22,7 +29,6 @@ export default function CustosMateriaisFornecedor() {
   const [dataFim, setDataFim] = useState('');
 
   const [openForn, setOpenForn] = useState(true);
-  const [openDet, setOpenDet] = useState(true);
 
   useEffect(() => {
     const load = async () => {
@@ -45,16 +51,22 @@ export default function CustosMateriaisFornecedor() {
 
   const fornecedorNome = (id) => fornecedores.find(f => f.id === id)?.nome || '';
 
-  const itensRows = itensNota.map(i => ({
-    id: i.id,
-    fornecedor: i.fornecedor_nome || fornecedorNome(i.fornecedor_id) || 'Sem fornecedor',
-    material: i.item_descricao || '',
-    detalhamento: i.detalhamento_nome || '',
-    data: i.data_emissao || '',
-    nota: i.numero_nota || '',
-    valor: i.valor_total || 0,
-  }));
   const lancamentosComNota = new Set(itensNota.map(i => i.lancamento_id).filter(Boolean));
+  const itensRows = itensNota.map(i => {
+    const parent = lancamentos.find(l => l.id === i.lancamento_id);
+    return {
+      id: i.id,
+      fornecedor: i.fornecedor_nome || fornecedorNome(i.fornecedor_id) || 'Sem fornecedor',
+      material: i.item_descricao || '',
+      detalhamento: i.detalhamento_nome || '',
+      insumo: cleanFaseName(i.fase_obra_nome) || '—',
+      quantidade: i.quantidade ?? null,
+      pago: parent ? parent.status === 'pago' : false,
+      data: i.data_emissao || '',
+      nota: i.numero_nota || '',
+      valor: i.valor_total || 0,
+    };
+  });
   const lansRows = lancamentos
     .filter(l => l.tipo === 'despesa' && !lancamentosComNota.has(l.id))
     .map(l => ({
@@ -62,6 +74,9 @@ export default function CustosMateriaisFornecedor() {
       fornecedor: fornecedorNome(l.fornecedor_id) || 'Sem fornecedor',
       material: l.descricao || '',
       detalhamento: l.detalhamento_nome || '',
+      insumo: cleanFaseName(l.fase_obra_nome) || '—',
+      quantidade: null,
+      pago: l.status === 'pago',
       data: l.data_vencimento || l.data_pagamento || '',
       nota: l.numero_nota || '',
       valor: l.valor || 0,
@@ -91,6 +106,18 @@ export default function CustosMateriaisFornecedor() {
     porDetalhamento[key].itens.push(r);
   });
   const detalhamentosData = Object.values(porDetalhamento).sort((a, b) => b.valor - a.valor);
+  const detGroups = detalhamentosData.map(d => ({
+    key: d.detalhamento,
+    label: d.detalhamento,
+    valor: d.valor,
+    getOperacoes: () => d.itens.map(r => ({
+      insumo: r.insumo,
+      fornecedor: r.fornecedor,
+      quantidade: r.quantidade,
+      valor: r.valor,
+      pago: r.pago,
+    })),
+  }));
 
   const total = rows.reduce((s, r) => s + r.valor, 0);
   const limpar = () => { setFiltroFornecedor('all'); setFiltroMaterial(''); setDataInicio(''); setDataFim(''); };
@@ -177,40 +204,16 @@ export default function CustosMateriaisFornecedor() {
         )}
       </div>
 
-      {/* Total por Detalhamento da Fase (recolhível) */}
-      <div className="bg-white rounded-xl border border-slate-200 mb-6 overflow-hidden">
-        <button
-          onClick={() => setOpenDet(o => !o)}
-          className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
-        >
-          <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#E07B39]" />
-            <h2 className="text-sm font-semibold text-slate-700">Total por Detalhamento</h2>
-          </div>
-          {openDet ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
-        </button>
-        {openDet && (
-          <div className="px-5 pb-4">
-            {detalhamentosData.length > 0 ? (
-              <div className="space-y-1">
-                {detalhamentosData.map(d => (
-                  <div key={d.detalhamento} className="flex items-center justify-between py-1.5 border-b border-slate-50">
-                    <span className="text-sm text-slate-600">{d.detalhamento}</span>
-                    <span className="text-sm font-medium text-red-600">
-                      {formatCurrency(d.valor)}
-                      <span className="text-xs text-slate-400 ml-2">{total > 0 ? ((d.valor / total) * 100).toFixed(1) : '0'}%</span>
-                    </span>
-                  </div>
-                ))}
-                <div className="flex items-center justify-between pt-2 font-semibold">
-                  <span className="text-sm text-slate-700">Total da obra</span>
-                  <span className="text-sm text-[#1B3A5C]">{formatCurrency(total)}</span>
-                </div>
-              </div>
-            ) : <p className="text-sm text-slate-400 text-center py-6">Nenhum detalhamento encontrado com os filtros aplicados.</p>}
-          </div>
-        )}
-      </div>
+      {/* Total por Detalhamento (acordeão de insumos) */}
+      <InsumosAccordion
+        title="Total por Detalhamento"
+        icon={Package}
+        iconColor="#D97706"
+        groups={detGroups}
+        total={total}
+        totalLabel="Total da obra"
+        emptyMessage="Nenhum detalhamento encontrado com os filtros aplicados."
+      />
     </div>
   );
 }

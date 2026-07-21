@@ -5,6 +5,7 @@ import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2 } from 'lucide-r
 import { formatCurrency, statusLabels } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DREConsolidado from '@/components/relatorios/DREConsolidado';
+import RelatorioEvolucao from '@/components/relatorios/RelatorioEvolucao';
 
 export default function Relatorios() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -13,19 +14,21 @@ export default function Relatorios() {
   const [contratos, setContratos] = useState([]);
   const [itensNota, setItensNota] = useState([]);
   const [unidades, setUnidades] = useState([]);
+  const [fornecedores, setFornecedores] = useState([]);
   const [selectedEmp, setSelectedEmp] = useState('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [emps, lans, pars, conts, itens, unids] = await Promise.all([
+        const [emps, lans, pars, conts, itens, unids, fors] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 200),
           base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
           base44.entities.Parcela.list('-created_date', 3000),
           base44.entities.Contrato.list('-created_date', 500),
           base44.entities.ItemNota.list('-created_date', 5000),
           base44.entities.Unidade.list('-created_date', 3000),
+          base44.entities.Fornecedor.list('-created_date', 500),
         ]);
         setEmpreendimentos(emps);
         setLancamentos(lans);
@@ -33,6 +36,7 @@ export default function Relatorios() {
         setContratos(conts);
         setItensNota(itens);
         setUnidades(unids);
+        setFornecedores(fors);
       } catch (e) { console.error(e); }
       setLoading(false);
     };
@@ -174,6 +178,15 @@ export default function Relatorios() {
           parcelas={parcelas}
           unidades={unidades}
           itensNota={itensNota}
+          fornecedores={fornecedores}
+        />
+      </div>
+
+      {/* Relatório de Evolução */}
+      <div className="mt-6">
+        <RelatorioEvolucao
+          empreendimentos={selectedEmp === 'all' ? empreendimentos : empreendimentos.filter(e => e.id === selectedEmp)}
+          lancamentos={filteredLans}
         />
       </div>
     </div>
