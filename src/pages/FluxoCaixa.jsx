@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MoneyInput from '@/components/ui/money-input';
@@ -10,6 +9,7 @@ import { Wallet, TrendingUp, TrendingDown, AlertTriangle, LineChart as LineChart
 import { formatCurrency } from '@/lib/format';
 import { buildFluxo, monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
 import SaldosMensaisDialog from '@/components/fluxoCaixa/SaldosMensaisDialog';
+import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
@@ -151,11 +151,11 @@ export default function FluxoCaixa() {
           </div>
           <div>
             <Label className="text-xs">Início</Label>
-            <Input type="month" value={startKey} onChange={(e) => setStartKey(e.target.value)} className="w-36" />
+            <MonthPicker value={startKey} onChange={setStartKey} className="w-40" />
           </div>
           <div>
             <Label className="text-xs">Fim</Label>
-            <Input type="month" value={endKey} onChange={(e) => setEndKey(e.target.value)} className="w-36" />
+            <MonthPicker value={endKey} onChange={setEndKey} className="w-40" />
           </div>
         </div>
       </div>
