@@ -70,19 +70,28 @@ export const AuthProvider = ({ children }) => {
               message: appError.message
             });
           }
+          setIsLoadingPublicSettings(false);
+          setIsLoadingAuth(false);
+        } else if (appError.status === 401 || appError.status === 403) {
+          setAuthError({
+            type: 'auth_required',
+            message: 'Authentication required'
+          });
+          setIsLoadingPublicSettings(false);
+          setIsLoadingAuth(false);
         } else {
           setAuthError({
-            type: 'unknown',
+            type: 'network',
             message: appError.message || 'Failed to load app'
           });
+          setIsLoadingPublicSettings(false);
+          setIsLoadingAuth(false);
         }
-        setIsLoadingPublicSettings(false);
-        setIsLoadingAuth(false);
       }
     } catch (error) {
       console.error('Unexpected error:', error);
       setAuthError({
-        type: 'unknown',
+        type: 'network',
         message: error.message || 'An unexpected error occurred'
       });
       setIsLoadingPublicSettings(false);
@@ -118,11 +127,16 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(false);
       setAuthChecked(true);
       
-      // If user auth fails, it might be an expired token
+      // If user auth fails, distinguish expired token (→ login) from network errors (→ retry)
       if (error.status === 401 || error.status === 403) {
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
+        });
+      } else {
+        setAuthError({
+          type: 'network',
+          message: error.message || 'Failed to reach server'
         });
       }
     }

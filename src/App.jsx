@@ -42,10 +42,29 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
+import { WifiOff, RefreshCw } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 
+const NetworkErrorScreen = ({ onRetry }) => (
+  <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+    <div className="max-w-md w-full bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center space-y-4">
+      <div className="mx-auto w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+        <WifiOff className="w-6 h-6 text-red-500" />
+      </div>
+      <h2 className="text-lg font-semibold text-slate-800">Sem conexão</h2>
+      <p className="text-sm text-slate-500">
+        Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.
+      </p>
+      <button onClick={onRetry} className="inline-flex items-center gap-2 bg-[#E07B39] hover:bg-[#c96a2e] text-white text-sm font-medium px-4 py-2 rounded-md">
+        <RefreshCw className="w-4 h-4" /> Tentar novamente
+      </button>
+    </div>
+  </div>
+);
+
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -62,6 +81,8 @@ const AuthenticatedApp = () => {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
       return <Navigate to="/login?expirado=1" replace />;
+    } else if (authError.type === 'network') {
+      return <NetworkErrorScreen onRetry={() => checkAppState()} />;
     }
   }
 
@@ -120,7 +141,9 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
-          <AuthenticatedApp />
+          <ErrorBoundary>
+            <AuthenticatedApp />
+          </ErrorBoundary>
         </Router>
         <Toaster />
       </QueryClientProvider>
