@@ -13,11 +13,11 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos }) {
     .reduce((s, l) => s + (l.valor || 0), 0);
 
   const materialPrevisto = custoMaterialM2 * metragem;
-  const materialPago = pagoPorCat(['material']);
+  const materialPago = pagoPorCat(['vendas', 'obra', 'material', 'servico', 'administrativo', 'marketing', 'impostos', 'outros']);
   const materialAPagar = Math.max(materialPrevisto - materialPago, 0);
 
   const maoObraPrevisto = custoMaoObraM2 * metragem;
-  const maoObraPago = pagoPorCat(['servico', 'obra', 'mao_de_obra']);
+  const maoObraPago = pagoPorCat(['mao_de_obra']);
   const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
   const totalPrevisto = materialPrevisto + maoObraPrevisto;
