@@ -18,7 +18,9 @@ import { useAuth } from '@/lib/AuthContext';
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
-  valor_parcela: '', saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
+  valor_parcela: '', num_parcelas_2: '', valor_parcela_2: '',
+  data_inicio_parcelas: '', data_inicio_parcelas_2: '',
+  saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
   comissao_tipo: 'percentual', comissao_percentual: '', comissao_valor: '',
   reforcos: [], status: 'aguardando_assinatura', observacoes: ''
 };
@@ -81,6 +83,8 @@ export default function Contratos() {
         num_parcelas: Number(form.num_parcelas) || 0,
         carencia_meses: Number(form.carencia_meses) || 0,
         valor_parcela: Number(form.valor_parcela) || 0,
+        num_parcelas_2: Number(form.num_parcelas_2) || 0,
+        valor_parcela_2: Number(form.valor_parcela_2) || 0,
         comissao_percentual: Number(form.comissao_percentual) || 0,
         comissao_valor: Number(form.comissao_valor) || 0,
       };
@@ -88,7 +92,7 @@ export default function Contratos() {
       if (uni) {
         payload.empreendimento_id = uni.empreendimento_id;
       }
-      payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      payload.saldo_restante = (Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (Number(form.num_parcelas_2) || 0) * (Number(form.valor_parcela_2) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
       payload.comissao_calculada = form.comissao_tipo === 'valor'
         ? (Number(form.comissao_valor) || 0)
         : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
@@ -143,33 +147,56 @@ export default function Contratos() {
   const generateParcels = async (contrato) => {
     setGeneratingParcels(contrato.id);
     const valorEntrada = contrato.valor_entrada || 0;
-    const numParcelas = contrato.num_parcelas || 0;
-    const valorParcelaDefinido = Number(contrato.valor_parcela) || 0;
-    const saldoRestante = Number(contrato.saldo_restante) || 0;
-    const reforcosTotal = (contrato.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
-    const valorRestante = (contrato.valor_total || 0) - valorEntrada - saldoRestante - reforcosTotal;
     const dataBase = new Date(contrato.data_assinatura || new Date());
     const carencia = contrato.carencia_meses || 0;
     const parcelas = [];
-    if (numParcelas > 0 && valorRestante > 0) {
-      const valorParcela = valorParcelaDefinido || (valorRestante / numParcelas);
-      for (let i = 1; i <= numParcelas; i++) {
-        const venc = new Date(dataBase);
-        venc.setMonth(venc.getMonth() + carencia + i);
+
+    // Conjunto 1
+    const num1 = contrato.num_parcelas || 0;
+    const val1 = Number(contrato.valor_parcela) || 0;
+    const base1 = contrato.data_inicio_parcelas ? new Date(contrato.data_inicio_parcelas) : dataBase;
+    if (num1 > 0 && val1 > 0) {
+      for (let i = 1; i <= num1; i++) {
+        const venc = new Date(base1);
+        venc.setMonth(venc.getMonth() + (contrato.data_inicio_parcelas ? i : carencia + i));
         parcelas.push({
           contrato_id: contrato.id,
           empreendimento_id: contrato.empreendimento_id || '',
           comprador_id: contrato.comprador_id || '',
           numero_parcela: i,
-          valor_original: Math.round(valorParcela * 100) / 100,
-          valor_atualizado: Math.round(valorParcela * 100) / 100,
+          valor_original: Math.round(val1 * 100) / 100,
+          valor_atualizado: Math.round(val1 * 100) / 100,
           indice_id: contrato.indice_id || '',
-          mes_base_indice: dataBase.toISOString().slice(0, 7),
+          mes_base_indice: base1.toISOString().slice(0, 7),
           data_vencimento: venc.toISOString().split('T')[0],
           status: 'pendente',
         });
       }
     }
+
+    // Conjunto 2
+    const num2 = contrato.num_parcelas_2 || 0;
+    const val2 = Number(contrato.valor_parcela_2) || 0;
+    const base2 = contrato.data_inicio_parcelas_2 ? new Date(contrato.data_inicio_parcelas_2) : dataBase;
+    if (num2 > 0 && val2 > 0) {
+      for (let i = 1; i <= num2; i++) {
+        const venc = new Date(base2);
+        venc.setMonth(venc.getMonth() + i);
+        parcelas.push({
+          contrato_id: contrato.id,
+          empreendimento_id: contrato.empreendimento_id || '',
+          comprador_id: contrato.comprador_id || '',
+          numero_parcela: 200 + i,
+          valor_original: Math.round(val2 * 100) / 100,
+          valor_atualizado: Math.round(val2 * 100) / 100,
+          indice_id: contrato.indice_id || '',
+          mes_base_indice: base2.toISOString().slice(0, 7),
+          data_vencimento: venc.toISOString().split('T')[0],
+          status: 'pendente',
+        });
+      }
+    }
+
     if (valorEntrada > 0) {
       parcelas.push({
         contrato_id: contrato.id,
@@ -208,7 +235,7 @@ export default function Contratos() {
     const parcelasWithEmpresa = parcelas.map(p => ({ ...p, empresa_id: user.empresa_id }));
     await base44.entities.Parcela.bulkCreate(parcelasWithEmpresa);
     await base44.entities.Evento.bulkCreate(parcelasWithEmpresa.map(p => ({
-      titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : (p.numero_parcela >= 900 ? 'Reforço #' + (p.numero_parcela - 900) : '#' + p.numero_parcela)}`,
+      titulo: `Vencimento Parcela ${p.numero_parcela === 0 ? 'Entrada' : (p.numero_parcela >= 900 ? 'Reforço #' + (p.numero_parcela - 900) : (p.numero_parcela >= 200 ? 'C2 #' + (p.numero_parcela - 200) : '#' + p.numero_parcela))}`,
       tipo: 'vencimento_parcela',
       data_hora: new Date(p.data_vencimento + 'T10:00:00').toISOString(),
       empreendimento_id: p.empreendimento_id,
@@ -375,10 +402,25 @@ export default function Contratos() {
             </div>
             <div><Label>Valor Total *</Label><MoneyInput value={form.valor_total} onChange={v => setForm(f => ({ ...f, valor_total: v }))} /></div>
             <div><Label>Valor de Entrada</Label><MoneyInput value={form.valor_entrada} onChange={v => setForm(f => ({ ...f, valor_entrada: v }))} /></div>
-            <div><Label>Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
-            <div><Label>Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
+            <div className="col-span-2 border-t border-slate-100 pt-3">
+              <Label className="mb-2 block">Parcelas</Label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Conjunto 1</p>
+                  <div><Label className="text-xs text-slate-500">Nº de Parcelas</Label><Input type="number" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} /></div>
+                  <div><Label className="text-xs text-slate-500">Valor da Parcela</Label><MoneyInput value={form.valor_parcela} onChange={v => setForm(f => ({ ...f, valor_parcela: v }))} /></div>
+                  <div><Label className="text-xs text-slate-500">Data de Início</Label><Input type="date" value={form.data_inicio_parcelas} onChange={e => setForm(f => ({ ...f, data_inicio_parcelas: e.target.value }))} /></div>
+                </div>
+                <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Conjunto 2</p>
+                  <div><Label className="text-xs text-slate-500">Nº de Parcelas</Label><Input type="number" value={form.num_parcelas_2} onChange={e => setForm(f => ({ ...f, num_parcelas_2: e.target.value }))} /></div>
+                  <div><Label className="text-xs text-slate-500">Valor da Parcela</Label><MoneyInput value={form.valor_parcela_2} onChange={v => setForm(f => ({ ...f, valor_parcela_2: v }))} /></div>
+                  <div><Label className="text-xs text-slate-500">Data de Início</Label><Input type="date" value={form.data_inicio_parcelas_2} onChange={e => setForm(f => ({ ...f, data_inicio_parcelas_2: e.target.value }))} /></div>
+                </div>
+              </div>
+            </div>
             <ReforcosSection reforcos={form.reforcos || []} onChange={r => setForm(f => ({ ...f, reforcos: r }))} />
-            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={(Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0)} disabled /></div>
+            <div><Label>Saldo Restante (pago/financiado)</Label><MoneyInput value={(Number(form.valor_total) || 0) - (Number(form.valor_entrada) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (Number(form.num_parcelas_2) || 0) * (Number(form.valor_parcela_2) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0)} disabled /></div>
             <div>
               <Label>Índice de Atualização</Label>
               <Select value={form.indice_id} onValueChange={v => setForm(f => ({ ...f, indice_id: v }))}>

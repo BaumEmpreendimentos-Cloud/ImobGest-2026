@@ -42,6 +42,24 @@
       "type": "number",
       "title": "Valor da Parcela"
     },
+    "num_parcelas_2": {
+      "type": "number",
+      "title": "N\u00ba de Parcelas (Conjunto 2)"
+    },
+    "valor_parcela_2": {
+      "type": "number",
+      "title": "Valor da Parcela (Conjunto 2)"
+    },
+    "data_inicio_parcelas": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de In\u00edcio (Conjunto 1)"
+    },
+    "data_inicio_parcelas_2": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de In\u00edcio (Conjunto 2)"
+    },
     "saldo_restante": {
       "type": "number",
       "title": "Saldo Restante (Pago/Financiado)"
