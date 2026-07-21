@@ -99,7 +99,13 @@ export default function Financeiro() {
 
     if (editing) {
       await base44.entities.LancamentoFinanceiro.update(editing.id, base);
-    } else if (form.condicao_pagamento === 'parcelado' && Number(form.num_parcelas) > 1) {
+      setDialogOpen(false);
+      loadData();
+      return;
+    }
+
+    // ----- Criação com UI otimista (atualização instantânea + rollback em erro) -----
+    if (form.condicao_pagamento === 'parcelado' && Number(form.num_parcelas) > 1) {
       const numParc = Number(form.num_parcelas);
       const valorParcela = Math.round((valor / numParc) * 100) / 100;
       const baseDate = form.data_vencimento ? new Date(form.data_vencimento + 'T00:00:00') : new Date();
@@ -118,17 +124,37 @@ export default function Financeiro() {
           parcela_total: numParc,
         });
       }
-      await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+      const tempIds = lancamentos.map((_, i) => `temp_${Date.now()}_${i}`);
+      const optimistic = lancamentos.map((l, i) => ({ ...l, id: tempIds[i], created_date: new Date().toISOString() }));
+      setItems(prev => [...optimistic, ...prev]);
+      setDialogOpen(false);
+      try {
+        const created = await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+        setItems(prev => {
+          const without = prev.filter(x => !tempIds.includes(x.id));
+          const real = Array.isArray(created) && created.length
+            ? created
+            : optimistic.map((o, i) => ({ ...o, id: tempIds[i] }));
+          return [...real, ...without];
+        });
+      } catch (e) {
+        setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
+        alert('Erro ao criar lançamentos.');
+      }
     } else {
-      await base44.entities.LancamentoFinanceiro.create({
-        ...base,
-        condicao_pagamento: 'a_vista',
-        parcela_numero: 1,
-        parcela_total: 1,
-      });
+      const payload = { ...base, condicao_pagamento: 'a_vista', parcela_numero: 1, parcela_total: 1 };
+      const tempId = `temp_${Date.now()}`;
+      const optimistic = { ...payload, id: tempId, created_date: new Date().toISOString() };
+      setItems(prev => [optimistic, ...prev]);
+      setDialogOpen(false);
+      try {
+        const created = await base44.entities.LancamentoFinanceiro.create(payload);
+        setItems(prev => prev.map(x => x.id === tempId ? (created || optimistic) : x));
+      } catch (e) {
+        setItems(prev => prev.filter(x => x.id !== tempId));
+        alert('Erro ao criar lançamento.');
+      }
     }
-    setDialogOpen(false);
-    loadData();
   };
 
   const handleFornSaved = (novoForn) => {
@@ -158,17 +184,23 @@ export default function Financeiro() {
     const { item, linked, hasNota } = deleteConf;
     setDeleteConf(prev => ({ ...prev, open: false }));
     const ids = linked.map(l => l.id);
-    if (hasNota && item.numero_nota) {
-      await Promise.all([
-        base44.entities.LancamentoFinanceiro.deleteMany({ numero_nota: item.numero_nota }),
-        base44.entities.ItemNota.deleteMany({ numero_nota: item.numero_nota }),
-      ]);
-    } else if (ids.length > 1) {
-      await base44.entities.LancamentoFinanceiro.deleteMany({ id: { $in: ids } });
-    } else {
-      await base44.entities.LancamentoFinanceiro.delete(item.id);
+    const snapshot = items;
+    setItems(prev => prev.filter(l => !ids.includes(l.id)));
+    try {
+      if (hasNota && item.numero_nota) {
+        await Promise.all([
+          base44.entities.LancamentoFinanceiro.deleteMany({ numero_nota: item.numero_nota }),
+          base44.entities.ItemNota.deleteMany({ numero_nota: item.numero_nota }),
+        ]);
+      } else if (ids.length > 1) {
+        await base44.entities.LancamentoFinanceiro.deleteMany({ id: { $in: ids } });
+      } else {
+        await base44.entities.LancamentoFinanceiro.delete(item.id);
+      }
+    } catch (e) {
+      setItems(snapshot);
+      alert('Erro ao excluir lançamento(s).');
     }
-    loadData();
   };
 
   const estornar = async (l) => {

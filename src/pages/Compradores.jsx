@@ -47,22 +47,39 @@ export default function Compradores() {
     const payload = { ...form, renda: Number(form.renda) || 0 };
     if (editing) {
       await base44.entities.Comprador.update(editing.id, payload);
-    } else {
-      if (!user?.empresa_id) {
-        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
-        return;
-      }
-      payload.empresa_id = user.empresa_id;
-      await base44.entities.Comprador.create(payload);
+      setDialogOpen(false);
+      loadData();
+      return;
     }
+    if (!user?.empresa_id) {
+      alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
+      return;
+    }
+    // Criação com UI otimista (inclusão instantânea + rollback em erro)
+    const fullPayload = { ...payload, empresa_id: user.empresa_id };
+    const tempId = `temp_${Date.now()}`;
+    const optimistic = { ...fullPayload, id: tempId, created_date: new Date().toISOString() };
+    setItems(prev => [optimistic, ...prev]);
     setDialogOpen(false);
-    loadData();
+    try {
+      const created = await base44.entities.Comprador.create(fullPayload);
+      setItems(prev => prev.map(c => c.id === tempId ? (created || optimistic) : c));
+    } catch (e) {
+      setItems(prev => prev.filter(c => c.id !== tempId));
+      alert('Erro ao cadastrar comprador.');
+    }
   };
 
   const handleDelete = async (id) => {
     if (!confirm('Excluir este comprador?')) return;
-    await base44.entities.Comprador.delete(id);
-    loadData();
+    const snapshot = items;
+    setItems(prev => prev.filter(c => c.id !== id));
+    try {
+      await base44.entities.Comprador.delete(id);
+    } catch (e) {
+      setItems(snapshot);
+      alert('Erro ao excluir comprador.');
+    }
   };
 
   const filtered = items.filter(c =>

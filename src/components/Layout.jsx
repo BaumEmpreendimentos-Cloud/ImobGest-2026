@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
-import { canAccessPath, isNavItemVisible, ROLE_LABELS } from '@/lib/acesso';
+import { canAccessPath, isNavItemVisible, ROLE_LABELS, getHomePage } from '@/lib/acesso';
 import { base44 } from '@/api/base44Client';
 import MobileTabBar from './MobileTabBar';
 import PageTransition from './PageTransition';
@@ -10,7 +10,7 @@ import { Image } from '@/components/ui/image';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, LineChart, Upload, Menu, ChevronRight, FileUp, Layers,
+  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers,
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard
 } from 'lucide-react';
 
@@ -120,6 +120,9 @@ export default function Layout() {
 
   const itemVisible = (path) => isNavItemVisible(user, path);
   const podeAcessarAtual = canAccessPath(user, location.pathname);
+  const homePath = getHomePage(user);
+  const rootTabPaths = [homePath, '/empreendimentos', '/financeiro', '/agenda'];
+  const isSubPage = !rootTabPaths.includes(location.pathname);
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
@@ -232,14 +235,25 @@ export default function Layout() {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Mobile header */}
         <header className="lg:hidden flex items-center justify-between px-3 py-2 bg-[#1B3A5C] flex-shrink-0 pt-safe">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Abrir menu"
-            className="text-white p-2 -ml-1 touch-manipulation flex items-center justify-center min-w-[44px] min-h-[44px]"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
+          {isSubPage ? (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Voltar"
+              className="text-white p-2 -ml-1 touch-manipulation flex items-center justify-center min-w-[44px] min-h-[44px]"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Abrir menu"
+              className="text-white p-2 -ml-1 touch-manipulation flex items-center justify-center min-w-[44px] min-h-[44px]"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+          )}
           <div className="flex items-center gap-2 pr-1">
             <Image
               src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"

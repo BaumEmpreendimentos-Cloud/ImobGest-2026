@@ -33,6 +33,14 @@ export default function MobileTabBar() {
             <Link
               key={t.label}
               to={t.path}
+              onClick={(e) => {
+                if (location.pathname === t.path) {
+                  e.preventDefault();
+                  const main = document.querySelector('main');
+                  if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 flex-1 no-select transition-colors',
                 active ? 'text-[#E07B39]' : 'text-slate-400'
