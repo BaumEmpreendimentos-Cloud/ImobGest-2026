@@ -2,18 +2,23 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Building2, Wallet, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const tabs = [
-  { label: 'Início', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
-  { label: 'Financeiro', path: '/financeiro', icon: Wallet },
-  { label: 'Agenda', path: '/agenda', icon: Calendar },
-];
+import { useAuth } from '@/lib/AuthContext';
+import { getHomePage } from '@/lib/acesso';
 
 export default function MobileTabBar() {
   const location = useLocation();
-  const isActive = (path) =>
-    path === '/dashboard' ? location.pathname === '/dashboard' : location.pathname.startsWith(path);
+  const { user } = useAuth();
+  const homePath = getHomePage(user);
+
+  const tabs = [
+    { label: 'Início', path: homePath, icon: LayoutDashboard, isHome: true },
+    { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
+    { label: 'Financeiro', path: '/financeiro', icon: Wallet },
+    { label: 'Agenda', path: '/agenda', icon: Calendar },
+  ];
+
+  const isActive = (t) =>
+    t.isHome ? location.pathname === t.path : location.pathname.startsWith(t.path);
 
   return (
     <nav
@@ -23,10 +28,10 @@ export default function MobileTabBar() {
       <div className="flex items-stretch justify-around h-14">
         {tabs.map((t) => {
           const Icon = t.icon;
-          const active = isActive(t.path);
+          const active = isActive(t);
           return (
             <Link
-              key={t.path}
+              key={t.label}
               to={t.path}
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 flex-1 no-select transition-colors',

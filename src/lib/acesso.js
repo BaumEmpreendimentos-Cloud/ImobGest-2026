@@ -102,6 +102,15 @@ export function getAccessiblePaths(user) {
   return new Set([...base, ...extras]);
 }
 
+// Página inicial por perfil: gestores veem o Dashboard, demais roles vão para Lançamentos,
+// e corretores (sem acesso ao financeiro) caem no Estoque.
+export function getHomePage(user) {
+  const role = user?.role || 'usuario';
+  if (role === 'admin' || role === 'gestor') return '/dashboard';
+  if (role === 'corretor') return '/estoque';
+  return '/financeiro';
+}
+
 export function isNavItemVisible(user, path) {
   const accessible = getAccessiblePaths(user);
   return [...accessible].some((r) => r === path || r.startsWith(path + '/'));

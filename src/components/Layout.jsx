@@ -220,7 +220,7 @@ export default function Layout() {
 
       {/* Mobile sidebar overlay */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-[60] flex">
           <div className="w-60 bg-[#1B3A5C] flex-shrink-0 pt-safe">
             <SidebarContent />
           </div>
@@ -231,8 +231,16 @@ export default function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Mobile header */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#1B3A5C] flex-shrink-0 pt-safe">
-          <div className="flex items-center gap-2">
+        <header className="lg:hidden flex items-center justify-between px-3 py-2 bg-[#1B3A5C] flex-shrink-0 pt-safe">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Abrir menu"
+            className="text-white p-2 -ml-1 touch-manipulation flex items-center justify-center min-w-[44px] min-h-[44px]"
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+          <div className="flex items-center gap-2 pr-1">
             <Image
               src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
               alt="Prumo Web"
@@ -241,9 +249,7 @@ export default function Layout() {
             />
             <span className="text-white font-bold text-sm">Prumo Web</span>
           </div>
-          <button onClick={() => setMobileOpen(true)} className="text-white p-1">
-            <Menu className="w-5 h-5" />
-          </button>
+          <div className="w-11" aria-hidden="true" />
         </header>
 
         <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
