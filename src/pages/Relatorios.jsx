@@ -5,7 +5,6 @@ import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2 } from 'lucide-r
 import { formatCurrency, statusLabels } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DREConsolidado from '@/components/relatorios/DREConsolidado';
-import RelatorioEvolucao from '@/components/relatorios/RelatorioEvolucao';
 
 export default function Relatorios() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -182,13 +181,6 @@ export default function Relatorios() {
         />
       </div>
 
-      {/* Relatório de Evolução */}
-      <div className="mt-6">
-        <RelatorioEvolucao
-          empreendimentos={selectedEmp === 'all' ? empreendimentos : empreendimentos.filter(e => e.id === selectedEmp)}
-          lancamentos={filteredLans}
-        />
-      </div>
     </div>
   );
 }

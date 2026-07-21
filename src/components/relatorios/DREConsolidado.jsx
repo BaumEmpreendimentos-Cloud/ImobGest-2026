@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, HardHat, Briefcase, PieChart } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, HardHat, Briefcase, PieChart, ArrowUpRight } from 'lucide-react';
 import { formatCurrency, formatPercent, statusLabels } from '@/lib/format';
-import CustosPorFaseObra from '@/components/relatorios/CustosPorFaseObra';
+import EvolucaoProjetoTable from '@/components/relatorios/EvolucaoProjetoTable';
 
 export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota, fornecedores }) {
   const [expanded, setExpanded] = useState({});
@@ -234,7 +235,20 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                     </div>
                   </div>
                 </div>
-                <CustosPorFaseObra empreendimentoId={emp.id} lancamentos={lancamentos} itensNota={itensNota} fornecedores={fornecedores} />
+                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} />
+
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-700">Custos por Insumos</p>
+                    <p className="text-xs text-slate-400">Detalhamento por material e fornecedor</p>
+                  </div>
+                  <Link
+                    to={`/custos-materiais/${emp.id}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#E07B39] hover:underline"
+                  >
+                    Ver detalhes <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                </div>
               </div>
             )}
           </div>
