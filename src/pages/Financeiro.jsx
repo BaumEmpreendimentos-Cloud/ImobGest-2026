@@ -42,6 +42,7 @@ export default function Financeiro() {
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterMes, setFilterMes] = useState('');
+  const [filterForn, setFilterForn] = useState('all');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
@@ -226,6 +227,7 @@ export default function Financeiro() {
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
     (filterStatus === 'all' || l.status === filterStatus) &&
+    (filterForn === 'all' || l.fornecedor_id === filterForn) &&
     (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
 
@@ -294,6 +296,13 @@ export default function Financeiro() {
             <SelectItem value="all">Todos Status</SelectItem>
             <SelectItem value="pendente">Pendente</SelectItem>
             <SelectItem value="pago">Pago</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterForn} onValueChange={setFilterForn}>
+          <SelectTrigger className="w-48"><SelectValue placeholder="Fornecedor" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos Fornecedores</SelectItem>
+            {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1">
