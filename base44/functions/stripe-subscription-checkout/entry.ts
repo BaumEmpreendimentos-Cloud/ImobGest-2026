@@ -3,9 +3,9 @@ import Stripe from 'npm:stripe@17.3.1';
 
 // Preços recorrentes mensais criados no Stripe (produto ImobGest - Assinatura Mensal)
 const PRECOS = {
-  basico: 'price_1TvOwpImE7Iwn2Yov4lWcsBM',
-  profissional: 'price_1TvOwpImE7Iwn2YoltzmSEO6',
-  master: 'price_1TvOwpImE7Iwn2YoJqaSojTp',
+  basico: 'price_1Tvg7EAIy04OlhpW8RmkmXc3',
+  profissional: 'price_1Tvg7EAIy04OlhpWIF38sBu6',
+  master: 'price_1Tvg7EAIy04OlhpW7kHaDdjV',
 };
 
 Deno.serve(async (req) => {
