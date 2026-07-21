@@ -13,7 +13,7 @@ const emptyForm = {
   nome: 'INCC', mes_referencia: '', valor: '', valor_acumulado: '', descricao: ''
 };
 
-const CORES = { INCC: '#E07B39', IPCA: '#1B3A5C', 'IGP-M': '#7c3aed', SELIC: '#059669', outros: '#6b7280' };
+const CORES = { INCC: '#E07B39', IPCA: '#1B3A5C', CDI: '#0891b2', 'IGP-M': '#7c3aed', SELIC: '#059669', outros: '#6b7280' };
 
 export default function Indices() {
   const [items, setItems] = useState([]);
@@ -158,6 +158,7 @@ export default function Indices() {
                 <SelectContent>
                   <SelectItem value="INCC">INCC</SelectItem>
                   <SelectItem value="IPCA">IPCA</SelectItem>
+                  <SelectItem value="CDI">CDI</SelectItem>
                   <SelectItem value="IGP-M">IGP-M</SelectItem>
                   <SelectItem value="SELIC">SELIC</SelectItem>
                   <SelectItem value="outros">Outros</SelectItem>

@@ -1,11 +1,16 @@
 import React from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { FileSpreadsheet } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
 import ImportarLancamentos from './ImportarLancamentos';
 import ImportarNotas from './ImportarNotas';
 import ImportarFornecedores from './ImportarFornecedores';
+import ImportarIndices from './ImportarIndices';
 
 export default function Importacoes() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   return (
     <div className="max-w-5xl mx-auto">
       <div className="p-6 lg:p-8 pb-0">
@@ -15,7 +20,7 @@ export default function Importacoes() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Importações</h1>
-            <p className="text-slate-500 text-sm">Importe lançamentos, notas fiscais e fornecedores via planilha</p>
+            <p className="text-slate-500 text-sm">Importe lançamentos, notas fiscais, fornecedores{isAdmin ? ' e índices monetários' : ''} via planilha</p>
           </div>
         </div>
       </div>
@@ -25,6 +30,7 @@ export default function Importacoes() {
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
           <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
           <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
+          {isAdmin && <TabsTrigger value="indices">Índices</TabsTrigger>}
         </TabsList>
         <TabsContent value="lancamentos" className="mt-0">
           <ImportarLancamentos />
@@ -35,6 +41,11 @@ export default function Importacoes() {
         <TabsContent value="fornecedores" className="mt-0">
           <ImportarFornecedores />
         </TabsContent>
+        {isAdmin && (
+          <TabsContent value="indices" className="mt-0">
+            <ImportarIndices />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
