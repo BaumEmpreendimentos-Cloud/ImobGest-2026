@@ -173,7 +173,7 @@ export default function ExtratoContrato() {
         saldo -= valorPago;
         extrato.push({
           data: p.data_pagamento,
-          descricao: p.numero_parcela >= 500 ? 'Amortização Extraordinária' : `Pagamento parcela ${p.numero_parcela}`,
+          descricao: p.numero_parcela >= 500 ? `Amortização Extraordinária${p.descricao ? ' — ' + p.descricao : ''}` : `Pagamento parcela ${p.numero_parcela}`,
           valor: -valorPago,
           tipo: p.numero_parcela >= 500 ? 'amortizacao' : 'pagamento',
           saldo,

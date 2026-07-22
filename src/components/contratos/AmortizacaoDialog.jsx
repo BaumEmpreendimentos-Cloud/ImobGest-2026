@@ -14,6 +14,7 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
   const [valor, setValor] = useState(0);
   const [data, setData] = useState(new Date().toISOString().split('T')[0]);
   const [modalidade, setModalidade] = useState('reduzir_prazo');
+  const [descricao, setDescricao] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
         setValor(0);
         setData(new Date().toISOString().split('T')[0]);
         setModalidade('reduzir_prazo');
+        setDescricao('');
       };
       load();
     }
@@ -60,6 +62,7 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
         status: 'paga',
         indice_id: contrato.indice_id || '',
         mes_base_indice: contrato.data_assinatura?.slice(0, 7) || '',
+        descricao: descricao.trim() || undefined,
       });
 
       if (modalidade === 'reduzir_prazo') {
@@ -138,6 +141,16 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
                 <SelectItem value="reduzir_parcela">Reduzir Valor das Parcelas</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="col-span-2">
+            <Label>Descrição (opcional)</Label>
+            <Input
+              value={descricao}
+              onChange={e => setDescricao(e.target.value.slice(0, 30))}
+              maxLength={30}
+              placeholder="Breve relato sobre a amortização"
+            />
+            <p className="text-[10px] text-slate-400 mt-0.5">{descricao.length}/30 caracteres — será exibido no extrato</p>
           </div>
         </div>
         <div className="bg-blue-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
