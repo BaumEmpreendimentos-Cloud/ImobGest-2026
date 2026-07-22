@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, BarChart3 } from 'lucide-react';
 import { formatPercent } from '@/lib/format';
+import MonthInput from '@/components/ui/month-input';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 const emptyForm = {
@@ -39,6 +40,7 @@ export default function Indices() {
   const openCreate = () => { setForm({ ...emptyForm, mes_referencia: new Date().toISOString().slice(0, 7) }); setDialogOpen(true); };
 
   const handleSave = async () => {
+    if (!/^\d{4}-\d{2}$/.test(form.mes_referencia)) { alert('Informe um mês válido no formato MM/AAAA.'); return; }
     const payload = { ...form, valor: Number(form.valor) || 0, valor_acumulado: Number(form.valor_acumulado) || 0 };
     await base44.entities.IndiceMonetario.create(payload);
     setDialogOpen(false);
@@ -54,10 +56,12 @@ export default function Indices() {
   const colunasVisiveis = filterNome === 'all' ? colunas : colunas.filter(c => c === filterNome);
 
   // Agrupa por mês: mes_referencia -> { mes, [indiceNome]: { id, valor, valor_acumulado, descricao } }
+  const normalizeMes = (m) => (m || '').replace('/', '-');
+  const formatMes = (m) => { const p = normalizeMes(m).split('-'); return p.length === 2 ? `${p[1]}/${p[0]}` : m; };
   const mesesMap = {};
   items.forEach(i => {
-    const m = i.mes_referencia;
-    if (!m) return;
+    const m = normalizeMes(i.mes_referencia);
+    if (!/^\d{4}-\d{2}$/.test(m)) return;
     if (!mesesMap[m]) mesesMap[m] = { mes: m };
     if (i.nome) mesesMap[m][i.nome] = { id: i.id, valor: i.valor, valor_acumulado: i.valor_acumulado, descricao: i.descricao };
   });
@@ -66,9 +70,10 @@ export default function Indices() {
   // Gráfico (acumulado/valor) — série histórica
   const mergedChart = {};
   items.forEach(i => {
-    if (!i.mes_referencia) return;
-    if (!mergedChart[i.mes_referencia]) mergedChart[i.mes_referencia] = { mes: i.mes_referencia };
-    mergedChart[i.mes_referencia][i.nome] = i.valor_acumulado || i.valor;
+    const m = normalizeMes(i.mes_referencia);
+    if (!/^\d{4}-\d{2}$/.test(m)) return;
+    if (!mergedChart[m]) mergedChart[m] = { mes: m };
+    mergedChart[m][i.nome] = i.valor_acumulado || i.valor;
   });
   const chartFinal = Object.values(mergedChart).sort((a, b) => a.mes.localeCompare(b.mes));
 
@@ -135,7 +140,7 @@ export default function Indices() {
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartFinal}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" />
+              <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={formatMes} />
               <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
               <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -167,7 +172,7 @@ export default function Indices() {
             <tbody className="divide-y divide-slate-50">
               {meses.map(row => (
                 <tr key={row.mes} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-medium text-slate-700 whitespace-nowrap">{row.mes}</td>
+                  <td className="px-4 py-2 font-medium text-slate-700 whitespace-nowrap">{formatMes(row.mes)}</td>
                   {colunasVisiveis.map(n => {
                     const cell = row[n];
                     return (
@@ -209,7 +214,7 @@ export default function Indices() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Mês Referência (YYYY-MM) *</Label><Input value={form.mes_referencia} onChange={e => setForm(f => ({ ...f, mes_referencia: e.target.value }))} placeholder="2026-01" /></div>
+            <div><Label>Mês Referência (MM/AAAA) *</Label><MonthInput value={form.mes_referencia} onChange={v => setForm(f => ({ ...f, mes_referencia: v }))} /></div>
             <div><Label>Variação Mensal (%) *</Label><Input type="number" step="0.01" value={form.valor} onChange={e => setForm(f => ({ ...f, valor: e.target.value }))} /></div>
             <div><Label>Valor Acumulado (%)</Label><Input type="number" step="0.01" value={form.valor_acumulado} onChange={e => setForm(f => ({ ...f, valor_acumulado: e.target.value }))} /></div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
@@ -224,7 +229,7 @@ export default function Indices() {
       {/* Dialog: editar todos os índices de um mês */}
       <Dialog open={!!editMes} onOpenChange={(v) => !v && setEditMes(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Editar Índices — {editMes}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Editar Índices — {formatMes(editMes)}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             {Object.entries(editForm).length === 0 && <p className="text-sm text-slate-400">Nenhum índice para editar neste mês.</p>}
             {Object.entries(editForm).map(([nome, f]) => (
