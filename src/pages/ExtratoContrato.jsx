@@ -6,7 +6,7 @@ import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/fo
 import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert, TrendingDown } from 'lucide-react';
 import AmortizacaoDialog from '@/components/contratos/AmortizacaoDialog';
 
-const INDICE_NAMES = ['INCC', 'IPCA', 'IGP-M', 'SELIC', 'outros'];
+const INDICE_NAMES = ['INCC', 'IPCA', 'CDI', 'IGP-M', 'SELIC', 'outros'];
 
 function firstBusinessDay(year, month) {
   const date = new Date(year, month, 1);
