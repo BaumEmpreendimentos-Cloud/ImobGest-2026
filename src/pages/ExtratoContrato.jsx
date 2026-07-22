@@ -72,7 +72,10 @@ export default function ExtratoContrato() {
   const indiceNome = INDICE_NAMES.includes(contrato.indice_id) ? contrato.indice_id : (indices[0]?.nome || '');
 
   const indexMap = {};
-  indices.forEach(i => { indexMap[i.mes_referencia] = i.valor || 0; });
+  indices.forEach(i => {
+    const ref = (i.mes_referencia || '').replace('/', '-');
+    if (/^\d{4}-\d{2}$/.test(ref)) indexMap[ref] = i.valor || 0;
+  });
 
   const paidParcels = parcelas
     .filter(p => p.status === 'paga' && p.data_pagamento)
