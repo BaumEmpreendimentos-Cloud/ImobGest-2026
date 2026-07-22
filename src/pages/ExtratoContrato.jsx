@@ -3,9 +3,10 @@ import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
-import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert, TrendingDown, Ban } from 'lucide-react';
+import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, ShieldAlert, TrendingDown, CalendarClock } from 'lucide-react';
 import AmortizacaoDialog from '@/components/contratos/AmortizacaoDialog';
-import CancelarParcelasDialog from '@/components/contratos/CancelarParcelasDialog';
+import ReprogramarParcelasDialog from '@/components/contratos/ReprogramarParcelasDialog';
+import { useAuth } from '@/lib/AuthContext';
 
 const INDICE_NAMES = ['INCC', 'IPCA', 'CDI', 'IGP-M', 'SELIC', 'outros'];
 
@@ -23,9 +24,11 @@ export default function ExtratoContrato() {
   const [parcelas, setParcelas] = useState([]);
   const [indices, setIndices] = useState([]);
   const [comprador, setComprador] = useState(null);
+  const { user } = useAuth();
+  const canReprogramar = user?.role === 'admin' || user?.role === 'gestor';
   const [loading, setLoading] = useState(true);
   const [amortOpen, setAmortOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reprogramarOpen, setReprogramarOpen] = useState(false);
 
   const loadData = async (skipLoading) => {
     if (!skipLoading) setLoading(true);
@@ -179,23 +182,6 @@ export default function ExtratoContrato() {
     }
   }
 
-  const cancelledParcels = parcelas
-    .filter(p => p.status === 'cancelada')
-    .sort((a, b) => new Date(a.data_cancelamento || a.data_vencimento) - new Date(b.data_cancelamento || b.data_vencimento));
-  if (cancelledParcels.length > 0) {
-    const totalCancelado = cancelledParcels.reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
-    saldo += totalCancelado;
-    const ultimaData = cancelledParcels[cancelledParcels.length - 1].data_cancelamento || cancelledParcels[cancelledParcels.length - 1].data_vencimento;
-    const motivos = Array.from(new Set(cancelledParcels.map(p => p.motivo_cancelamento).filter(Boolean)));
-    extrato.push({
-      data: ultimaData,
-      descricao: `Cancelamento de ${cancelledParcels.length} parcela(s)${motivos.length ? ' — ' + motivos.join('; ') : ''}`,
-      valor: totalCancelado,
-      tipo: 'cancelamento',
-      saldo,
-    });
-  }
-
   const totalPago = extrato.filter(e => e.tipo === 'pagamento' || e.tipo === 'amortizacao').reduce((s, e) => s + Math.abs(e.valor), 0);
   const totalAtualizacoes = extrato.filter(e => e.tipo === 'atualizacao').reduce((s, e) => s + e.valor, 0);
   const todayStr = new Date().toISOString().split('T')[0];
@@ -216,9 +202,9 @@ export default function ExtratoContrato() {
         </div>
         {contrato.status !== 'rescindido' && (
           <div className="ml-auto flex gap-2">
-            {futureParcels.length > 0 && (
-              <Button onClick={() => setCancelOpen(true)} variant="outline" className="text-red-600 border-red-200 hover:bg-red-50">
-                <Ban className="w-4 h-4 mr-1" /> Cancelar Parcelas
+            {futureParcels.length > 0 && canReprogramar && (
+              <Button onClick={() => setReprogramarOpen(true)} variant="outline" className="text-[#E07B39] border-[#E07B39]/30 hover:bg-[#E07B39]/10">
+                <CalendarClock className="w-4 h-4 mr-1" /> Reprogramar Parcelas
               </Button>
             )}
             <Button onClick={() => setAmortOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
@@ -302,7 +288,6 @@ export default function ExtratoContrato() {
                     {row.tipo === 'atualizacao' && <TrendingUp className="w-3 h-3 inline mr-1 text-blue-500" />}
                     {row.tipo === 'pagamento' && <ArrowDownCircle className="w-3 h-3 inline mr-1 text-green-500" />}
                     {row.tipo === 'amortizacao' && <TrendingDown className="w-3 h-3 inline mr-1 text-blue-500" />}
-                    {row.tipo === 'cancelamento' && <Ban className="w-3 h-3 inline mr-1 text-red-500" />}
                     {row.descricao}
                   </td>
                   <td className="px-4 py-2 text-right text-blue-600 tabular-nums">{row.valor > 0 ? formatCurrency(row.valor) : '—'}</td>
@@ -350,11 +335,11 @@ export default function ExtratoContrato() {
         onOpenChange={setAmortOpen}
         onAmortized={() => loadData(true)}
       />
-      <CancelarParcelasDialog
+      <ReprogramarParcelasDialog
         contrato={contrato}
-        open={cancelOpen}
-        onOpenChange={setCancelOpen}
-        onCanceled={() => loadData(true)}
+        open={reprogramarOpen}
+        onOpenChange={setReprogramarOpen}
+        onSaved={() => loadData(true)}
       />
     </div>
   );
