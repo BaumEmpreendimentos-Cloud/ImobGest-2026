@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { canAccessPath, isNavItemVisible, ROLE_LABELS, getHomePage } from '@/lib/acesso';
 import { base44 } from '@/api/base44Client';
+import { APP_VERSION, BUILD_DATE } from '@/lib/version';
 import MobileTabBar from './MobileTabBar';
 import PageTransition from './PageTransition';
 import { Image } from '@/components/ui/image';
@@ -210,6 +211,7 @@ export default function Layout() {
           Sair
         </button>
         <p className="text-white/40 text-[10px] text-center">© 2026 Prumo Web</p>
+        <p className="text-white/30 text-[9px] text-center tabular-nums">{APP_VERSION} · {BUILD_DATE}</p>
       </div>
     </div>
   );
