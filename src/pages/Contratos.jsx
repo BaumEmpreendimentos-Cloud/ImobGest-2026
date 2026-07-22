@@ -20,10 +20,21 @@ const emptyForm = {
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
   valor_parcela: '', num_parcelas_2: '', valor_parcela_2: '',
   data_inicio_parcelas: '', data_inicio_parcelas_2: '',
-  saldo_restante: '', indice_id: '', data_assinatura: '', data_entrega_prevista: '', carencia_meses: 0,
+  saldo_restante: '', indice_id: '', data_assinatura: '', data_base_atualizacao: '', data_entrega_prevista: '', carencia_meses: 0,
   comissao_tipo: 'percentual', comissao_percentual: '', comissao_valor: '',
   reforcos: [], status: 'aguardando_assinatura', observacoes: ''
 };
+
+function calcDataBaseAtualizacao(dataAssinatura) {
+  if (!dataAssinatura) return '';
+  const d = new Date(dataAssinatura + 'T00:00:00');
+  if (isNaN(d)) return '';
+  const base = new Date(d.getFullYear(), d.getMonth() + 2, 1);
+  const day = base.getDay();
+  if (day === 6) base.setDate(3);
+  else if (day === 0) base.setDate(2);
+  return base.toISOString().split('T')[0];
+}
 
 export default function Contratos() {
   const { user } = useAuth();
@@ -63,7 +74,7 @@ export default function Contratos() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_assinatura: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '', reforcos: item.reforcos || [] });
+    setForm({ ...emptyForm, ...item, valor_total: item.valor_total || '', valor_entrada: item.valor_entrada || '', num_parcelas: item.num_parcelas || '', valor_parcela: item.valor_parcela || '', saldo_restante: item.saldo_restante || '', data_assinatura: item.data_assinatura?.split('T')[0] || '', data_base_atualizacao: item.data_base_atualizacao?.split('T')[0] || '', data_entrega_prevista: item.data_entrega_prevista?.split('T')[0] || '', reforcos: item.reforcos || [] });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -428,12 +439,19 @@ export default function Contratos() {
                 <SelectContent>
                   <SelectItem value="INCC">INCC</SelectItem>
                   <SelectItem value="IPCA">IPCA</SelectItem>
+                  <SelectItem value="CDI">CDI</SelectItem>
                   <SelectItem value="IGP-M">IGP-M</SelectItem>
                   <SelectItem value="SELIC">SELIC</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div><Label>Data Assinatura</Label><Input type="date" value={form.data_assinatura} onChange={e => setForm(f => ({ ...f, data_assinatura: e.target.value }))} /></div>
+            <div>
+              <Label>Início Atualização Monetária</Label>
+              <Input type="date" value={form.data_base_atualizacao} onChange={e => setForm(f => ({ ...f, data_base_atualizacao: e.target.value }))} />
+              <button type="button" onClick={() => setForm(f => ({ ...f, data_base_atualizacao: calcDataBaseAtualizacao(f.data_assinatura) }))} className="text-xs text-[#E07B39] hover:underline mt-1 no-select">Calcular automaticamente</button>
+              <p className="text-[11px] text-slate-400 mt-0.5">1º dia útil do primeiro mês completo após a assinatura.</p>
+            </div>
             <div><Label>Previsão de Entrega</Label><Input type="date" value={form.data_entrega_prevista} onChange={e => setForm(f => ({ ...f, data_entrega_prevista: e.target.value }))} /></div>
             <div><Label>Carência (meses)</Label><Input type="number" value={form.carencia_meses} onChange={e => setForm(f => ({ ...f, carencia_meses: e.target.value }))} /></div>
             <div>

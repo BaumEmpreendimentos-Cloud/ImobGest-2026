@@ -5,8 +5,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Receipt, CheckCircle2, AlertCircle, DollarSign } from 'lucide-react';
+import { Receipt, CheckCircle2, AlertCircle, DollarSign, Pencil } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function Parcelas() {
   const [items, setItems] = useState([]);
@@ -15,8 +16,12 @@ export default function Parcelas() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterContrato, setFilterContrato] = useState('all');
+  const { user } = useAuth();
+  const canEditPaid = user?.role === 'admin' || user?.role === 'gestor';
   const [payDialog, setPayDialog] = useState(null);
   const [payForm, setPayForm] = useState({ valor_pago: '', data_pagamento: '', juros: 0, multa: 0 });
+  const [editDialog, setEditDialog] = useState(null);
+  const [editForm, setEditForm] = useState({ valor_original: '', valor_atualizado: '', valor_pago: '', data_vencimento: '', data_pagamento: '', juros: 0, multa: 0, status: 'paga' });
 
 
   const loadData = async () => {
@@ -65,6 +70,36 @@ export default function Parcelas() {
     };
     await base44.entities.Parcela.update(payDialog.id, payload);
     setPayDialog(null);
+    loadData();
+  };
+
+  const openEdit = (par) => {
+    setEditForm({
+      valor_original: par.valor_original ?? '',
+      valor_atualizado: par.valor_atualizado ?? '',
+      valor_pago: par.valor_pago ?? '',
+      data_vencimento: par.data_vencimento?.split('T')[0] || '',
+      data_pagamento: par.data_pagamento?.split('T')[0] || '',
+      juros: par.juros || 0,
+      multa: par.multa || 0,
+      status: par.status || 'paga',
+    });
+    setEditDialog(par);
+  };
+
+  const handleEditSave = async () => {
+    const payload = {
+      valor_original: Number(editForm.valor_original) || 0,
+      valor_atualizado: Number(editForm.valor_atualizado) || 0,
+      valor_pago: Number(editForm.valor_pago) || 0,
+      data_vencimento: editForm.data_vencimento,
+      data_pagamento: editForm.data_pagamento,
+      juros: Number(editForm.juros) || 0,
+      multa: Number(editForm.multa) || 0,
+      status: editForm.status,
+    };
+    await base44.entities.Parcela.update(editDialog.id, payload);
+    setEditDialog(null);
     loadData();
   };
 
@@ -146,11 +181,18 @@ export default function Parcelas() {
                     </span>
                   </td>
                   <td className="px-4 py-2 text-right">
-                    {p.status === 'pendente' && (
-                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => openPay(p)}>
-                        <DollarSign className="w-3 h-3 mr-1" /> Receber
-                      </Button>
-                    )}
+                    <div className="flex gap-1 justify-end">
+                      {p.status === 'pendente' && (
+                        <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => openPay(p)}>
+                          <DollarSign className="w-3 h-3 mr-1" /> Receber
+                        </Button>
+                      )}
+                      {p.status === 'paga' && canEditPaid && (
+                        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(p)}>
+                          <Pencil className="w-3 h-3 mr-1" /> Editar
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -183,6 +225,11 @@ export default function Parcelas() {
                     <DollarSign className="w-3 h-3 mr-1" /> Receber
                   </Button>
                 )}
+                {p.status === 'paga' && canEditPaid && (
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(p)}>
+                    <Pencil className="w-3 h-3 mr-1" /> Editar
+                  </Button>
+                )}
               </div>
             </div>
           );
@@ -211,6 +258,47 @@ export default function Parcelas() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setPayDialog(null)}>Cancelar</Button>
             <Button onClick={handlePay} className="bg-green-600 hover:bg-green-700 text-white">Confirmar Pagamento</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editDialog} onOpenChange={(v) => !v && setEditDialog(null)}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Editar Parcela</DialogTitle></DialogHeader>
+          {editDialog && (
+            <div className="space-y-4 py-2">
+              <div className="bg-slate-50 rounded-lg p-3 text-sm">
+                <p className="text-slate-400">Parcela {editDialog.numero_parcela === 0 ? 'Entrada' : '#' + editDialog.numero_parcela}</p>
+                <p className="text-xs text-slate-400">Contrato: {contratoLabel(editDialog.contrato_id)}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div><Label>Valor Original</Label><Input type="number" step="0.01" value={editForm.valor_original} onChange={e => setEditForm(f => ({ ...f, valor_original: e.target.value }))} /></div>
+                <div><Label>Valor Atualizado</Label><Input type="number" step="0.01" value={editForm.valor_atualizado} onChange={e => setEditForm(f => ({ ...f, valor_atualizado: e.target.value }))} /></div>
+                <div><Label>Valor Pago</Label><Input type="number" step="0.01" value={editForm.valor_pago} onChange={e => setEditForm(f => ({ ...f, valor_pago: e.target.value }))} /></div>
+                <div><Label>Juros</Label><Input type="number" step="0.01" value={editForm.juros} onChange={e => setEditForm(f => ({ ...f, juros: e.target.value }))} /></div>
+                <div><Label>Multa</Label><Input type="number" step="0.01" value={editForm.multa} onChange={e => setEditForm(f => ({ ...f, multa: e.target.value }))} /></div>
+                <div>
+                  <Label>Status</Label>
+                  <Select value={editForm.status} onValueChange={v => setEditForm(f => ({ ...f, status: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pendente">Pendente</SelectItem>
+                      <SelectItem value="paga">Paga</SelectItem>
+                      <SelectItem value="atrasada">Atrasada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>Vencimento</Label><Input type="date" value={editForm.data_vencimento} onChange={e => setEditForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
+                <div><Label>Data Pagamento</Label><Input type="date" value={editForm.data_pagamento} onChange={e => setEditForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
+              </div>
+              <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
+                Atenção: editar uma parcela paga pode alterar o saldo devedor e o fluxo de caixa do contrato.
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialog(null)}>Cancelar</Button>
+            <Button onClick={handleEditSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

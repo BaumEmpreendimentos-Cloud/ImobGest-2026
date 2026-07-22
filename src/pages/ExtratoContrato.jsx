@@ -110,8 +110,19 @@ export default function ExtratoContrato() {
     });
   }
 
-  const startMonth = dataAssinatura.getMonth();
   const startYear = dataAssinatura.getFullYear();
+  const startMonth = dataAssinatura.getMonth();
+
+  // Início da atualização monetária: 1º dia útil do primeiro mês completo após a assinatura.
+  // Se informado no contrato, usa o campo; senão, fallback = 1º dia útil de (assinatura + 2 meses).
+  let baseDate;
+  if (contrato.data_base_atualizacao) {
+    baseDate = new Date(contrato.data_base_atualizacao + 'T00:00:00');
+  } else {
+    baseDate = firstBusinessDay(dataAssinatura.getFullYear(), dataAssinatura.getMonth() + 2);
+  }
+  const baseYear = baseDate.getFullYear();
+  const baseMonth = baseDate.getMonth();
 
   const allIndexMonths = Object.keys(indexMap).sort();
   const lastIndexMonth = allIndexMonths.length > 0 ? allIndexMonths[allIndexMonths.length - 1] : null;
@@ -125,20 +136,24 @@ export default function ExtratoContrato() {
     const mStart = (y === startYear) ? startMonth : 0;
     const mEnd = (y === endYear) ? endMonth : 11;
     for (let m = mStart; m <= mEnd; m++) {
-      const mesRef = `${y}-${String(m + 1).padStart(2, '0')}`;
-
-      const indexValor = indexMap[mesRef];
-      if (indexValor != null && saldo > 0) {
-        const atualizacao = saldo * (indexValor / 100);
-        saldo += atualizacao;
-        const bd = firstBusinessDay(y, m);
-        extrato.push({
-          data: bd.toISOString().split('T')[0],
-          descricao: `Atualização monetária — ${indiceNome} ${indexValor.toFixed(2)}%`,
-          valor: atualizacao,
-          tipo: 'atualizacao',
-          saldo,
-        });
+      // Atualização aplicada a partir do mês base, usando o índice do mês anterior
+      const isAfterBase = (y > baseYear) || (y === baseYear && m >= baseMonth);
+      if (isAfterBase) {
+        const prev = new Date(y, m - 1, 1);
+        const prevRef = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+        const indexValor = indexMap[prevRef];
+        if (indexValor != null && saldo > 0) {
+          const atualizacao = saldo * (indexValor / 100);
+          saldo += atualizacao;
+          const bd = firstBusinessDay(y, m);
+          extrato.push({
+            data: bd.toISOString().split('T')[0],
+            descricao: `Atualização monetária — ${indiceNome} ${prevRef.replace('-', '/')} ${indexValor.toFixed(2)}%`,
+            valor: atualizacao,
+            tipo: 'atualizacao',
+            saldo,
+          });
+        }
       }
 
       const monthParcels = paidParcels.filter(p => {

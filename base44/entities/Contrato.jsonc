@@ -89,6 +89,11 @@
       "format": "date",
       "title": "Data de Assinatura"
     },
+    "data_base_atualizacao": {
+      "type": "string",
+      "format": "date",
+      "title": "In\u00edcio da Atualiza\u00e7\u00e3o Monet\u00e1ria"
+    },
     "data_entrega_prevista": {
       "type": "string",
       "format": "date",
