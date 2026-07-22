@@ -9,7 +9,7 @@ import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 import { TrendingDown } from 'lucide-react';
 
-export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmortized }) {
+export default function AmortizacaoDialog({ contrato, saldoDevedor, open, onOpenChange, onAmortized }) {
   const [pendingParcels, setPendingParcels] = useState([]);
   const [valor, setValor] = useState(0);
   const [data, setData] = useState(new Date().toISOString().split('T')[0]);
@@ -36,11 +36,12 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
   }, [open, contrato]);
 
   const totalPendente = pendingParcels.reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
+  const limiteDisponivel = (saldoDevedor != null && saldoDevedor > 0) ? saldoDevedor : totalPendente;
 
   const handleConfirm = async () => {
     const val = Number(valor) || 0;
     if (val <= 0) { alert('Informe um valor válido.'); return; }
-    if (val > totalPendente) { alert('O valor da amortização não pode ser maior que o saldo pendente das parcelas.'); return; }
+    if (val > limiteDisponivel) { alert('O valor da amortização não pode ser maior que o saldo devedor do contrato.'); return; }
     setSaving(true);
     try {
       const allParcs = await base44.entities.Parcela.filter({ contrato_id: contrato.id });
@@ -121,8 +122,8 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
         </p>
         <div className="grid grid-cols-2 gap-4 py-2">
           <div className="col-span-2">
-            <Label>Saldo Pendente (parcelas restantes)</Label>
-            <div className="text-lg font-bold text-slate-700">{formatCurrency(totalPendente)}</div>
+            <Label>Saldo Devedor (disponível para amortização)</Label>
+            <div className="text-lg font-bold text-slate-700">{formatCurrency(limiteDisponivel)}</div>
           </div>
           <div>
             <Label>Valor da Amortização</Label>
@@ -132,16 +133,22 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
             <Label>Data</Label>
             <Input type="date" value={data} onChange={e => setData(e.target.value)} />
           </div>
-          <div className="col-span-2">
-            <Label>Modalidade</Label>
-            <Select value={modalidade} onValueChange={setModalidade}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="reduzir_prazo">Reduzir Prazo (eliminar parcelas finais)</SelectItem>
-                <SelectItem value="reduzir_parcela">Reduzir Valor das Parcelas</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {pendingParcels.length > 0 ? (
+            <div className="col-span-2">
+              <Label>Modalidade</Label>
+              <Select value={modalidade} onValueChange={setModalidade}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="reduzir_prazo">Reduzir Prazo (eliminar parcelas finais)</SelectItem>
+                  <SelectItem value="reduzir_parcela">Reduzir Valor das Parcelas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div className="col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
+              Não há parcelas pendentes em aberto. A amortização será registrada como pagamento, abatendo diretamente o saldo devedor.
+            </div>
+          )}
           <div className="col-span-2">
             <Label>Descrição (opcional)</Label>
             <Input
@@ -155,8 +162,8 @@ export default function AmortizacaoDialog({ contrato, open, onOpenChange, onAmor
         </div>
         <div className="bg-blue-50 rounded-lg p-3 text-xs text-slate-500 space-y-1">
           <p>• A amortização reduz o saldo devedor e será refletida no extrato do contrato.</p>
-          {modalidade === 'reduzir_prazo' && <p>• As últimas parcelas serão eliminadas até cobrir o valor amortizado.</p>}
-          {modalidade === 'reduzir_parcela' && <p>• O valor das parcelas restantes será reduzido proporcionalmente.</p>}
+          {pendingParcels.length > 0 && modalidade === 'reduzir_prazo' && <p>• As últimas parcelas serão eliminadas até cobrir o valor amortizado.</p>}
+          {pendingParcels.length > 0 && modalidade === 'reduzir_parcela' && <p>• O valor das parcelas restantes será reduzido proporcionalmente.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancelar</Button>

@@ -331,6 +331,7 @@ export default function ExtratoContrato() {
       )}
       <AmortizacaoDialog
         contrato={contrato}
+        saldoDevedor={saldo}
         open={amortOpen}
         onOpenChange={setAmortOpen}
         onAmortized={() => loadData(true)}
