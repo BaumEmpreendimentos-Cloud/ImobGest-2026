@@ -200,7 +200,7 @@ export default function ExtratoContrato() {
   const totalAtualizacoes = extrato.filter(e => e.tipo === 'atualizacao').reduce((s, e) => s + e.valor, 0);
   const todayStr = new Date().toISOString().split('T')[0];
   const futureParcels = parcelas
-    .filter(p => (p.status === 'pendente' || p.status === 'atrasada') && p.numero_parcela >= 1 && p.numero_parcela < 500 && (p.data_vencimento || '') >= todayStr)
+    .filter(p => (p.status === 'pendente' || p.status === 'atrasada') && ((p.numero_parcela >= 1 && p.numero_parcela < 500) || p.numero_parcela >= 900) && (p.data_vencimento || '') >= todayStr)
     .sort((a, b) => a.numero_parcela - b.numero_parcela);
   const pendingParcels = parcelas.filter(p => p.status !== 'paga' && p.status !== 'cancelada').sort((a, b) => new Date(a.data_vencimento || '2099-12-31') - new Date(b.data_vencimento || '2099-12-31'));
 

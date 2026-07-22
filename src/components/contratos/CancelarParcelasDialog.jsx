@@ -21,7 +21,7 @@ export default function CancelarParcelasDialog({ contrato, open, onOpenChange, o
         const todayStr = new Date().toISOString().split('T')[0];
         const futuras = parcs
           .filter(p => p.status === 'pendente' || p.status === 'atrasada')
-          .filter(p => p.numero_parcela >= 1 && p.numero_parcela < 500)
+          .filter(p => (p.numero_parcela >= 1 && p.numero_parcela < 500) || p.numero_parcela >= 900)
           .filter(p => (p.data_vencimento || '') >= todayStr)
           .sort((a, b) => a.numero_parcela - b.numero_parcela);
         setParcelas(futuras);
@@ -33,6 +33,8 @@ export default function CancelarParcelasDialog({ contrato, open, onOpenChange, o
       load();
     }
   }, [open, contrato]);
+
+  const parcelaLabel = (p) => p.numero_parcela >= 900 ? `Reforço #${p.numero_parcela - 900}` : `#${p.numero_parcela}`;
 
   const selecionadasList = parcelas.filter(p => selecionadas[p.id]);
   const totalSelecionado = selecionadasList.reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
@@ -96,7 +98,7 @@ export default function CancelarParcelasDialog({ contrato, open, onOpenChange, o
                     checked={!!selecionadas[p.id]}
                     onCheckedChange={(v) => setSelecionadas(s => ({ ...s, [p.id]: !!v }))}
                   />
-                  <span className="text-sm font-medium text-slate-700 w-12">#{p.numero_parcela}</span>
+                  <span className="text-sm font-medium text-slate-700 w-20">{parcelaLabel(p)}</span>
                   <span className="text-sm text-slate-500 flex-1">{formatDate(p.data_vencimento)}</span>
                   <span className="text-sm tabular-nums text-slate-700">{formatCurrency(p.valor_atualizado || p.valor_original)}</span>
                 </label>
