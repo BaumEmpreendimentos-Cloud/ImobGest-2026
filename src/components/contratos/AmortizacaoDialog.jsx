@@ -52,6 +52,7 @@ export default function AmortizacaoDialog({ contrato, saldoDevedor, open, onOpen
 
       await base44.entities.Parcela.create({
         contrato_id: contrato.id,
+        empresa_id: contrato.empresa_id || '',
         empreendimento_id: contrato.empreendimento_id || '',
         comprador_id: contrato.comprador_id || '',
         numero_parcela: nextAmortNum,
