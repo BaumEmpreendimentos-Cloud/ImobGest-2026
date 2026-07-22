@@ -48,12 +48,22 @@
       "format": "date",
       "title": "Data de Pagamento"
     },
+    "data_cancelamento": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Cancelamento"
+    },
+    "motivo_cancelamento": {
+      "type": "string",
+      "title": "Justificativa do Cancelamento"
+    },
     "status": {
       "type": "string",
       "enum": [
         "pendente",
         "paga",
-        "atrasada"
+        "atrasada",
+        "cancelada"
       ],
       "default": "pendente",
       "title": "Status"
