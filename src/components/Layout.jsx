@@ -38,9 +38,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
-      { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
-      { label: 'Importações', path: '/importacoes', icon: Upload },
     ]
   },
   {
@@ -49,6 +47,8 @@ const navGroups = [
       { label: 'Fornecedores', path: '/fornecedores', icon: HardHat },
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
+      { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
+      { label: 'Importações', path: '/importacoes', icon: Upload },
     ]
   },
   {
