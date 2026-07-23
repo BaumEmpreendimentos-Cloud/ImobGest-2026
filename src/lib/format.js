@@ -107,6 +107,7 @@ export const statusLabels = {
   marketing: 'Marketing',
   impostos: 'Impostos',
   mao_de_obra: 'Mão de Obra',
+  corretagem: 'Corretagem',
   baixa_pri: 'Baixa',
   media_pri: 'Média',
   alta_pri: 'Alta',

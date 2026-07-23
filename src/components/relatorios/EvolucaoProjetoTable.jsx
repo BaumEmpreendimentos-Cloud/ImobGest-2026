@@ -1,8 +1,8 @@
 import React from 'react';
-import { Package, HardHat, TrendingUp } from 'lucide-react';
+import { Package, HardHat, TrendingUp, HandCoins } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
-export default function EvolucaoProjetoTable({ empreendimento, lancamentos }) {
+export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos }) {
   const emp = empreendimento;
   const metragem = emp.metragem_construir || 0;
   const custoMaterialM2 = (emp.custo_m2 || 0) - (emp.custo_mao_obra_m2 || 0);
@@ -20,13 +20,21 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos }) {
   const maoObraPago = pagoPorCat(['mao_de_obra']);
   const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
-  const totalPrevisto = materialPrevisto + maoObraPrevisto;
-  const totalPago = materialPago + maoObraPago;
-  const totalAPagar = materialAPagar + maoObraAPagar;
+  // Corretagem: previsto = soma das comissões calculadas nos contratos (exclui rescindidos)
+  const corretagemPrevisto = (contratos || [])
+    .filter(c => c.empreendimento_id === emp.id && c.status !== 'rescindido')
+    .reduce((s, c) => s + (c.comissao_calculada || 0), 0);
+  const corretagemPago = pagoPorCat(['corretagem']);
+  const corretagemAPagar = Math.max(corretagemPrevisto - corretagemPago, 0);
+
+  const totalPrevisto = materialPrevisto + maoObraPrevisto + corretagemPrevisto;
+  const totalPago = materialPago + maoObraPago + corretagemPago;
+  const totalAPagar = materialAPagar + maoObraAPagar + corretagemAPagar;
 
   const rows = [
     { icon: Package, label: 'MATERIAIS', previsto: materialPrevisto, pago: materialPago, aPagar: materialAPagar },
     { icon: HardHat, label: 'MÃO DE OBRA', previsto: maoObraPrevisto, pago: maoObraPago, aPagar: maoObraAPagar },
+    { icon: HandCoins, label: 'CORRETAGEM', previsto: corretagemPrevisto, pago: corretagemPago, aPagar: corretagemAPagar },
   ];
 
   return (
@@ -76,7 +84,7 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos }) {
         </table>
       </div>
       <p className="text-xs text-slate-400 mt-2">
-        A Pagar = Previsto (orçamento de obra) − Pago (lançamentos pagos nas categorias Material e Mão de Obra).
+        A Pagar = Previsto − Pago (lançamentos pagos). Corretagem: previsto = soma das comissões dos contratos.
       </p>
     </div>
   );

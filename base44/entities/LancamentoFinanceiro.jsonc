@@ -30,6 +30,7 @@
         "administrativo",
         "marketing",
         "impostos",
+        "corretagem",
         "outros"
       ],
       "default": "outros",

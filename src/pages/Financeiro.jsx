@@ -440,6 +440,7 @@ export default function Financeiro() {
                   <SelectItem value="administrativo">Administrativo</SelectItem>
                   <SelectItem value="impostos">Impostos</SelectItem>
                   <SelectItem value="mao_de_obra">Mão de Obra</SelectItem>
+                  <SelectItem value="corretagem">Corretagem</SelectItem>
                   <SelectItem value="marketing">Marketing</SelectItem>
                   <SelectItem value="material">Material</SelectItem>
                   <SelectItem value="obra">Obra</SelectItem>
