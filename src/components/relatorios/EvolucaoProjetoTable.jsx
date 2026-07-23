@@ -2,7 +2,7 @@ import React from 'react';
 import { Package, HardHat, TrendingUp, HandCoins } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
-export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos }) {
+export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos, comissaoPrevista }) {
   const emp = empreendimento;
   const metragem = emp.metragem_construir || 0;
   const custoMaterialM2 = (emp.custo_m2 || 0) - (emp.custo_mao_obra_m2 || 0);
@@ -20,10 +20,8 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
   const maoObraPago = pagoPorCat(['mao_de_obra']);
   const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
-  // Corretagem: previsto = soma das comissões calculadas nos contratos (exclui rescindidos)
-  const corretagemPrevisto = (contratos || [])
-    .filter(c => c.empreendimento_id === emp.id && c.status !== 'rescindido')
-    .reduce((s, c) => s + (c.comissao_calculada || 0), 0);
+  // Corretagem: previsto = % sobre o VGV total (mesmo critério do DRE: 6%)
+  const corretagemPrevisto = comissaoPrevista || 0;
   const corretagemPago = pagoPorCat(['corretagem']);
   const corretagemAPagar = Math.max(corretagemPrevisto - corretagemPago, 0);
 
@@ -84,7 +82,7 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
         </table>
       </div>
       <p className="text-xs text-slate-400 mt-2">
-        A Pagar = Previsto − Pago (lançamentos pagos). Corretagem: previsto = soma das comissões dos contratos.
+        A Pagar = Previsto − Pago (lançamentos pagos). Corretagem: previsto = 6% sobre o VGV total do empreendimento.
       </p>
     </div>
   );

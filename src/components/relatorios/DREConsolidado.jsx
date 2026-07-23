@@ -235,7 +235,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                     </div>
                   </div>
                 </div>
-                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} />
+                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} comissaoPrevista={dre.comissaoPrevista} />
 
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
                   <div>
