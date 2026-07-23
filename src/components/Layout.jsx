@@ -127,16 +127,16 @@ export default function Layout() {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-white/10">
+      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10">
         <Image
           src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
           alt="Prumo Web"
           fittingType="fill"
-          className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0"
+          className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0"
         />
-        <div>
-          <h1 className="text-white font-bold text-sm leading-tight">Prumo Web</h1>
-          <p className="text-white/50 text-[10px]">Gestão Imobiliária</p>
+        <div className="min-w-0">
+          <h1 className="text-white font-bold text-lg leading-tight">Prumo Web</h1>
+          <p className="text-white/50 text-xs">Gestão Imobiliária</p>
         </div>
       </div>
 
