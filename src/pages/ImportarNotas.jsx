@@ -10,8 +10,11 @@ import { base44 } from '@/api/base44Client';
 import { parseNFeXML } from '@/lib/nfeParser';
 import NotaPreviewCard from '@/components/notas/NotaPreviewCard';
 import { formatCurrency } from '@/lib/format';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function ImportarNotas() {
+  const { user } = useAuth();
+  const empresaId = user?.empresa_id;
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [empreendimentoId, setEmpreendimentoId] = useState('');
   const [notas, setNotas] = useState([]);
@@ -123,6 +126,7 @@ export default function ImportarNotas() {
             cidade: n.nota.fornecedor.cidade || undefined,
             estado: n.nota.fornecedor.estado || undefined,
             categoria_servico: 'construcao',
+            empresa_id: empresaId || undefined,
           });
           fornecedoresMap[cnpj] = { id: novo.id, nome: novo.nome };
         }
@@ -151,6 +155,7 @@ export default function ImportarNotas() {
 
           const lancamento = await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa',
+            empresa_id: empresaId || undefined,
             empreendimento_id: empreendimentoId,
             categoria: 'material',
             descricao,
@@ -175,6 +180,7 @@ export default function ImportarNotas() {
           const detalh = item.detalhamento_id ? detalhamentos.find(d => d.id === item.detalhamento_id) : null;
           return {
             lancamento_id: firstLancamentoId,
+            empresa_id: empresaId || undefined,
             empreendimento_id: empreendimentoId,
             numero_nota: nfLabel,
             fornecedor_id: forn.id || undefined,
