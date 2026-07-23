@@ -1,0 +1,100 @@
+{
+  "name": "CapitalReal",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "data_referencia": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Refer\u00eancia"
+    },
+    "saldo_conta": {
+      "type": "number",
+      "title": "Saldo em Conta",
+      "default": 0
+    },
+    "saldo_renda_fixa": {
+      "type": "number",
+      "title": "Saldo em Aplica\u00e7\u00f5es de Renda Fixa",
+      "default": 0
+    },
+    "saldo_renda_variavel": {
+      "type": "number",
+      "title": "Saldo em Aplica\u00e7\u00f5es de Renda Vari\u00e1vel",
+      "default": 0
+    },
+    "comentario": {
+      "type": "string",
+      "title": "Coment\u00e1rio"
+    }
+  },
+  "required": [
+    "data_referencia",
+    "saldo_conta",
+    "saldo_renda_fixa",
+    "saldo_renda_variavel"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

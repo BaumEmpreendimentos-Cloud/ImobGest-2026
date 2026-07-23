@@ -20,6 +20,7 @@ import ExtratoContrato from './pages/ExtratoContrato';
 import Parcelas from './pages/Parcelas';
 import Financeiro from './pages/Financeiro';
 import FluxoCaixa from './pages/FluxoCaixa';
+import GestaoCapital from './pages/GestaoCapital';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
@@ -28,6 +29,7 @@ import ImportarNotas from './pages/ImportarNotas';
 import ImportarLancamentos from './pages/ImportarLancamentos';
 import ImportarFornecedores from './pages/ImportarFornecedores';
 import Importacoes from './pages/Importacoes';
+import ImportarCapital from './pages/ImportarCapital';
 import FasesObra from './pages/FasesObra';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
@@ -110,6 +112,7 @@ const AuthenticatedApp = () => {
         <Route path="/parcelas" element={<Parcelas />} />
         <Route path="/financeiro" element={<Financeiro />} />
         <Route path="/fluxo-caixa" element={<FluxoCaixa />} />
+        <Route path="/gestao-capital" element={<GestaoCapital />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />
@@ -118,6 +121,7 @@ const AuthenticatedApp = () => {
         <Route path="/importar-lancamentos" element={<ImportarLancamentos />} />
         <Route path="/importar-fornecedores" element={<ImportarFornecedores />} />
         <Route path="/importacoes" element={<Importacoes />} />
+        <Route path="/importar-capital" element={<ImportarCapital />} />
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />

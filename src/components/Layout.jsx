@@ -11,7 +11,7 @@ import { Image } from '@/components/ui/image';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers,
+  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark,
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard
 } from 'lucide-react';
 
@@ -38,6 +38,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
+      { label: 'Gestão de Capital', path: '/gestao-capital', icon: Landmark },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
     ]
   },

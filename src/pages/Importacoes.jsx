@@ -6,10 +6,12 @@ import ImportarLancamentos from './ImportarLancamentos';
 import ImportarNotas from './ImportarNotas';
 import ImportarFornecedores from './ImportarFornecedores';
 import ImportarIndices from './ImportarIndices';
+import ImportarCapital from './ImportarCapital';
 
 export default function Importacoes() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isGestor = user?.role === 'admin' || user?.role === 'gestor';
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -20,7 +22,7 @@ export default function Importacoes() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Importações</h1>
-            <p className="text-slate-500 text-sm">Importe lançamentos, notas fiscais, fornecedores{isAdmin ? ' e índices monetários' : ''} via planilha</p>
+            <p className="text-slate-500 text-sm">Importe lançamentos, notas fiscais, fornecedores{isAdmin ? ' e índices monetários' : ''}{isGestor ? ' e capital' : ''} via planilha</p>
           </div>
         </div>
       </div>
@@ -31,6 +33,7 @@ export default function Importacoes() {
           <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
           <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
           {isAdmin && <TabsTrigger value="indices">Índices</TabsTrigger>}
+          {isGestor && <TabsTrigger value="capital">Capital</TabsTrigger>}
         </TabsList>
         <TabsContent value="lancamentos" className="mt-0">
           <ImportarLancamentos />
@@ -44,6 +47,11 @@ export default function Importacoes() {
         {isAdmin && (
           <TabsContent value="indices" className="mt-0">
             <ImportarIndices />
+          </TabsContent>
+        )}
+        {isGestor && (
+          <TabsContent value="capital" className="mt-0">
+            <ImportarCapital />
           </TabsContent>
         )}
       </Tabs>
