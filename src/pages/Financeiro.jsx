@@ -11,6 +11,8 @@ import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText,
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
+import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
+import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import MoneyInput from '@/components/ui/money-input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,6 +38,8 @@ export default function Financeiro() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [fornDialogOpen, setFornDialogOpen] = useState(false);
+  const [faseDialogOpen, setFaseDialogOpen] = useState(false);
+  const [detDialogOpen, setDetDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filterTipo, setFilterTipo] = useState('all');
@@ -161,6 +165,16 @@ export default function Financeiro() {
   const handleFornSaved = (novoForn) => {
     setFornecedores(prev => [...prev, novoForn]);
     setForm(f => ({ ...f, fornecedor_id: novoForn.id }));
+  };
+
+  const handleFaseSaved = (novaFase) => {
+    setFasesObra(prev => [...prev, novaFase].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+    setForm(f => ({ ...f, fase_obra_id: novaFase.id, detalhamento_id: '' }));
+  };
+
+  const handleDetSaved = (novoDet) => {
+    setDetalhamentos(prev => [...prev, novoDet].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+    setForm(f => ({ ...f, detalhamento_id: novoDet.id }));
   };
 
   const handleDelete = (item) => {
@@ -505,25 +519,35 @@ export default function Financeiro() {
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fase da Obra</Label>
-                <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '' }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-1">
+                  <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '' }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">—</SelectItem>
+                      {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova fase de obra">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             )}
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Detalhamento</Label>
-                <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
-                  <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-1">
+                  <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
+                    <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">—</SelectItem>
+                      {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo detalhamento' : 'Selecione uma fase primeiro'}>
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             )}
             {form.tipo === 'receita' && (
@@ -577,6 +601,21 @@ export default function Financeiro() {
         open={fornDialogOpen}
         onOpenChange={setFornDialogOpen}
         onSaved={handleFornSaved}
+      />
+
+      <FaseObraQuickDialog
+        open={faseDialogOpen}
+        onOpenChange={setFaseDialogOpen}
+        onSaved={handleFaseSaved}
+        fasesAtuais={fasesObra}
+      />
+
+      <DetalhamentoQuickDialog
+        open={detDialogOpen}
+        onOpenChange={setDetDialogOpen}
+        onSaved={handleDetSaved}
+        fasesObra={fasesObra}
+        faseObraIdPreset={form.fase_obra_id}
       />
 
       <BaixaLancamentoDialog

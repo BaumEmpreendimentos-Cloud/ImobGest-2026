@@ -3,10 +3,10 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, FileText, Calendar, Truck } from 'lucide-react';
+import { Trash2, FileText, Calendar, Truck, Plus } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 
-export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange }) {
+export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onNovaFase, onNovoDetalhamento }) {
   return (
     <Card className="p-4 space-y-3">
       {/* Cabeçalho da nota */}
@@ -43,6 +43,22 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
           </p>
         </div>
       </div>
+
+      {/* Ações rápidas de cadastro */}
+      {(onNovaFase || onNovoDetalhamento) && (
+        <div className="flex items-center gap-3 text-xs">
+          {onNovaFase && (
+            <button type="button" onClick={onNovaFase} className="inline-flex items-center gap-1 text-[#1B3A5C] hover:underline font-medium">
+              <Plus className="w-3 h-3" /> Nova fase
+            </button>
+          )}
+          {onNovoDetalhamento && (
+            <button type="button" onClick={onNovoDetalhamento} className="inline-flex items-center gap-1 text-[#1B3A5C] hover:underline font-medium">
+              <Plus className="w-3 h-3" /> Novo detalhamento
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Itens com seleção de fase e detalhamento */}
       <div className="border rounded-md overflow-hidden">

@@ -4,11 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar } from 'lucide-react';
+import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
 import { parseNFeXML } from '@/lib/nfeParser';
 import NotaPreviewCard from '@/components/notas/NotaPreviewCard';
+import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
+import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -28,6 +30,8 @@ export default function ImportarNotas() {
   const [importResult, setImportResult] = useState(null);
   const [loadingEmp, setLoadingEmp] = useState(true);
   const [dragging, setDragging] = useState(false);
+  const [faseDialogOpen, setFaseDialogOpen] = useState(false);
+  const [detDialogOpen, setDetDialogOpen] = useState(false);
   const fileInputRef = useRef(null);
   const { toast } = useToast();
 
@@ -90,6 +94,14 @@ export default function ImportarNotas() {
       updatedItens[itemIndex] = { ...updatedItens[itemIndex], detalhamento_id: detalhamentoId };
       return { ...n, nota: { ...n.nota, itens: updatedItens } };
     }));
+  };
+
+  const handleFaseSaved = (novaFase) => {
+    setFasesObra(prev => [...prev, novaFase].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+  };
+
+  const handleDetSaved = (novoDet) => {
+    setDetalhamentos(prev => [...prev, novoDet].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
   };
 
   const validNotas = notas.filter(n => n.nota);
@@ -396,6 +408,19 @@ export default function ImportarNotas() {
         </Card>
       )}
 
+      {/* Ações rápidas de cadastro de fase/detalhamento */}
+      {validNotas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Faltam fases ou detalhamentos?</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => setFaseDialogOpen(true)} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white h-7 text-xs">
+            <Plus className="w-3.5 h-3.5 mr-1" /> Nova Fase
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setDetDialogOpen(true)} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white h-7 text-xs">
+            <Plus className="w-3.5 h-3.5 mr-1" /> Novo Detalhamento
+          </Button>
+        </div>
+      )}
+
       {/* Preview das notas válidas */}
       {validNotas.length > 0 && (
         <div className="space-y-3">
@@ -412,10 +437,26 @@ export default function ImportarNotas() {
               detalhamentos={detalhamentos}
               onItemFaseChange={(itemIndex, faseId) => handleItemFaseChange(n.id, itemIndex, faseId)}
               onItemDetalhamentoChange={(itemIndex, detId) => handleItemDetalhamentoChange(n.id, itemIndex, detId)}
+              onNovaFase={() => setFaseDialogOpen(true)}
+              onNovoDetalhamento={() => setDetDialogOpen(true)}
             />
           ))}
         </div>
       )}
+
+      <FaseObraQuickDialog
+        open={faseDialogOpen}
+        onOpenChange={setFaseDialogOpen}
+        onSaved={handleFaseSaved}
+        fasesAtuais={fasesObra}
+      />
+
+      <DetalhamentoQuickDialog
+        open={detDialogOpen}
+        onOpenChange={setDetDialogOpen}
+        onSaved={handleDetSaved}
+        fasesObra={fasesObra}
+      />
     </div>
   );
 }
