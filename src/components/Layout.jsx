@@ -274,6 +274,16 @@ export default function Layout() {
       </div>
 
       <MobileTabBar />
+
+      {/* Marca d'água */}
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[35] hidden lg:block">
+        <Image
+          src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/e27272a8c_logo_azul.PNG"
+          alt="Prumo Web"
+          fittingType="fit"
+          className="w-24 h-24 opacity-[0.05]"
+        />
+      </div>
     </div>
   );
 }
