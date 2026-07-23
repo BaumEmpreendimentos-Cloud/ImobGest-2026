@@ -132,11 +132,11 @@ export default function Layout() {
           src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/482304f0e_prumo_logo_512x512.png"
           alt="Prumo Web"
           fittingType="fill"
-          className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0"
+          className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0"
         />
         <div className="min-w-0">
-          <h1 className="text-white font-bold text-lg leading-tight">Prumo Web</h1>
-          <p className="text-white/50 text-xs">Gestão Imobiliária</p>
+          <h1 className="text-white font-bold text-xl leading-tight">Prumo Web</h1>
+          <p className="text-white/50 text-sm">Gestão Imobiliária</p>
         </div>
       </div>
 
