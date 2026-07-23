@@ -281,7 +281,7 @@ export default function Layout() {
           src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/e27272a8c_logo_azul.PNG"
           alt="Prumo Web"
           fittingType="fit"
-          className="w-24 h-24 opacity-[0.05]"
+          className="w-28 h-28 opacity-[0.12]"
         />
       </div>
     </div>
