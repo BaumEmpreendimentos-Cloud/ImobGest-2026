@@ -46,7 +46,7 @@ export default function InsumosAccordion({
       {groups.length > 0 ? (
         <div className="rounded-lg border border-slate-100 overflow-hidden">
           <div className="flex items-center px-4 py-2 bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wide">
-            <span className="flex-1">Insumo</span>
+            <span className="flex-1">Detalhamento</span>
             <span className="w-28 text-right">Valor</span>
             <span className="w-16 text-right">% Total</span>
           </div>
@@ -85,11 +85,12 @@ export default function InsumosAccordion({
                         <table className="w-full text-xs">
                           <thead>
                             <tr className="text-slate-400 uppercase text-[10px]">
-                              <th className="text-left py-1.5 font-medium">Insumo</th>
-                              <th className="text-left py-1.5 font-medium">Fornecedor</th>
-                              <th className="text-right py-1.5 font-medium">Qtd.</th>
-                              <th className="text-right py-1.5 font-medium">Valor Pago</th>
-                            </tr>
+                               <th className="text-left py-1.5 font-medium">Insumo</th>
+                               <th className="text-left py-1.5 font-medium">Fornecedor</th>
+                               <th className="text-right py-1.5 font-medium">Qtd.</th>
+                               <th className="text-right py-1.5 font-medium">Preço Unit.</th>
+                               <th className="text-right py-1.5 font-medium">Valor Pago</th>
+                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {rows.map((op, idx) => (
@@ -97,9 +98,12 @@ export default function InsumosAccordion({
                                 <td className="py-1.5 text-slate-600">{op.insumo || '—'}</td>
                                 <td className="py-1.5 text-slate-600">{op.fornecedor || '—'}</td>
                                 <td className="py-1.5 text-right text-slate-600 tabular-nums">
-                                  {op.quantidade != null ? op.quantidade : '—'}
+                                   {op.quantidade != null ? op.quantidade : '—'}
+                                 </td>
+                                <td className="py-1.5 text-right text-slate-600 tabular-nums">
+                                  {op.valorUnitario != null ? formatCurrency(op.valorUnitario) : '—'}
                                 </td>
-                                <td className="py-1.5 text-right tabular-nums">
+                                 <td className="py-1.5 text-right tabular-nums">
                                   {op.pago ? (
                                     <span className="text-red-600 font-medium">{formatCurrency(op.valor)}</span>
                                   ) : (

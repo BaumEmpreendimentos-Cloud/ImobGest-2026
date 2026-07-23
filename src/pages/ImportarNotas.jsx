@@ -214,6 +214,34 @@ export default function ImportarNotas() {
 
         await base44.entities.ItemNota.bulkCreate(itensData);
         totalItens += itensData.length;
+
+        // 3. Atualizar lista de materiais com o valor unitário da última compra
+        for (const item of itensData) {
+          if (!item.detalhamento_id || !item.item_descricao || item.valor_unitario == null) continue;
+          const filtroMat = {
+            empresa_id: empresaId || undefined,
+            detalhamento_id: item.detalhamento_id,
+            nome: item.item_descricao,
+          };
+          const existentes = await base44.entities.Material.filter(filtroMat);
+          const dadosMat = {
+            nome: item.item_descricao,
+            detalhamento_id: item.detalhamento_id,
+            detalhamento_nome: item.detalhamento_nome || undefined,
+            fase_obra_id: item.fase_obra_id || undefined,
+            fase_obra_nome: item.fase_obra_nome || undefined,
+            unidade: item.unidade || undefined,
+            valor_unitario_ultima_compra: item.valor_unitario,
+            ultima_data_compra: item.data_emissao || undefined,
+            ultimo_fornecedor_id: item.fornecedor_id || undefined,
+            ultimo_fornecedor_nome: item.fornecedor_nome || undefined,
+          };
+          if (existentes && existentes.length > 0) {
+            await base44.entities.Material.update(existentes[0].id, dadosMat);
+          } else {
+            await base44.entities.Material.create({ ...filtroMat, ...dadosMat });
+          }
+        }
       }
 
       setImportResult({

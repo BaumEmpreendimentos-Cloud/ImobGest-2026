@@ -57,6 +57,12 @@ export default function RescisaoDialog({ contrato, open, onOpenChange, onRescind
       await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'pendente' });
       await base44.entities.Parcela.deleteMany({ contrato_id: contrato.id, status: 'atrasada' });
 
+      // 3.1 Excluir lançamentos de corretagem vinculados ao contrato (distrato)
+      await base44.entities.LancamentoFinanceiro.deleteMany({
+        contrato_id: contrato.id,
+        categoria: 'corretagem',
+      });
+
       // 4. Create financial entries for the distrato
       let empId = contrato.empreendimento_id;
       if (!empId && contrato.unidade_id) {

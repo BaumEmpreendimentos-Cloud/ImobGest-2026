@@ -1,0 +1,114 @@
+{
+  "name": "Material",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o do Material / Insumo"
+    },
+    "detalhamento_id": {
+      "type": "string",
+      "title": "Detalhamento"
+    },
+    "detalhamento_nome": {
+      "type": "string",
+      "title": "Nome do Detalhamento"
+    },
+    "fase_obra_id": {
+      "type": "string",
+      "title": "Fase da Obra"
+    },
+    "fase_obra_nome": {
+      "type": "string",
+      "title": "Nome da Fase da Obra"
+    },
+    "unidade": {
+      "type": "string",
+      "title": "Unidade"
+    },
+    "valor_unitario_ultima_compra": {
+      "type": "number",
+      "title": "Valor Unit\u00e1rio (\u00daltima Compra)"
+    },
+    "ultima_data_compra": {
+      "type": "string",
+      "format": "date",
+      "title": "Data da \u00daltima Compra"
+    },
+    "ultimo_fornecedor_id": {
+      "type": "string",
+      "title": "Fornecedor da \u00daltima Compra"
+    },
+    "ultimo_fornecedor_nome": {
+      "type": "string",
+      "title": "Nome do Fornecedor da \u00daltima Compra"
+    }
+  },
+  "required": [
+    "nome"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

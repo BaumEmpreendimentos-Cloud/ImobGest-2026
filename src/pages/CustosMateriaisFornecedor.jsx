@@ -61,6 +61,7 @@ export default function CustosMateriaisFornecedor() {
       detalhamento: i.detalhamento_nome || '',
       insumo: cleanFaseName(i.fase_obra_nome) || '—',
       quantidade: i.quantidade ?? null,
+      valorUnitario: i.valor_unitario ?? null,
       pago: parent ? parent.status === 'pago' : false,
       data: i.data_emissao || '',
       nota: i.numero_nota || '',
@@ -76,6 +77,7 @@ export default function CustosMateriaisFornecedor() {
       detalhamento: l.detalhamento_nome || '',
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
       quantidade: null,
+      valorUnitario: null,
       pago: l.status === 'pago',
       data: l.data_vencimento || l.data_pagamento || '',
       nota: l.numero_nota || '',
@@ -114,6 +116,7 @@ export default function CustosMateriaisFornecedor() {
       insumo: r.insumo,
       fornecedor: r.fornecedor,
       quantidade: r.quantidade,
+      valorUnitario: r.valorUnitario ?? null,
       valor: r.valor,
       pago: r.pago,
     })),
@@ -204,9 +207,9 @@ export default function CustosMateriaisFornecedor() {
         )}
       </div>
 
-      {/* Total por Detalhamento (acordeão de insumos) */}
+      {/* Total por Insumo (acordeão de insumos) */}
       <InsumosAccordion
-        title="Total por Detalhamento"
+        title="Total por Insumo"
         icon={Package}
         iconColor="#D97706"
         groups={detGroups}
