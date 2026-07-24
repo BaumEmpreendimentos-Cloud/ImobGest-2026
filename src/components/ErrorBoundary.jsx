@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, errorInfo: null, showDetails: false };
   }
 
   static getDerivedStateFromError(error) {
@@ -14,6 +14,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary:', error, errorInfo);
+    this.setState({ errorInfo });
   }
 
   handleReload = () => {
@@ -44,6 +45,23 @@ export default class ErrorBoundary extends React.Component {
             <p className="text-sm text-slate-500">
               Ocorreu um erro inesperado ao carregar esta página. Tente recarregar ou voltar para o início.
             </p>
+            {this.state.error?.message && (
+              <div className="w-full mt-2">
+                <button
+                  onClick={() => this.setState((s) => ({ showDetails: !s.showDetails }))}
+                  className="text-xs text-[#E07B39] hover:underline"
+                >
+                  {this.state.showDetails ? 'Ocultar detalhes' : 'Ver detalhes do erro'}
+                </button>
+                {this.state.showDetails && (
+                  <pre className="mt-2 w-full text-left text-[11px] text-red-600 bg-red-50 border border-red-100 rounded-md p-3 overflow-auto max-h-48 whitespace-pre-wrap break-all">
+                    {this.state.error?.message}
+                    {'\n\n'}
+                    {this.state.error?.stack || this.state.errorInfo?.componentStack}
+                  </pre>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 justify-center pt-2">
               <button onClick={this.handleReload} className="inline-flex items-center gap-2 bg-[#E07B39] hover:bg-[#c96a2e] text-white text-sm font-medium px-4 py-2 rounded-md">
                 <RefreshCw className="w-4 h-4" /> Recarregar
