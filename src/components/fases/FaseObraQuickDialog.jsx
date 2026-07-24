@@ -18,7 +18,7 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast({ title: 'Informe o nome da fase', variant: 'destructive' });
+      toast({ title: 'Informe o nome da etapa', variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -29,12 +29,12 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
         ativa,
         codigo: maxCodigo + 1,
       });
-      toast({ title: 'Fase criada com sucesso!' });
+      toast({ title: 'Etapa criada com sucesso!' });
       onSaved?.(nova);
       reset();
       onOpenChange(false);
     } catch (e) {
-      toast({ title: 'Erro ao criar fase', description: e.message, variant: 'destructive' });
+      toast({ title: 'Erro ao criar etapa', description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -45,7 +45,7 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[#1B3A5C]">
-            <Plus className="w-4 h-4" /> Nova Fase de Obra
+            <Plus className="w-4 h-4" /> Nova Etapa da Obra
           </DialogTitle>
         </DialogHeader>
         <div className="py-2 space-y-3">
@@ -60,13 +60,13 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={ativa} onCheckedChange={setAtiva} />
-            <span>Fase ativa</span>
+            <span>Etapa ativa</span>
           </label>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={handleSave} disabled={saving} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-            {saving ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Salvando...</> : 'Criar Fase'}
+            {saving ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Salvando...</> : 'Criar Etapa'}
           </Button>
         </DialogFooter>
       </DialogContent>

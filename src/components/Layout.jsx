@@ -48,7 +48,7 @@ const navGroups = [
       { label: 'Fornecedores', path: '/fornecedores', icon: HardHat },
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
-      { label: 'Fases de Obra', path: '/fases-obra', icon: Layers },
+      { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
     ]

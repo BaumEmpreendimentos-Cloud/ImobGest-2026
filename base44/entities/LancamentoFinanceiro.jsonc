@@ -144,11 +144,11 @@
     },
     "fase_obra_id": {
       "type": "string",
-      "title": "Fase da Obra"
+      "title": "Etapa da Obra"
     },
     "fase_obra_nome": {
       "type": "string",
-      "title": "Nome da Fase da Obra"
+      "title": "Nome da Etapa da Obra"
     },
     "detalhamento_id": {
       "type": "string",

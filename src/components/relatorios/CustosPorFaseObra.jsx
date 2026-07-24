@@ -87,7 +87,7 @@ export default function CustosPorFaseObra({ empreendimentoId, lancamentos, itens
       groups={groups}
       total={total}
       totalLabel="Total"
-      emptyMessage="Nenhum custo por insumos encontrado. Vincule a fase de obra nos lançamentos ou nos itens de nota para visualizar."
+      emptyMessage="Nenhum custo por insumos encontrado. Vincule a etapa da obra nos lançamentos ou nos itens de nota para visualizar."
       headerExtra={headerExtra}
     />
   );

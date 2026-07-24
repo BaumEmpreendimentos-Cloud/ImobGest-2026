@@ -66,7 +66,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/importar-lancamentos', label: 'Importar Lançamentos' },
   { path: '/importacoes', label: 'Importações' },
   { path: '/importar-notas', label: 'Importar NF-e' },
-  { path: '/fases-obra', label: 'Fases de Obra' },
+  { path: '/fases-obra', label: 'Etapas da Obra' },
   { path: '/materiais', label: 'Materiais / Insumos' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
   { path: '/custos-materiais/:empreendimentoId', label: 'Custos por Material/Fornecedor' },

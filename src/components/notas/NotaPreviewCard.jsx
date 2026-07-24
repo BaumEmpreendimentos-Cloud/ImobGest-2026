@@ -49,7 +49,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
         <div className="flex items-center gap-3 text-xs">
           {onNovaFase && (
             <button type="button" onClick={onNovaFase} className="inline-flex items-center gap-1 text-[#1B3A5C] hover:underline font-medium">
-              <Plus className="w-3 h-3" /> Nova fase
+              <Plus className="w-3 h-3" /> Nova etapa
             </button>
           )}
           {onNovoDetalhamento && (
@@ -70,7 +70,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                 <th className="text-right font-medium px-2 py-1.5 w-14">Qtd</th>
                 <th className="text-right font-medium px-2 py-1.5 w-20">Vl. Unit.</th>
                 <th className="text-right font-medium px-2 py-1.5 w-20">Total</th>
-                <th className="text-left font-medium px-2 py-1.5 w-40">Fase da Obra</th>
+                <th className="text-left font-medium px-2 py-1.5 w-40">Etapa da Obra</th>
                 <th className="text-left font-medium px-2 py-1.5 w-44">Detalhamento</th>
               </tr>
             </thead>
@@ -111,7 +111,7 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                         onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v === 'none' ? '' : v)}
                         disabled={!item.fase_obra_id}
                       >
-                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
+                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">—</SelectItem>
                           {[...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => (

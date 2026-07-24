@@ -518,7 +518,7 @@ export default function Financeiro() {
             )}
             {form.tipo === 'despesa' && (
               <div>
-                <Label>Fase da Obra</Label>
+                <Label>Etapa da Obra</Label>
                 <div className="flex gap-1">
                   <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '' }))}>
                     <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
@@ -527,7 +527,7 @@ export default function Financeiro() {
                       {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova fase de obra">
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>
@@ -538,13 +538,13 @@ export default function Financeiro() {
                 <Label>Detalhamento</Label>
                 <div className="flex gap-1">
                   <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
-                    <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a fase'} /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">—</SelectItem>
                       {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo detalhamento' : 'Selecione uma fase primeiro'}>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo detalhamento' : 'Selecione uma etapa primeiro'}>
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>

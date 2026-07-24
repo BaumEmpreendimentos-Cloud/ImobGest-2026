@@ -284,7 +284,7 @@ export default function ImportarNotas() {
       <div>
         <h1 className="text-xl md:text-2xl font-bold text-[#1B3A5C]">Importar Notas Fiscais (XML)</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Importe XML de NF-e: cada nota gera uma despesa e salva todos os itens com fase da obra para relatórios detalhados.
+          Importe XML de NF-e: cada nota gera uma despesa e salva todos os itens com etapa da obra para relatórios detalhados.
         </p>
       </div>
 
@@ -439,9 +439,9 @@ export default function ImportarNotas() {
       {/* Ações rápidas de cadastro de fase/detalhamento */}
       {validNotas.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Faltam fases ou detalhamentos?</span>
+          <span className="text-xs text-muted-foreground">Faltam etapas ou detalhamentos?</span>
           <Button type="button" variant="outline" size="sm" onClick={() => setFaseDialogOpen(true)} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white h-7 text-xs">
-            <Plus className="w-3.5 h-3.5 mr-1" /> Nova Fase
+            <Plus className="w-3.5 h-3.5 mr-1" /> Nova Etapa
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => setDetDialogOpen(true)} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white h-7 text-xs">
             <Plus className="w-3.5 h-3.5 mr-1" /> Novo Detalhamento

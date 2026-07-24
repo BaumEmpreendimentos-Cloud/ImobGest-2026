@@ -112,9 +112,9 @@ export default function Materiais() {
           <Input placeholder="Buscar por nome ou detalhamento..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={filtroFase} onValueChange={setFiltroFase}>
-          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Fase da Obra" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todas">Todas as Fases</SelectItem>
+            <SelectItem value="todas">Todas as Etapas</SelectItem>
             {fases.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -140,7 +140,7 @@ export default function Materiais() {
                 <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                   <th className="text-left px-4 py-3 font-medium">Material / Insumo</th>
                   <th className="text-left px-4 py-3 font-medium">Detalhamento</th>
-                  <th className="text-left px-4 py-3 font-medium">Fase</th>
+                  <th className="text-left px-4 py-3 font-medium">Etapa</th>
                   <th className="text-left px-4 py-3 font-medium">Un.</th>
                   <th className="text-right px-4 py-3 font-medium">Vlr. Unit. (Última)</th>
                   <th className="text-left px-4 py-3 font-medium">Última Compra</th>
@@ -190,7 +190,7 @@ export default function Materiais() {
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>Fase da Obra</Label>
+              <Label>Etapa da Obra</Label>
               <Select value={form.fase_obra_id || 'nenhum'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'nenhum' ? '' : v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                 <SelectContent>

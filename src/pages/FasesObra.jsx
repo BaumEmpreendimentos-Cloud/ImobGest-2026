@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Pencil, Trash2, Layers, ChevronRight, ChevronDown, ListTree } from 'lucide-react';
+import { Plus, Trash2, Layers, Pencil } from 'lucide-react';
+import EtapaEditor from '@/components/fases/EtapaEditor';
 
 const emptyForm = { nome: '', ativa: true };
 
@@ -13,11 +14,9 @@ export default function FasesObra() {
   const [fases, setFases] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
-  const [expanded, setExpanded] = useState({});
-  const [novoDet, setNovoDet] = useState({});
 
   const loadData = async () => {
     setLoading(true);
@@ -28,145 +27,148 @@ export default function FasesObra() {
       ]);
       setFases(fs);
       setDetalhamentos(dets);
+      setSelectedId((prev) => (prev && fs.some((f) => f.id === prev)) ? prev : (fs[0]?.id || null));
     } catch (e) { console.error(e); }
     setLoading(false);
   };
 
   useEffect(() => { loadData(); }, []);
 
-  const openCreate = () => { setForm(emptyForm); setEditing(null); setDialogOpen(true); };
-  const openEdit = (item) => {
-    setForm({ nome: item.nome, ativa: item.ativa });
-    setEditing(item);
-    setDialogOpen(true);
-  };
+  const selected = fases.find((f) => f.id === selectedId) || null;
 
-  const handleSave = async () => {
+  const openCreate = () => { setForm(emptyForm); setDialogOpen(true); };
+
+  const handleCreate = async () => {
+    if (!form.nome.trim()) return;
     const maxCodigo = fases.reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
-    const payload = { nome: form.nome, ativa: form.ativa, codigo: editing ? (Number(editing.codigo) || 0) : maxCodigo + 1 };
-    if (editing) await base44.entities.FaseObra.update(editing.id, payload);
-    else await base44.entities.FaseObra.create(payload);
+    const nova = await base44.entities.FaseObra.create({ nome: form.nome.trim(), ativa: form.ativa, codigo: maxCodigo + 1 });
     setDialogOpen(false);
-    loadData();
+    await loadData();
+    setSelectedId(nova.id);
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Excluir esta fase de obra? Os detalhamentos vinculados também serão removidos.')) return;
-    await base44.entities.DetalhamentoFase.deleteMany({ fase_obra_id: id });
-    await base44.entities.FaseObra.delete(id);
-    loadData();
+  const handleDelete = async (fase) => {
+    if (!confirm(`Excluir a etapa "${fase.nome}"? Os detalhamentos vinculados também serão removidos.`)) return;
+    const restantes = fases.filter((f) => f.id !== fase.id);
+    setFases(restantes);
+    setDetalhamentos((prev) => prev.filter((d) => d.fase_obra_id !== fase.id));
+    if (selectedId === fase.id) setSelectedId(restantes[0]?.id || null);
+    try {
+      await base44.entities.DetalhamentoFase.deleteMany({ fase_obra_id: fase.id });
+      await base44.entities.FaseObra.delete(fase.id);
+    } catch (e) { loadData(); }
   };
 
-  const toggleAtiva = async (item) => {
-    await base44.entities.FaseObra.update(item.id, { ativa: !item.ativa });
-    loadData();
+  const toggleAtiva = async (fase) => {
+    setFases((prev) => prev.map((f) => f.id === fase.id ? { ...f, ativa: !f.ativa } : f));
+    try {
+      await base44.entities.FaseObra.update(fase.id, { ativa: !fase.ativa });
+    } catch (e) { loadData(); }
   };
 
-  const addDetalhamento = async (fase) => {
-    const nome = (novoDet[fase.id] || '').trim();
-    if (!nome) return;
-    await base44.entities.DetalhamentoFase.create({
-      fase_obra_id: fase.id,
-      fase_obra_nome: fase.nome,
-      fase_obra_codigo: fase.codigo,
+  const handleEtapaSave = async (etapa, { nome, ativa }) => {
+    setFases((prev) => prev.map((f) => f.id === etapa.id ? { ...f, nome, ativa } : f));
+    try {
+      await base44.entities.FaseObra.update(etapa.id, { nome, ativa });
+    } catch (e) { loadData(); }
+  };
+
+  const handleDetalhamentoSave = async (id, data) => {
+    setDetalhamentos((prev) => prev.map((d) => d.id === id ? { ...d, ...data } : d));
+    try {
+      await base44.entities.DetalhamentoFase.update(id, data);
+    } catch (e) { loadData(); }
+  };
+
+  const handleDetalhamentoDelete = async (id) => {
+    if (!confirm('Excluir este detalhamento?')) return;
+    setDetalhamentos((prev) => prev.filter((d) => d.id !== id));
+    try {
+      await base44.entities.DetalhamentoFase.delete(id);
+    } catch (e) { loadData(); }
+  };
+
+  const handleDetalhamentoAdd = async (etapa, nome, tipo) => {
+    const novo = await base44.entities.DetalhamentoFase.create({
+      fase_obra_id: etapa.id,
+      fase_obra_nome: etapa.nome,
+      fase_obra_codigo: etapa.codigo,
       nome,
-      tipo: 'Despesa',
+      tipo,
       ativo: true,
     });
-    setNovoDet({ ...novoDet, [fase.id]: '' });
-    loadData();
-  };
-
-  const deleteDetalhamento = async (id) => {
-    if (!confirm('Excluir este detalhamento?')) return;
-    await base44.entities.DetalhamentoFase.delete(id);
-    loadData();
+    setDetalhamentos((prev) => [...prev, novo]);
   };
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+    <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Fases de Obra e Detalhamentos</h1>
-          <p className="text-slate-500 text-sm mt-1">Cadastre fases e seus detalhamentos para classificação de materiais e lançamentos</p>
+          <h1 className="text-2xl font-bold text-slate-800">Etapas da Obra e Detalhamentos</h1>
+          <p className="text-slate-500 text-sm mt-1">Cadastre etapas e seus detalhamentos para classificação de materiais e lançamentos</p>
         </div>
         <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Nova Fase
+          <Plus className="w-4 h-4 mr-1" /> Nova Etapa
         </Button>
       </div>
 
-      <div className="space-y-3">
-        {fases.map(f => {
-          const dets = detalhamentos.filter(d => d.fase_obra_id === f.id);
-          const isOpen = expanded[f.id];
-          return (
-            <div key={f.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-              <div className="flex items-center px-4 py-3 hover:bg-slate-50">
-                <button
-                  className="mr-2 text-slate-400 hover:text-slate-600"
-                  onClick={() => setExpanded(prev => ({ ...prev, [f.id]: !prev[f.id] }))}
-                >
-                  {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                </button>
-                <span className="font-medium text-slate-700 flex-1">{f.nome}</span>
-                <span className="text-xs text-slate-400 mr-3">{dets.length} detalhamento(s)</span>
-                <Switch checked={f.ativa} onCheckedChange={() => toggleAtiva(f)} className="mr-3" />
-                <div className="flex gap-1">
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(f)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(f.id)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
+      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
+        <div className="space-y-2">
+          {fases.map((f) => {
+            const count = detalhamentos.filter((d) => d.fase_obra_id === f.id).length;
+            const isSelected = selectedId === f.id;
+            return (
+              <div
+                key={f.id}
+                onClick={() => setSelectedId(f.id)}
+                className={`cursor-pointer rounded-xl border p-3 transition-colors ${isSelected ? 'bg-blue-50 border-[#1B3A5C]' : 'bg-white border-slate-200 hover:bg-slate-50'}`}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-medium truncate ${isSelected ? 'text-[#1B3A5C]' : 'text-slate-700'}`}>{f.nome}</p>
+                    <p className="text-xs text-slate-400">{count} detalhamento(s)</p>
+                  </div>
+                  <Switch checked={f.ativa !== false} onCheckedChange={() => toggleAtiva(f)} onClick={(e) => e.stopPropagation()} />
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setSelectedId(f.id); }} title="Editar"><Pencil className="w-3.5 h-3.5 text-slate-500" /></Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleDelete(f); }} title="Excluir"><Trash2 className="w-3.5 h-3.5 text-red-400" /></Button>
                 </div>
               </div>
-              {isOpen && (
-                <div className="border-t border-slate-100 px-4 py-3 bg-slate-50/50">
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {dets.map(d => (
-                      <span key={d.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-white border border-slate-200 text-slate-600">
-                        {d.nome}
-                        <button onClick={() => deleteDetalhamento(d.id)} className="text-red-400 hover:text-red-600">
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </span>
-                    ))}
-                    {dets.length === 0 && <span className="text-xs text-slate-400">Nenhum detalhamento cadastrado.</span>}
-                  </div>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Novo detalhamento..."
-                      value={novoDet[f.id] || ''}
-                      onChange={e => setNovoDet(prev => ({ ...prev, [f.id]: e.target.value }))}
-                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addDetalhamento(f); } }}
-                      className="h-8 text-sm"
-                    />
-                    <Button size="sm" onClick={() => addDetalhamento(f)} className="bg-[#1B3A5C] hover:bg-[#15293f] text-white flex-shrink-0">
-                      <Plus className="w-3.5 h-3.5 mr-1" /> Adicionar
-                    </Button>
-                  </div>
-                </div>
-              )}
+            );
+          })}
+          {fases.length === 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 py-12 text-center text-slate-400">
+              <Layers className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              Nenhuma etapa cadastrada.
             </div>
-          );
-        })}
-        {fases.length === 0 && (
-          <div className="bg-white rounded-xl border border-slate-200 py-12 text-center text-slate-400">
-            <Layers className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            Nenhuma fase cadastrada.
-          </div>
-        )}
+          )}
+        </div>
+
+        <EtapaEditor
+          etapa={selected}
+          detalhamentos={detalhamentos}
+          onEtapaSave={handleEtapaSave}
+          onDetalhamentoSave={handleDetalhamentoSave}
+          onDetalhamentoDelete={handleDetalhamentoDelete}
+          onDetalhamentoAdd={handleDetalhamentoAdd}
+        />
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{editing ? 'Editar Fase' : 'Nova Fase'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Nova Etapa</DialogTitle></DialogHeader>
           <div className="py-2">
             <Label>Nome *</Label>
-            <Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} autoFocus />
+            <Input value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} autoFocus placeholder="Ex.: Fundação, Estrutura, Acabamento..." />
           </div>
-          <p className="text-xs text-slate-400 flex items-center gap-1"><ListTree className="w-3 h-3" /> Os detalhamentos são adicionados na lista de cada fase.</p>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={form.ativa} onCheckedChange={(v) => setForm((f) => ({ ...f, ativa: v }))} />
+            <span>Etapa ativa</span>
+          </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+            <Button onClick={handleCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Criar Etapa</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

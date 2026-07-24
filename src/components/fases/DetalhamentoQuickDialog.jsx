@@ -22,7 +22,7 @@ export default function DetalhamentoQuickDialog({ open, onOpenChange, onSaved, f
 
   const handleSave = async () => {
     if (!faseId) {
-      toast({ title: 'Selecione a fase de obra', variant: 'destructive' });
+      toast({ title: 'Selecione a etapa da obra', variant: 'destructive' });
       return;
     }
     if (!nome.trim()) {
@@ -61,9 +61,9 @@ export default function DetalhamentoQuickDialog({ open, onOpenChange, onSaved, f
         </DialogHeader>
         <div className="py-2 space-y-3">
           <div>
-            <Label>Fase da Obra *</Label>
+            <Label>Etapa da Obra *</Label>
             <Select value={faseId} onValueChange={setFaseId} disabled={!!faseObraIdPreset}>
-              <SelectTrigger><SelectValue placeholder="Selecione a fase..." /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Selecione a etapa..." /></SelectTrigger>
               <SelectContent>
                 {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
               </SelectContent>

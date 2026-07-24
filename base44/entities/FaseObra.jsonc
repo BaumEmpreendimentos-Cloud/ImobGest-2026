@@ -8,7 +8,7 @@
     },
     "nome": {
       "type": "string",
-      "title": "Nome da Fase"
+      "title": "Nome da Etapa"
     },
     "ativa": {
       "type": "boolean",

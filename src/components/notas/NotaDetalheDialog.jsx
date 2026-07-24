@@ -55,7 +55,7 @@ export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, on
                     <th className="text-right px-3 py-2 w-20">Qtd</th>
                     <th className="text-right px-3 py-2 w-24">Vl. Unit.</th>
                     <th className="text-right px-3 py-2 w-28">Total</th>
-                    <th className="text-left px-3 py-2 w-48">Fase da Obra</th>
+                    <th className="text-left px-3 py-2 w-48">Etapa da Obra</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
