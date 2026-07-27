@@ -120,7 +120,7 @@ export default function EmpreendimentoDetail() {
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-xs px-3 py-1 rounded-full border font-medium ${statusColors[emp.status]}`}>{statusLabels[emp.status]}</span>
-          <Button variant="outline" size="sm" onClick={() => setDupDialogOpen(true)}><Copy className="w-3.5 h-3.5 mr-1" /> Duplicar</Button>
+          <Button variant="outline" size="sm" onClick={() => setDupDialogOpen(true)}><Copy className="w-3.5 h-3.5 mr-1" /> Clonar Projeto</Button>
           <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}><Pencil className="w-3.5 h-3.5 mr-1" /> Editar</Button>
           <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={handleDeleteEmp}><Trash2 className="w-3.5 h-3.5" /></Button>
         </div>

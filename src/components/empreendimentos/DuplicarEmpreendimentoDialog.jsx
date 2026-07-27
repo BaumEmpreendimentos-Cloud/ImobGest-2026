@@ -70,7 +70,7 @@ export default function DuplicarEmpreendimentoDialog({ open, onOpenChange, empre
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Copy className="w-4 h-4" /> Duplicar Projeto</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Copy className="w-4 h-4" /> Clonar Projeto</DialogTitle>
           <DialogDescription>
             Cria uma cópia do projeto "{empreendimento?.nome}" com todos os dados, blocos e unidades. As unidades serão criadas como "disponível". Lançamentos, contratos e parcelas não são copiados.
           </DialogDescription>
@@ -89,7 +89,7 @@ export default function DuplicarEmpreendimentoDialog({ open, onOpenChange, empre
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancelar</Button>
           <Button onClick={handleDuplicate} disabled={saving || !novoNome.trim()} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Copy className="w-4 h-4 mr-2" />}
-            Duplicar
+            Clonar Projeto
           </Button>
         </DialogFooter>
       </DialogContent>
