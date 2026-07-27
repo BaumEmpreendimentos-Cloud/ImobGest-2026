@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, Layers, Pencil } from 'lucide-react';
 import EtapaEditor from '@/components/fases/EtapaEditor';
+import ReassignInsumoDialog from '@/components/fases/ReassignInsumoDialog';
 
 const emptyForm = { nome: '', ativa: true };
 
@@ -17,6 +18,7 @@ export default function FasesObra() {
   const [selectedId, setSelectedId] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [reassign, setReassign] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -48,7 +50,7 @@ export default function FasesObra() {
   };
 
   const handleDelete = async (fase) => {
-    if (!confirm(`Excluir a etapa "${fase.nome}"? Os detalhamentos vinculados também serão removidos.`)) return;
+    if (!confirm(`Excluir a etapa "${fase.nome}"? Os insumos vinculados também serão removidos.`)) return;
     const restantes = fases.filter((f) => f.id !== fase.id);
     setFases(restantes);
     setDetalhamentos((prev) => prev.filter((d) => d.fase_obra_id !== fase.id));
@@ -81,11 +83,37 @@ export default function FasesObra() {
   };
 
   const handleDetalhamentoDelete = async (id) => {
-    if (!confirm('Excluir este detalhamento?')) return;
+    const insumo = detalhamentos.find((d) => d.id === id);
+    try {
+      const vinc = await base44.entities.LancamentoFinanceiro.filter({ detalhamento_id: id });
+      if (vinc.length > 0) {
+        setReassign({ insumo, count: vinc.length });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (!confirm('Excluir este insumo?')) return;
     setDetalhamentos((prev) => prev.filter((d) => d.id !== id));
     try {
       await base44.entities.DetalhamentoFase.delete(id);
     } catch (e) { loadData(); }
+  };
+
+  const handleReassignConfirm = async (novoInsumo) => {
+    if (!novoInsumo) return;
+    const oldId = reassign.insumo.id;
+    const setData = {
+      detalhamento_id: novoInsumo.id,
+      detalhamento_nome: novoInsumo.nome,
+      fase_obra_id: novoInsumo.fase_obra_id,
+      fase_obra_nome: novoInsumo.fase_obra_nome,
+    };
+    try {
+      await base44.entities.LancamentoFinanceiro.updateMany({ detalhamento_id: oldId }, { $set: setData });
+      await base44.entities.ItemNota.updateMany({ detalhamento_id: oldId }, { $set: setData });
+      await base44.entities.DetalhamentoFase.delete(oldId);
+    } catch (e) { console.error(e); }
+    setReassign(null);
+    await loadData();
   };
 
   const handleDetalhamentoAdd = async (etapa, nome, tipo) => {
@@ -106,8 +134,8 @@ export default function FasesObra() {
     <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Etapas da Obra e Detalhamentos</h1>
-          <p className="text-slate-500 text-sm mt-1">Cadastre etapas e seus detalhamentos para classificação de materiais e lançamentos</p>
+          <h1 className="text-2xl font-bold text-slate-800">Etapas da Obra e Insumos</h1>
+          <p className="text-slate-500 text-sm mt-1">Cadastre etapas e seus insumos para classificação de materiais e lançamentos</p>
         </div>
         <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
           <Plus className="w-4 h-4 mr-1" /> Nova Etapa
@@ -128,7 +156,7 @@ export default function FasesObra() {
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
                     <p className={`font-medium truncate ${isSelected ? 'text-[#1B3A5C]' : 'text-slate-700'}`}>{f.nome}</p>
-                    <p className="text-xs text-slate-400">{count} detalhamento(s)</p>
+                    <p className="text-xs text-slate-400">{count} insumo(s)</p>
                   </div>
                   <Switch checked={f.ativa !== false} onCheckedChange={() => toggleAtiva(f)} onClick={(e) => e.stopPropagation()} />
                   <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setSelectedId(f.id); }} title="Editar"><Pencil className="w-3.5 h-3.5 text-slate-500" /></Button>
@@ -147,6 +175,7 @@ export default function FasesObra() {
 
         <EtapaEditor
           etapa={selected}
+          fases={fases}
           detalhamentos={detalhamentos}
           onEtapaSave={handleEtapaSave}
           onDetalhamentoSave={handleDetalhamentoSave}
@@ -172,6 +201,15 @@ export default function FasesObra() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ReassignInsumoDialog
+        open={!!reassign}
+        insumoNome={reassign?.insumo?.nome}
+        lancamentosCount={reassign?.count || 0}
+        insumos={reassign ? detalhamentos.filter((d) => d.id !== reassign.insumo.id) : []}
+        onConfirm={handleReassignConfirm}
+        onCancel={() => setReassign(null)}
+      />
     </div>
   );
 }

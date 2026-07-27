@@ -5,22 +5,31 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Check, X, Pencil, Trash2 } from 'lucide-react';
 
-export default function DetalhamentoRow({ detalhamento, onSave, onDelete }) {
+export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ nome: '', tipo: 'Despesa', ativo: true });
+  const [draft, setDraft] = useState({ nome: '', tipo: 'Despesa', ativo: true, fase_obra_id: '' });
 
   const startEdit = () => {
     setDraft({
       nome: detalhamento.nome,
       tipo: detalhamento.tipo || 'Despesa',
       ativo: detalhamento.ativo !== false,
+      fase_obra_id: detalhamento.fase_obra_id || '',
     });
     setEditing(true);
   };
 
   const save = async () => {
     if (!draft.nome.trim()) return;
-    await onSave(detalhamento.id, { nome: draft.nome.trim(), tipo: draft.tipo, ativo: draft.ativo });
+    const fase = (fases || []).find((f) => f.id === draft.fase_obra_id);
+    await onSave(detalhamento.id, {
+      nome: draft.nome.trim(),
+      tipo: draft.tipo,
+      ativo: draft.ativo,
+      fase_obra_id: draft.fase_obra_id,
+      fase_obra_nome: fase?.nome || '',
+      fase_obra_codigo: fase?.codigo,
+    });
     setEditing(false);
   };
 
@@ -35,6 +44,16 @@ export default function DetalhamentoRow({ detalhamento, onSave, onDelete }) {
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }}
             className="h-8 text-sm"
           />
+        </td>
+        <td className="px-3 py-2">
+          <Select value={draft.fase_obra_id} onValueChange={(v) => setDraft((d) => ({ ...d, fase_obra_id: v }))}>
+            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Etapa" /></SelectTrigger>
+            <SelectContent>
+              {(fases || []).map((f) => (
+                <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </td>
         <td className="px-3 py-2">
           <Select value={draft.tipo} onValueChange={(v) => setDraft((d) => ({ ...d, tipo: v }))}>
@@ -61,6 +80,7 @@ export default function DetalhamentoRow({ detalhamento, onSave, onDelete }) {
   return (
     <tr className="hover:bg-slate-50">
       <td className="px-3 py-2 text-sm text-slate-700">{detalhamento.nome}</td>
+      <td className="px-3 py-2 text-sm text-slate-500">{detalhamento.fase_obra_nome || '—'}</td>
       <td className="px-3 py-2 text-sm text-slate-500">{detalhamento.tipo || 'Despesa'}</td>
       <td className="px-3 py-2 text-center">
         <span className={`text-xs px-2 py-0.5 rounded-full ${detalhamento.ativo !== false ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>

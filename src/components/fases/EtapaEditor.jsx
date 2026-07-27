@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Save, Plus, ListTree, Layers } from 'lucide-react';
 import DetalhamentoRow from './DetalhamentoRow';
 
-export default function EtapaEditor({ etapa, detalhamentos, onEtapaSave, onDetalhamentoSave, onDetalhamentoDelete, onDetalhamentoAdd }) {
+export default function EtapaEditor({ etapa, fases, detalhamentos, onEtapaSave, onDetalhamentoSave, onDetalhamentoDelete, onDetalhamentoAdd }) {
   const [nome, setNome] = useState('');
   const [ativa, setAtiva] = useState(true);
   const [novoNome, setNovoNome] = useState('');
@@ -24,7 +24,7 @@ export default function EtapaEditor({ etapa, detalhamentos, onEtapaSave, onDetal
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 h-full flex flex-col items-center justify-center">
         <Layers className="w-10 h-10 mb-3 text-slate-300" />
-        <p className="text-sm">Selecione uma etapa à esquerda para editar seus detalhamentos.</p>
+        <p className="text-sm">Selecione uma etapa à esquerda para editar seus insumos.</p>
       </div>
     );
   }
@@ -55,13 +55,14 @@ export default function EtapaEditor({ etapa, detalhamentos, onEtapaSave, onDetal
       <div className="p-4 flex-1 overflow-auto">
         <div className="flex items-center gap-2 mb-3">
           <ListTree className="w-4 h-4 text-[#E07B39]" />
-          <h3 className="text-sm font-semibold text-slate-700">Detalhamentos ({dets.length})</h3>
+          <h3 className="text-sm font-semibold text-slate-700">Insumos ({dets.length})</h3>
         </div>
         <div className="border border-slate-200 rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
                 <th className="text-left px-3 py-2 font-medium">Nome</th>
+                <th className="text-left px-3 py-2 w-44 font-medium">Etapa</th>
                 <th className="text-left px-3 py-2 w-32 font-medium">Tipo</th>
                 <th className="text-center px-3 py-2 w-20 font-medium">Ativo</th>
                 <th className="text-right px-3 py-2 w-24 font-medium">Ações</th>
@@ -69,10 +70,10 @@ export default function EtapaEditor({ etapa, detalhamentos, onEtapaSave, onDetal
             </thead>
             <tbody className="divide-y divide-slate-100">
               {dets.map((d) => (
-                <DetalhamentoRow key={d.id} detalhamento={d} onSave={onDetalhamentoSave} onDelete={onDetalhamentoDelete} />
+                <DetalhamentoRow key={d.id} detalhamento={d} fases={fases} onSave={onDetalhamentoSave} onDelete={onDetalhamentoDelete} />
               ))}
               {dets.length === 0 && (
-                <tr><td colSpan={4} className="px-3 py-4 text-center text-slate-400 text-sm">Nenhum detalhamento cadastrado.</td></tr>
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-400 text-sm">Nenhum insumo cadastrado.</td></tr>
               )}
             </tbody>
           </table>
@@ -80,7 +81,7 @@ export default function EtapaEditor({ etapa, detalhamentos, onEtapaSave, onDetal
 
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2">
           <Input
-            placeholder="Novo detalhamento..."
+            placeholder="Novo insumo..."
             value={novoNome}
             onChange={(e) => setNovoNome(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (novoNome.trim()) { onDetalhamentoAdd(etapa, novoNome.trim(), novoTipo); setNovoNome(''); } } }}
