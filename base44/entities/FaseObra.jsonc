@@ -2,6 +2,10 @@
   "name": "FaseObra",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
     "codigo": {
       "type": "number",
       "title": "C\u00f3digo"
@@ -19,5 +23,65 @@
   "required": [
     "codigo",
     "nome"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
 }

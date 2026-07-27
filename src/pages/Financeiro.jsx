@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Settings } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -19,8 +19,17 @@ import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
+import CategoriaLancamentoDialog from '@/components/financeiro/CategoriaLancamentoDialog';
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
+
+const DEFAULT_CATS = [
+  { nome: 'vendas', tipo: 'receita' }, { nome: 'obra', tipo: 'despesa' },
+  { nome: 'material', tipo: 'despesa' }, { nome: 'servico', tipo: 'despesa' },
+  { nome: 'mao_de_obra', tipo: 'despesa' }, { nome: 'administrativo', tipo: 'despesa' },
+  { nome: 'marketing', tipo: 'despesa' }, { nome: 'impostos', tipo: 'despesa' },
+  { nome: 'corretagem', tipo: 'despesa' }, { nome: 'outros', tipo: 'ambos' },
+];
 
 const emptyForm = {
   tipo: 'despesa', empreendimento_id: '', categoria: 'outros', descricao: '',
@@ -53,17 +62,20 @@ export default function Financeiro() {
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
+  const [categorias, setCategorias] = useState([]);
+  const [catDialogOpen, setCatDialogOpen] = useState(false);
 
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
     try {
-      const [lans, emps, fors, comps, fases, dets] = await Promise.all([
+      const [lans, emps, fors, comps, fases, dets, cats] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
         base44.entities.Comprador.list('-created_date', 200),
         base44.entities.FaseObra.filter({ ativa: true }),
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
+        base44.entities.CategoriaLancamento.list('ordem', 200),
       ]);
       setItems(lans);
       setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
@@ -71,6 +83,7 @@ export default function Financeiro() {
       setCompradores([...comps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setCategorias(cats);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -396,7 +409,7 @@ export default function Financeiro() {
                 </td>
                 <td className="px-4 py-2 text-slate-500">{fornName(l.fornecedor_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
-                <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria]}</td>
+                <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria] || l.categoria}</td>
                 <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
                 <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
@@ -437,7 +450,7 @@ export default function Financeiro() {
                   )}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5 truncate">
-                  {statusLabels[l.categoria]} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
+                  {statusLabels[l.categoria] || l.categoria} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
                 </p>
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
@@ -476,21 +489,17 @@ export default function Financeiro() {
             </div>
             <div>
               <Label>Categoria</Label>
-              <Select value={form.categoria} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="administrativo">Administrativo</SelectItem>
-                  <SelectItem value="impostos">Impostos</SelectItem>
-                  <SelectItem value="mao_de_obra">Mão de Obra</SelectItem>
-                  <SelectItem value="corretagem">Corretagem</SelectItem>
-                  <SelectItem value="marketing">Marketing</SelectItem>
-                  <SelectItem value="material">Material</SelectItem>
-                  <SelectItem value="obra">Obra</SelectItem>
-                  <SelectItem value="outros">Outros</SelectItem>
-                  <SelectItem value="servico">Serviço</SelectItem>
-                  <SelectItem value="vendas">Vendas</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="flex gap-1">
+                <Select value={form.categoria} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>
+                    {(categorias.length ? categorias : DEFAULT_CATS)
+                      .filter(c => c.ativo !== false && (!c.tipo || c.tipo === 'ambos' || c.tipo === form.tipo))
+                      .map(c => <SelectItem key={c.id || c.nome} value={c.nome}>{statusLabels[c.nome] || c.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCatDialogOpen(true)} title="Gerenciar categorias"><Settings className="w-4 h-4" /></Button>
+              </div>
             </div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             <div><Label>Valor *</Label><MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} /></div>
@@ -640,6 +649,12 @@ export default function Financeiro() {
         onOpenChange={(v) => setBaixa(prev => ({ ...prev, open: v }))}
         lancamento={baixa.lancamento}
         onConfirm={confirmarBaixa}
+      />
+
+      <CategoriaLancamentoDialog
+        open={catDialogOpen}
+        onOpenChange={setCatDialogOpen}
+        onSaved={loadData}
       />
 
       <Dialog open={deleteConf.open} onOpenChange={(v) => setDeleteConf(prev => ({ ...prev, open: v }))}>

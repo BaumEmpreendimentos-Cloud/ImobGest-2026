@@ -5,7 +5,8 @@ import { base44 } from '@/api/base44Client';
 const ENTITIES_EMPRESA = [
   'Empreendimento', 'Bloco', 'Unidade', 'Comprador', 'Fornecedor', 'Contrato',
   'Proposta', 'Parcela', 'LancamentoFinanceiro', 'ContratoFornecedor',
-  'MedicaoObra', 'ItemNota', 'Evento', 'CronogramaObra'
+  'MedicaoObra', 'ItemNota', 'Evento', 'CronogramaObra',
+  'FaseObra', 'DetalhamentoFase', 'CategoriaLancamento'
 ];
 
 let _ctx = { empresaId: null, role: null };

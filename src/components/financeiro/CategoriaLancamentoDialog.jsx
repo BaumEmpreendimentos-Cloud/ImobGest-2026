@@ -1,0 +1,100 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Plus, Trash2, Pencil } from 'lucide-react';
+import { statusLabels } from '@/lib/format';
+
+const TIPOS = [
+  { value: 'despesa', label: 'Despesa' },
+  { value: 'receita', label: 'Receita' },
+  { value: 'ambos', label: 'Ambos' },
+];
+
+export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved }) {
+  const [items, setItems] = useState([]);
+  const [nome, setNome] = useState('');
+  const [tipo, setTipo] = useState('despesa');
+
+  const load = async () => {
+    try {
+      const data = await base44.entities.CategoriaLancamento.list('ordem', 200);
+      setItems(data);
+    } catch (e) { console.error(e); }
+  };
+
+  useEffect(() => { if (open) load(); }, [open]);
+
+  const add = async () => {
+    if (!nome.trim()) return;
+    try {
+      const ordem = items.reduce((m, c) => Math.max(m, c.ordem || 0), 0) + 1;
+      await base44.entities.CategoriaLancamento.create({ nome: nome.trim(), tipo, ativo: true, ordem });
+      setNome(''); setTipo('despesa');
+      await load(); onSaved?.();
+    } catch (e) { alert('Erro ao criar categoria.'); }
+  };
+
+  const toggle = async (c) => {
+    setItems(prev => prev.map(x => x.id === c.id ? { ...x, ativo: !c.ativo } : x));
+    try { await base44.entities.CategoriaLancamento.update(c.id, { ativo: !c.ativo }); onSaved?.(); } catch (e) { load(); }
+  };
+
+  const rename = async (c) => {
+    const novo = prompt('Novo nome da categoria:', c.nome);
+    if (!novo || !novo.trim() || novo.trim() === c.nome) return;
+    setItems(prev => prev.map(x => x.id === c.id ? { ...x, nome: novo.trim() } : x));
+    try { await base44.entities.CategoriaLancamento.update(c.id, { nome: novo.trim() }); onSaved?.(); } catch (e) { load(); }
+  };
+
+  const remove = async (c) => {
+    if (!confirm(`Excluir a categoria "${statusLabels[c.nome] || c.nome}"?`)) return;
+    setItems(prev => prev.filter(x => x.id !== c.id));
+    try { await base44.entities.CategoriaLancamento.delete(c.id); onSaved?.(); } catch (e) { load(); }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Gerenciar Categorias de Lançamento</DialogTitle></DialogHeader>
+        <div className="py-2 space-y-3">
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <Label className="text-xs">Nova categoria</Label>
+              <Input value={nome} onChange={e => setNome(e.target.value)} placeholder="Ex.: Taxas Condominiais" onKeyDown={e => e.key === 'Enter' && add()} />
+            </div>
+            <div className="w-32">
+              <Label className="text-xs">Tipo</Label>
+              <Select value={tipo} onValueChange={setTipo}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{TIPOS.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <Button type="button" onClick={add} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"><Plus className="w-4 h-4" /></Button>
+          </div>
+          <div className="space-y-1.5 max-h-72 overflow-y-auto">
+            {items.map(c => (
+              <div key={c.id} className="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-slate-700 truncate">{statusLabels[c.nome] || c.nome}</p>
+                  <p className="text-[11px] text-slate-400">{TIPOS.find(t => t.value === c.tipo)?.label || c.tipo}</p>
+                </div>
+                <Switch checked={c.ativo !== false} onCheckedChange={() => toggle(c)} />
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => rename(c)} title="Editar"><Pencil className="w-3.5 h-3.5 text-slate-500" /></Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => remove(c)} title="Excluir"><Trash2 className="w-3.5 h-3.5 text-red-400" /></Button>
+              </div>
+            ))}
+            {items.length === 0 && <p className="text-center text-slate-400 py-6 text-sm">Nenhuma categoria cadastrada.</p>}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Concluir</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -2,6 +2,10 @@
   "name": "DetalhamentoFase",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
     "fase_obra_id": {
       "type": "string",
       "title": "Etapa da Obra"
@@ -16,7 +20,7 @@
     },
     "nome": {
       "type": "string",
-      "title": "Detalhamento"
+      "title": "Insumo"
     },
     "tipo": {
       "type": "string",
@@ -31,5 +35,65 @@
   "required": [
     "fase_obra_id",
     "nome"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
 }

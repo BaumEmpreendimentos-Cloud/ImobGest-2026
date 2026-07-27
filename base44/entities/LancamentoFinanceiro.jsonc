@@ -21,19 +21,6 @@
     },
     "categoria": {
       "type": "string",
-      "enum": [
-        "vendas",
-        "obra",
-        "material",
-        "servico",
-        "mao_de_obra",
-        "administrativo",
-        "marketing",
-        "impostos",
-        "corretagem",
-        "outros"
-      ],
-      "default": "outros",
       "title": "Categoria"
     },
     "descricao": {
