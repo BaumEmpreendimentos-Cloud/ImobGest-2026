@@ -18,6 +18,7 @@ import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { getEmpresaId } from '@/lib/empresaContext';
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
 
@@ -90,9 +91,14 @@ export default function Financeiro() {
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
     const detalh = form.detalhamento_id ? detalhamentos.find(d => d.id === form.detalhamento_id) : null;
     const detalhNome = detalh ? detalh.nome : undefined;
+    // Deriva empresa_id do empreendimento selecionado (evita lançamentos órfãos quando
+    // o criador é um admin/Gestor de Suporte sem empresa vinculada)
+    const emp = empreendimentos.find(e => e.id === form.empreendimento_id);
+    const empresaId = (emp && emp.empresa_id) || getEmpresaId();
 
     const base = {
       ...form,
+      empresa_id: empresaId,
       valor,
       status: form.data_pagamento ? 'pago' : 'pendente',
       fase_obra_id: form.fase_obra_id || undefined,
