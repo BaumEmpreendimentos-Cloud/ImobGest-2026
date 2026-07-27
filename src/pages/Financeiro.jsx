@@ -238,6 +238,16 @@ export default function Financeiro() {
     loadData();
   };
 
+  const derivedStatus = (l) => {
+    if (l.data_pagamento) return 'pago';
+    if (l.data_vencimento) {
+      const venc = new Date(l.data_vencimento.length === 10 ? l.data_vencimento + 'T00:00:00' : l.data_vencimento);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      if (venc < today) return 'atrasado';
+    }
+    return 'pendente';
+  };
+
   const filtered = items.filter(l =>
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
@@ -248,16 +258,6 @@ export default function Financeiro() {
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
-
-  const derivedStatus = (l) => {
-    if (l.data_pagamento) return 'pago';
-    if (l.data_vencimento) {
-      const venc = new Date(l.data_vencimento.length === 10 ? l.data_vencimento + 'T00:00:00' : l.data_vencimento);
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      if (venc < today) return 'atrasado';
-    }
-    return 'pendente';
-  };
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
