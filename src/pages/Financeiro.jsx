@@ -36,7 +36,8 @@ const emptyForm = {
   valor: '', data_vencimento: '', data_pagamento: '', data_prevista_pagamento: '',
   recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
   status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
-  condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: '', detalhamento_id: ''
+  condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: '', detalhamento_id: '',
+  empresa_explicit: ''
 };
 
 export default function Financeiro() {
@@ -46,6 +47,7 @@ export default function Financeiro() {
   const [compradores, setCompradores] = useState([]);
   const [fasesObra, setFasesObra] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
+  const [empresas, setEmpresas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [fornDialogOpen, setFornDialogOpen] = useState(false);
@@ -68,7 +70,7 @@ export default function Financeiro() {
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
     try {
-      const [lans, emps, fors, comps, fases, dets, cats] = await Promise.all([
+      const [lans, emps, fors, comps, fases, dets, cats, empsLista] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
@@ -76,6 +78,7 @@ export default function Financeiro() {
         base44.entities.FaseObra.filter({ ativa: true }),
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
         base44.entities.CategoriaLancamento.list('ordem', 200),
+        base44.entities.Empresa.list('-created_date', 200),
       ]);
       setItems(lans);
       setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
@@ -84,6 +87,7 @@ export default function Financeiro() {
       setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setCategorias(cats);
+      setEmpresas(empsLista);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -94,7 +98,7 @@ export default function Financeiro() {
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '' });
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '', empresa_explicit: item.empresa_id || '' });
     setEditing(item); setDialogOpen(true);
   };
 
@@ -104,10 +108,14 @@ export default function Financeiro() {
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
     const detalh = form.detalhamento_id ? detalhamentos.find(d => d.id === form.detalhamento_id) : null;
     const detalhNome = detalh ? detalh.nome : undefined;
-    // Deriva empresa_id do empreendimento selecionado (evita lançamentos órfãos quando
-    // o criador é um admin/Gestor de Suporte sem empresa vinculada)
+    // Vincula empresa_id definitivamente no momento da inclusão:
+    // 1) empresa do usuário logado; 2) empresa do projeto selecionado; 3) empresa explícita (admin).
     const emp = empreendimentos.find(e => e.id === form.empreendimento_id);
-    const empresaId = (emp && emp.empresa_id) || getEmpresaId();
+    const empresaId = getEmpresaId() || (emp && emp.empresa_id) || form.empresa_explicit || null;
+    if (!empresaId) {
+      alert('Selecione uma empresa (ou um projeto vinculado a uma empresa) antes de salvar o lançamento.');
+      return;
+    }
 
     const base = {
       ...form,
@@ -477,6 +485,15 @@ export default function Financeiro() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? 'Editar Lançamento' : 'Novo Lançamento'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
+            {!getEmpresaId() && (
+              <div className="col-span-2">
+                <Label>Empresa *</Label>
+                <Select value={form.empresa_explicit} onValueChange={v => setForm(f => ({ ...f, empresa_explicit: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
+                  <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>Tipo *</Label>
               <Select value={form.tipo} onValueChange={v => setForm(f => ({ ...f, tipo: v }))}>
@@ -521,7 +538,10 @@ export default function Financeiro() {
             )}
             <div>
               <Label>Projeto</Label>
-              <Select value={form.empreendimento_id} onValueChange={v => setForm(f => ({ ...f, empreendimento_id: v }))}>
+              <Select value={form.empreendimento_id} onValueChange={v => {
+                const empSel = empreendimentos.find(e => e.id === v);
+                setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
+              }}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
               </Select>
