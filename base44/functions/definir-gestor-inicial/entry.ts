@@ -9,7 +9,14 @@ Deno.serve(async (req) => {
     let body = {};
     try { body = await req.json(); } catch (e) {}
     const nome = (body.nome && String(body.nome).trim()) || '';
-    const role = (body.role && String(body.role)) || 'gestor';
+
+    // Segurança: só permite definir gestor inicial para usuário recém-cadastrado,
+    // sem empresa vinculada e sem papel administrativo já atribuído.
+    if (user.role === 'admin' || user.empresa_id) {
+      return Response.json({ error: 'Usuário já configurado.' }, { status: 403 });
+    }
+    // O papel é fixo no código ('gestor'), ignorando qualquer valor enviado pelo cliente.
+    const role = 'gestor';
 
     const upd = { role };
     if (nome) upd.full_name = nome;

@@ -28,7 +28,19 @@ Deno.serve(async (req) => {
     const upd = {};
     if (body.nome) upd.full_name = body.nome;
     upd.empresa_id = isAdmin ? (body.empresa_id || target.empresa_id || '') : (user.empresa_id || '');
-    if (body.role) upd.role = body.role;
+    // Atribuição de papel só é permitida para administradores da plataforma.
+    // Gestores nunca podem promover usuários a 'admin'.
+    if (body.role) {
+      if (!isAdmin) {
+        return Response.json({ error: 'Gestores não podem alterar o papel de usuários.' }, { status: 403 });
+      }
+      const allowedRoles = ['gestor', 'financeiro', 'usuario', 'corretor', 'admin'];
+      const reqRole = String(body.role);
+      if (!allowedRoles.includes(reqRole)) {
+        return Response.json({ error: 'Papel inválido.' }, { status: 400 });
+      }
+      upd.role = reqRole;
+    }
     if (body.paginas_extras) upd.paginas_extras = body.paginas_extras;
 
     const updated = await base44.asServiceRole.entities.User.update(target.id, upd);
