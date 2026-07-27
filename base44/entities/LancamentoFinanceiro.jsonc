@@ -152,17 +152,16 @@
     },
     "detalhamento_id": {
       "type": "string",
-      "title": "Detalhamento"
+      "title": "Insumo"
     },
     "detalhamento_nome": {
       "type": "string",
-      "title": "Nome do Detalhamento"
+      "title": "Nome do Insumo"
     }
   },
   "required": [
     "tipo",
     "categoria",
-    "descricao",
     "valor",
     "status"
   ],

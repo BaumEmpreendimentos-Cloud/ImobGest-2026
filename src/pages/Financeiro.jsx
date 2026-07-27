@@ -464,7 +464,7 @@ export default function Financeiro() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="col-span-2"><Label>Descrição *</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+            <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             <div><Label>Valor *</Label><MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} /></div>
             <div>
               <Label>Condição de Pagamento</Label>
@@ -491,7 +491,6 @@ export default function Financeiro() {
             </div>
             <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
-            <div><Label>Data Prevista Pagto.</Label><Input type="date" value={form.data_prevista_pagamento} onChange={e => setForm(f => ({ ...f, data_prevista_pagamento: e.target.value }))} /></div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
@@ -535,7 +534,7 @@ export default function Financeiro() {
             )}
             {form.tipo === 'despesa' && (
               <div>
-                <Label>Detalhamento</Label>
+                <Label>Insumo</Label>
                 <div className="flex gap-1">
                   <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
                     <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
@@ -544,7 +543,7 @@ export default function Financeiro() {
                       {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo detalhamento' : 'Selecione uma etapa primeiro'}>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo insumo' : 'Selecione uma etapa primeiro'}>
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>
