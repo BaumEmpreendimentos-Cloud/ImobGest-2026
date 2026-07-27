@@ -647,6 +647,8 @@ export default function Financeiro() {
         open={fornDialogOpen}
         onOpenChange={setFornDialogOpen}
         onSaved={handleFornSaved}
+        empresas={empresas}
+        empresaId={getEmpresaId() || form.empresa_explicit || ''}
       />
 
       <FaseObraQuickDialog

@@ -17,6 +17,8 @@ const emptyForm = {
 export default function Fornecedores() {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
+  const [empresas, setEmpresas] = useState([]);
+  const [selEmpresa, setSelEmpresa] = useState(user?.empresa_id || '');
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -26,8 +28,12 @@ export default function Fornecedores() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Fornecedor.list('-created_date', 200);
+      const [data, emps] = await Promise.all([
+        base44.entities.Fornecedor.list('-created_date', 200),
+        base44.entities.Empresa.list('-created_date', 200),
+      ]);
       setItems(data);
+      setEmpresas(emps);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -41,11 +47,9 @@ export default function Fornecedores() {
     if (editing) {
       await base44.entities.Fornecedor.update(editing.id, form);
     } else {
-      if (!user?.empresa_id) {
-        alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
-        return;
-      }
-      await base44.entities.Fornecedor.create({ ...form, empresa_id: user.empresa_id });
+      const eid = user?.empresa_id || selEmpresa;
+      if (!eid) { alert('Selecione uma empresa antes de cadastrar o fornecedor.'); return; }
+      await base44.entities.Fornecedor.create({ ...form, empresa_id: eid });
     }
     setDialogOpen(false);
     loadData();
@@ -116,6 +120,15 @@ export default function Fornecedores() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? 'Editar Fornecedor' : 'Novo Fornecedor'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
+            {!user?.empresa_id && empresas.length > 0 && !editing && (
+              <div className="col-span-2">
+                <Label>Empresa *</Label>
+                <Select value={selEmpresa} onValueChange={setSelEmpresa}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
+                  <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="col-span-2"><Label>Nome / Razão Social *</Label><Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} /></div>
             <div><Label>CNPJ *</Label><Input value={form.cnpj} onChange={e => setForm(f => ({ ...f, cnpj: e.target.value }))} /></div>
             <div>

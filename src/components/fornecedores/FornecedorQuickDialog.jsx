@@ -12,15 +12,20 @@ const emptyForm = {
   endereco: '', cidade: '', estado: '', contato_responsavel: ''
 };
 
-export default function FornecedorQuickDialog({ open, onOpenChange, onSaved }) {
+export default function FornecedorQuickDialog({ open, onOpenChange, onSaved, empresas = [], empresaId = null }) {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [selEmpresa, setSelEmpresa] = useState(empresaId || '');
+
+  React.useEffect(() => { if (empresaId) setSelEmpresa(empresaId); }, [empresaId]);
 
   const handleSave = async () => {
     if (!form.nome || !form.cnpj) return;
+    const eid = selEmpresa || empresaId;
+    if (!eid) { alert('Selecione uma empresa antes de cadastrar o fornecedor.'); return; }
     setSaving(true);
     try {
-      const novo = await base44.entities.Fornecedor.create(form);
+      const novo = await base44.entities.Fornecedor.create({ ...form, empresa_id: eid });
       onSaved(novo);
       setForm(emptyForm);
       onOpenChange(false);
@@ -35,6 +40,15 @@ export default function FornecedorQuickDialog({ open, onOpenChange, onSaved }) {
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Cadastrar Novo Fornecedor</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-4 py-2">
+          {!empresaId && empresas.length > 0 && (
+            <div className="col-span-2">
+              <Label>Empresa *</Label>
+              <Select value={selEmpresa} onValueChange={setSelEmpresa}>
+                <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
+                <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="col-span-2"><Label>Nome / Razão Social *</Label><Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} /></div>
           <div><Label>CNPJ *</Label><Input value={form.cnpj} onChange={e => setForm(f => ({ ...f, cnpj: e.target.value }))} /></div>
           <div>
