@@ -38,7 +38,25 @@
     "saldo_renda_variavel"
   ],
   "rls": {
-    "create": true,
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
     "read": {
       "$or": [
         {
