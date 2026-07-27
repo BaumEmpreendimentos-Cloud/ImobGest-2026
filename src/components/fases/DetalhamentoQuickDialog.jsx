@@ -33,6 +33,7 @@ export default function DetalhamentoQuickDialog({ open, onOpenChange, onSaved, f
     setSaving(true);
     try {
       const novo = await base44.entities.DetalhamentoFase.create({
+        empresa_id: fase?.empresa_id || '',
         fase_obra_id: faseId,
         fase_obra_nome: fase?.nome || '',
         fase_obra_codigo: fase?.codigo,
