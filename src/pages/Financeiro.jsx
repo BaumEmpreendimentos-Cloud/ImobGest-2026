@@ -92,6 +92,7 @@ export default function Financeiro() {
     const base = {
       ...form,
       valor,
+      status: form.data_pagamento ? 'pago' : 'pendente',
       fase_obra_id: form.fase_obra_id || undefined,
       fase_obra_nome: faseNome,
       detalhamento_id: form.detalhamento_id || undefined,
@@ -219,12 +220,12 @@ export default function Financeiro() {
   };
 
   const estornar = async (l) => {
-    const prevStatus = l.status;
-    setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: 'pendente' } : x));
+    const prevDataPgto = l.data_pagamento;
+    setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: 'pendente', data_pagamento: null } : x));
     try {
-      await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pendente' });
+      await base44.entities.LancamentoFinanceiro.update(l.id, { status: 'pendente', data_pagamento: null });
     } catch (e) {
-      setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: prevStatus } : x));
+      setItems(prev => prev.map(x => x.id === l.id ? { ...x, status: 'pago', data_pagamento: prevDataPgto } : x));
       alert('Erro ao estornar lançamento.');
     }
   };
@@ -240,13 +241,23 @@ export default function Financeiro() {
   const filtered = items.filter(l =>
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
-    (filterStatus === 'all' || l.status === filterStatus) &&
+    (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
     (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
+
+  const derivedStatus = (l) => {
+    if (l.data_pagamento) return 'pago';
+    if (l.data_vencimento) {
+      const venc = new Date(l.data_vencimento.length === 10 ? l.data_vencimento + 'T00:00:00' : l.data_vencimento);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      if (venc < today) return 'atrasado';
+    }
+    return 'pendente';
+  };
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
@@ -309,6 +320,7 @@ export default function Financeiro() {
           <SelectContent>
             <SelectItem value="all">Todos Status</SelectItem>
             <SelectItem value="pendente">Pendente</SelectItem>
+            <SelectItem value="atrasado">Atrasado</SelectItem>
             <SelectItem value="pago">Pago</SelectItem>
           </SelectContent>
         </Select>
@@ -374,10 +386,10 @@ export default function Financeiro() {
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
                 </td>
                 <td className="px-4 py-2 text-center">
-                  <button onClick={() => l.status === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={l.status === 'pago' ? 'Estornar baixa' : 'Baixar'}>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[l.status]}`}>{statusLabels[l.status]}</span>
+                  <button onClick={() => derivedStatus(l) === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={derivedStatus(l) === 'pago' ? 'Estornar baixa' : 'Baixar'}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
                   </button>
-                  {l.status === 'pago' && l.conta_origem && (
+                  {derivedStatus(l) === 'pago' && l.conta_origem && (
                     <span className="block text-[9px] text-slate-400 mt-0.5">{CONTAS[l.conta_origem] || l.conta_origem}</span>
                   )}
                 </td>
@@ -412,7 +424,7 @@ export default function Financeiro() {
                   {statusLabels[l.categoria]} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
                 </p>
               </div>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[l.status]}`}>{statusLabels[l.status]}</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -422,7 +434,7 @@ export default function Financeiro() {
                 <p className="text-xs text-slate-400">Venc.: {formatDate(l.data_vencimento)}{l.numero_nota ? ` · NF: ${l.numero_nota}` : ''}</p>
               </div>
               <div className="flex gap-1 flex-shrink-0">
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => l.status === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={l.status === 'pago' ? 'Estornar baixa' : 'Baixar'}><Wallet className="w-3 h-3 text-slate-500" /></Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => derivedStatus(l) === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={derivedStatus(l) === 'pago' ? 'Estornar baixa' : 'Baixar'}><Wallet className="w-3 h-3 text-slate-500" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)} title="Editar"><Pencil className="w-3 h-3 text-slate-500" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l)} title="Excluir"><Trash2 className="w-3 h-3 text-red-400" /></Button>
               </div>
@@ -491,16 +503,6 @@ export default function Financeiro() {
             </div>
             <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
-            <div>
-              <Label>Status</Label>
-              <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pendente">Pendente</SelectItem>
-                  <SelectItem value="pago">Pago</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fornecedor</Label>
