@@ -10,6 +10,8 @@ import { ArrowLeft, Plus, Pencil, Trash2, Building2, Boxes, Wallet } from 'lucid
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import MetricCard from '@/components/empreendimentos/MetricCard';
 import EditarEmpreendimentoDialog from '@/components/empreendimentos/EditarEmpreendimentoDialog';
+import DuplicarEmpreendimentoDialog from '@/components/empreendimentos/DuplicarEmpreendimentoDialog';
+import { Copy } from 'lucide-react';
 
 const emptyBloco = { nome: '', tipo: 'torre', andares: '', unidades_por_andar: '' };
 
@@ -28,6 +30,7 @@ export default function EmpreendimentoDetail() {
   const [editingBloco, setEditingBloco] = useState(null);
   const [blocoForm, setBlocoForm] = useState(emptyBloco);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [dupDialogOpen, setDupDialogOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -117,6 +120,7 @@ export default function EmpreendimentoDetail() {
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-xs px-3 py-1 rounded-full border font-medium ${statusColors[emp.status]}`}>{statusLabels[emp.status]}</span>
+          <Button variant="outline" size="sm" onClick={() => setDupDialogOpen(true)}><Copy className="w-3.5 h-3.5 mr-1" /> Duplicar</Button>
           <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}><Pencil className="w-3.5 h-3.5 mr-1" /> Editar</Button>
           <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={handleDeleteEmp}><Trash2 className="w-3.5 h-3.5" /></Button>
         </div>
@@ -312,6 +316,14 @@ export default function EmpreendimentoDetail() {
       )}
 
       <EditarEmpreendimentoDialog empreendimento={emp} open={editDialogOpen} onOpenChange={setEditDialogOpen} onSaved={loadData} />
+      <DuplicarEmpreendimentoDialog
+        open={dupDialogOpen}
+        onOpenChange={setDupDialogOpen}
+        empreendimento={emp}
+        blocos={blocos}
+        unidades={unidades}
+        onDone={(newId) => navigate(`/empreendimentos/${newId}`)}
+      />
     </div>
   );
 }
