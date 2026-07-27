@@ -15,25 +15,31 @@ const TIPOS = [
   { value: 'ambos', label: 'Ambos' },
 ];
 
-export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved }) {
+export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved, empresas = [], empresaId = null }) {
   const [items, setItems] = useState([]);
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState('despesa');
+  const [selEmpresa, setSelEmpresa] = useState(empresaId || '');
+
+  useEffect(() => { if (empresaId) setSelEmpresa(empresaId); }, [empresaId]);
 
   const load = async () => {
     try {
-      const data = await base44.entities.CategoriaLancamento.list('ordem', 200);
+      let data = await base44.entities.CategoriaLancamento.list('ordem', 200);
+      if (selEmpresa) data = data.filter(c => c.empresa_id === selEmpresa);
       setItems(data);
     } catch (e) { console.error(e); }
   };
 
-  useEffect(() => { if (open) load(); }, [open]);
+  useEffect(() => { if (open) load(); }, [open, selEmpresa]);
 
   const add = async () => {
     if (!nome.trim()) return;
+    const eid = selEmpresa || empresaId;
+    if (!eid) { alert('Selecione uma empresa antes de criar a categoria.'); return; }
     try {
       const ordem = items.reduce((m, c) => Math.max(m, c.ordem || 0), 0) + 1;
-      await base44.entities.CategoriaLancamento.create({ nome: nome.trim(), tipo, ativo: true, ordem });
+      await base44.entities.CategoriaLancamento.create({ nome: nome.trim(), tipo, ativo: true, ordem, empresa_id: eid });
       setNome(''); setTipo('despesa');
       await load(); onSaved?.();
     } catch (e) { alert('Erro ao criar categoria.'); }
@@ -62,6 +68,15 @@ export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved 
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Gerenciar Categorias de Lançamento</DialogTitle></DialogHeader>
         <div className="py-2 space-y-3">
+          {!empresaId && empresas.length > 0 && (
+            <div>
+              <Label className="text-xs">Empresa</Label>
+              <Select value={selEmpresa} onValueChange={setSelEmpresa}>
+                <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
+                <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex gap-2 items-end">
             <div className="flex-1">
               <Label className="text-xs">Nova categoria</Label>

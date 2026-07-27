@@ -675,6 +675,8 @@ export default function Financeiro() {
         open={catDialogOpen}
         onOpenChange={setCatDialogOpen}
         onSaved={loadData}
+        empresas={empresas}
+        empresaId={getEmpresaId() || form.empresa_explicit || ''}
       />
 
       <Dialog open={deleteConf.open} onOpenChange={(v) => setDeleteConf(prev => ({ ...prev, open: v }))}>
