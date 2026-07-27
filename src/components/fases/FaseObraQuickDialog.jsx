@@ -5,16 +5,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Loader2, Plus } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { statusLabels } from '@/lib/format';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 
-export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fasesAtuais = [] }) {
+export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fasesAtuais = [], categorias = [] }) {
   const [nome, setNome] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [ativa, setAtiva] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
-  const reset = () => { setNome(''); setAtiva(true); };
+  const reset = () => { setNome(''); setCategoria(''); setAtiva(true); };
 
   const handleSave = async () => {
     if (!nome.trim()) {
@@ -27,6 +30,7 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
       const nova = await base44.entities.FaseObra.create({
         nome: nome.trim(),
         ativa,
+        categoria: categoria || undefined,
         codigo: maxCodigo + 1,
       });
       toast({ title: 'Etapa criada com sucesso!' });
@@ -49,6 +53,15 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
           </DialogTitle>
         </DialogHeader>
         <div className="py-2 space-y-3">
+          <div>
+            <Label>Categoria</Label>
+            <Select value={categoria} onValueChange={setCategoria}>
+              <SelectTrigger><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
+              <SelectContent>
+                {categorias.filter(c => c.ativo !== false).map(c => <SelectItem key={c.id || c.nome} value={c.nome}>{statusLabels[c.nome] || c.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <div>
             <Label>Nome *</Label>
             <Input

@@ -5,11 +5,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Layers, Pencil } from 'lucide-react';
+import { Plus, Trash2, Layers, Pencil, Tags } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { statusLabels } from '@/lib/format';
+import { getEmpresaId } from '@/lib/empresaContext';
 import EtapaEditor from '@/components/fases/EtapaEditor';
 import ReassignInsumoDialog from '@/components/fases/ReassignInsumoDialog';
+import CategoriaLancamentoDialog from '@/components/financeiro/CategoriaLancamentoDialog';
 
-const emptyForm = { nome: '', ativa: true };
+const emptyForm = { nome: '', ativa: true, categoria: '' };
 
 export default function FasesObra() {
   const [fases, setFases] = useState([]);
@@ -19,16 +23,23 @@ export default function FasesObra() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [reassign, setReassign] = useState(null);
+  const [categorias, setCategorias] = useState([]);
+  const [empresas, setEmpresas] = useState([]);
+  const [catDialogOpen, setCatDialogOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fs, dets] = await Promise.all([
+      const [fs, dets, cats, emps] = await Promise.all([
         base44.entities.FaseObra.list('codigo', 200),
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
+        base44.entities.CategoriaLancamento.list('ordem', 200),
+        base44.entities.Empresa.list('-created_date', 200),
       ]);
       setFases(fs);
       setDetalhamentos(dets);
+      setCategorias(cats);
+      setEmpresas(emps);
       setSelectedId((prev) => (prev && fs.some((f) => f.id === prev)) ? prev : (fs[0]?.id || null));
     } catch (e) { console.error(e); }
     setLoading(false);
@@ -42,8 +53,9 @@ export default function FasesObra() {
 
   const handleCreate = async () => {
     if (!form.nome.trim()) return;
+    if (!form.categoria) { alert('Selecione a categoria da etapa.'); return; }
     const maxCodigo = fases.reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
-    const nova = await base44.entities.FaseObra.create({ nome: form.nome.trim(), ativa: form.ativa, codigo: maxCodigo + 1 });
+    const nova = await base44.entities.FaseObra.create({ nome: form.nome.trim(), ativa: form.ativa, categoria: form.categoria, codigo: maxCodigo + 1 });
     setDialogOpen(false);
     await loadData();
     setSelectedId(nova.id);
@@ -68,10 +80,10 @@ export default function FasesObra() {
     } catch (e) { loadData(); }
   };
 
-  const handleEtapaSave = async (etapa, { nome, ativa }) => {
-    setFases((prev) => prev.map((f) => f.id === etapa.id ? { ...f, nome, ativa } : f));
+  const handleEtapaSave = async (etapa, { nome, ativa, categoria }) => {
+    setFases((prev) => prev.map((f) => f.id === etapa.id ? { ...f, nome, ativa, categoria } : f));
     try {
-      await base44.entities.FaseObra.update(etapa.id, { nome, ativa });
+      await base44.entities.FaseObra.update(etapa.id, { nome, ativa, categoria });
     } catch (e) { loadData(); }
   };
 
@@ -137,9 +149,14 @@ export default function FasesObra() {
           <h1 className="text-2xl font-bold text-slate-800">Etapas da Obra e Insumos</h1>
           <p className="text-slate-500 text-sm mt-1">Cadastre etapas e seus insumos para classificação de materiais e lançamentos</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Nova Etapa
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setCatDialogOpen(true)} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <Tags className="w-4 h-4 mr-1" /> Categorias
+          </Button>
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Nova Etapa
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
@@ -177,6 +194,7 @@ export default function FasesObra() {
           etapa={selected}
           fases={fases}
           detalhamentos={detalhamentos}
+          categorias={categorias}
           onEtapaSave={handleEtapaSave}
           onDetalhamentoSave={handleDetalhamentoSave}
           onDetalhamentoDelete={handleDetalhamentoDelete}
@@ -187,20 +205,39 @@ export default function FasesObra() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Nova Etapa</DialogTitle></DialogHeader>
-          <div className="py-2">
-            <Label>Nome *</Label>
-            <Input value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} autoFocus placeholder="Ex.: Fundação, Estrutura, Acabamento..." />
+          <div className="py-2 space-y-3">
+            <div>
+              <Label>Categoria *</Label>
+              <Select value={form.categoria} onValueChange={(v) => setForm((f) => ({ ...f, categoria: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
+                <SelectContent>
+                  {categorias.filter(c => c.ativo !== false).map(c => <SelectItem key={c.id || c.nome} value={c.nome}>{statusLabels[c.nome] || c.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Nome *</Label>
+              <Input value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} autoFocus placeholder="Ex.: Fundação, Estrutura, Acabamento..." />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={form.ativa} onCheckedChange={(v) => setForm((f) => ({ ...f, ativa: v }))} />
+              <span>Etapa ativa</span>
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={form.ativa} onCheckedChange={(v) => setForm((f) => ({ ...f, ativa: v }))} />
-            <span>Etapa ativa</span>
-          </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
             <Button onClick={handleCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Criar Etapa</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CategoriaLancamentoDialog
+        open={catDialogOpen}
+        onOpenChange={setCatDialogOpen}
+        onSaved={loadData}
+        empresas={empresas}
+        empresaId={getEmpresaId() || ''}
+      />
 
       <ReassignInsumoDialog
         open={!!reassign}

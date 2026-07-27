@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Settings } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -19,7 +19,7 @@ import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
-import CategoriaLancamentoDialog from '@/components/financeiro/CategoriaLancamentoDialog';
+
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
 
@@ -65,7 +65,7 @@ export default function Financeiro() {
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
   const [categorias, setCategorias] = useState([]);
-  const [catDialogOpen, setCatDialogOpen] = useState(false);
+
 
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
@@ -235,7 +235,7 @@ export default function Financeiro() {
 
   const handleFaseSaved = (novaFase) => {
     setFasesObra(prev => [...prev, novaFase].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-    setForm(f => ({ ...f, fase_obra_id: novaFase.id, detalhamento_id: '' }));
+    setForm(f => ({ ...f, fase_obra_id: novaFase.id, detalhamento_id: '', categoria: novaFase.categoria || 'outros' }));
   };
 
   const handleDetSaved = (novoDet) => {
@@ -530,7 +530,7 @@ export default function Financeiro() {
                 </Select>
               </div>
             )}
-            <div>
+            <div className="col-span-2">
               <Label>Tipo *</Label>
               <Select value={form.tipo} onValueChange={v => setForm(f => ({ ...f, tipo: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -540,20 +540,7 @@ export default function Financeiro() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Categoria</Label>
-              <div className="flex gap-1">
-                <Select value={form.categoria} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>
-                    {(categorias.length ? categorias : DEFAULT_CATS)
-                      .filter(c => c.ativo !== false && (!c.tipo || c.tipo === 'ambos' || c.tipo === form.tipo))
-                      .map(c => <SelectItem key={c.id || c.nome} value={c.nome}>{statusLabels[c.nome] || c.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCatDialogOpen(true)} title="Gerenciar categorias"><Settings className="w-4 h-4" /></Button>
-              </div>
-            </div>
+
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             {form.categoria === 'material' && !editing && (
               <>
@@ -626,7 +613,10 @@ export default function Financeiro() {
               <div>
                 <Label>Etapa da Obra</Label>
                 <div className="flex gap-1">
-                  <Select value={form.fase_obra_id || 'none'} onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '' }))}>
+                  <Select value={form.fase_obra_id || 'none'} onValueChange={v => {
+                    const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
+                    setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
+                  }}>
                     <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">—</SelectItem>
@@ -716,6 +706,7 @@ export default function Financeiro() {
         onOpenChange={setFaseDialogOpen}
         onSaved={handleFaseSaved}
         fasesAtuais={fasesObra}
+        categorias={categorias}
       />
 
       <DetalhamentoQuickDialog
@@ -731,14 +722,6 @@ export default function Financeiro() {
         onOpenChange={(v) => setBaixa(prev => ({ ...prev, open: v }))}
         lancamento={baixa.lancamento}
         onConfirm={confirmarBaixa}
-      />
-
-      <CategoriaLancamentoDialog
-        open={catDialogOpen}
-        onOpenChange={setCatDialogOpen}
-        onSaved={loadData}
-        empresas={empresas}
-        empresaId={getEmpresaId() || form.empresa_explicit || ''}
       />
 
       <Dialog open={deleteConf.open} onOpenChange={(v) => setDeleteConf(prev => ({ ...prev, open: v }))}>

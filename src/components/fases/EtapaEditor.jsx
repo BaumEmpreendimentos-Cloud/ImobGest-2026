@@ -5,10 +5,12 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Save, Plus, ListTree, Layers } from 'lucide-react';
+import { statusLabels } from '@/lib/format';
 import DetalhamentoRow from './DetalhamentoRow';
 
-export default function EtapaEditor({ etapa, fases, detalhamentos, onEtapaSave, onDetalhamentoSave, onDetalhamentoDelete, onDetalhamentoAdd }) {
+export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = [], onEtapaSave, onDetalhamentoSave, onDetalhamentoDelete, onDetalhamentoAdd }) {
   const [nome, setNome] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [ativa, setAtiva] = useState(true);
   const [novoNome, setNovoNome] = useState('');
   const [novoTipo, setNovoTipo] = useState('Despesa');
@@ -16,6 +18,7 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, onEtapaSave, 
   useEffect(() => {
     if (etapa) {
       setNome(etapa.nome);
+      setCategoria(etapa.categoria || '');
       setAtiva(etapa.ativa !== false);
     }
   }, [etapa?.id]);
@@ -37,16 +40,25 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, onEtapaSave, 
         <div className="flex items-center gap-2 mb-2">
           <span className="text-xs font-semibold text-[#1B3A5C] bg-[#1B3A5C]/10 px-2 py-0.5 rounded-full">Etapa {etapa.codigo}</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
           <div>
             <Label className="text-xs text-slate-500">Nome da Etapa</Label>
             <Input value={nome} onChange={(e) => setNome(e.target.value)} className="h-9" />
+          </div>
+          <div>
+            <Label className="text-xs text-slate-500">Categoria</Label>
+            <Select value={categoria} onValueChange={setCategoria}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+              <SelectContent>
+                {categorias.filter(c => c.ativo !== false).map(c => <SelectItem key={c.id || c.nome} value={c.nome}>{statusLabels[c.nome] || c.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <label className="flex items-center gap-2 text-sm h-9 px-2">
             <Switch checked={ativa} onCheckedChange={setAtiva} />
             <span className="text-slate-600 text-xs">Ativa</span>
           </label>
-          <Button onClick={() => onEtapaSave(etapa, { nome, ativa })} className="bg-[#1B3A5C] hover:bg-[#15293f] text-white h-9">
+          <Button onClick={() => onEtapaSave(etapa, { nome, ativa, categoria })} className="bg-[#1B3A5C] hover:bg-[#15293f] text-white h-9">
             <Save className="w-4 h-4 mr-1" /> Salvar
           </Button>
         </div>
