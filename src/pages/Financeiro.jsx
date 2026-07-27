@@ -37,7 +37,7 @@ const emptyForm = {
   recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
   status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
   condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: '', detalhamento_id: '',
-  empresa_explicit: ''
+  empresa_explicit: '', quantidade: '', valor_unitario: ''
 };
 
 export default function Financeiro() {
@@ -132,6 +132,40 @@ export default function Financeiro() {
     };
     delete base.num_parcelas;
 
+    // Atualiza a lista de materiais com o último valor unitário lançado (categoria material).
+    const atualizarMaterial = async () => {
+      if (form.categoria !== 'material' || !form.detalhamento_id) return;
+      const detalh = detalhamentos.find(d => d.id === form.detalhamento_id);
+      if (!detalh) return;
+      const valorUnit = Number(form.valor_unitario) || 0;
+      if (!valorUnit) return;
+      const dataRef = form.data_pagamento || form.data_vencimento || new Date().toISOString().split('T')[0];
+      const forn = fornecedores.find(f => f.id === form.fornecedor_id);
+      const fase = fasesObra.find(f => f.id === form.fase_obra_id);
+      const matData = {
+        empresa_id: empresaId,
+        nome: detalh.nome,
+        detalhamento_id: detalh.id,
+        detalhamento_nome: detalh.nome,
+        fase_obra_id: form.fase_obra_id || undefined,
+        fase_obra_nome: fase?.nome,
+        valor_unitario_ultima_compra: valorUnit,
+        ultima_data_compra: dataRef,
+        ultimo_fornecedor_id: form.fornecedor_id || undefined,
+        ultimo_fornecedor_nome: forn?.nome,
+      };
+      try {
+        const existing = await base44.entities.Material.filter({ detalhamento_id: detalh.id, empresa_id: empresaId });
+        if (existing && existing.length) {
+          await base44.entities.Material.update(existing[0].id, matData);
+        } else {
+          await base44.entities.Material.create(matData);
+        }
+      } catch (err) {
+        console.error('Erro ao atualizar material:', err);
+      }
+    };
+
     if (editing) {
       await base44.entities.LancamentoFinanceiro.update(editing.id, base);
       setDialogOpen(false);
@@ -172,6 +206,7 @@ export default function Financeiro() {
             : optimistic.map((o, i) => ({ ...o, id: tempIds[i] }));
           return [...real, ...without];
         });
+        atualizarMaterial();
       } catch (e) {
         setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
         alert('Erro ao criar lançamentos.');
@@ -185,6 +220,7 @@ export default function Financeiro() {
       try {
         const created = await base44.entities.LancamentoFinanceiro.create(payload);
         setItems(prev => prev.map(x => x.id === tempId ? (created || optimistic) : x));
+        atualizarMaterial();
       } catch (e) {
         setItems(prev => prev.filter(x => x.id !== tempId));
         alert('Erro ao criar lançamento.');
@@ -519,7 +555,31 @@ export default function Financeiro() {
               </div>
             </div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
-            <div><Label>Valor *</Label><MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} /></div>
+            {form.categoria === 'material' && !editing && (
+              <>
+                <div>
+                  <Label>Quantidade *</Label>
+                  <Input type="number" min="0" step="any" value={form.quantidade} onChange={e => {
+                    const q = e.target.value;
+                    setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
+                  }} />
+                </div>
+                <div>
+                  <Label>Valor Unitário *</Label>
+                  <MoneyInput value={form.valor_unitario} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
+                </div>
+              </>
+            )}
+            <div>
+              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : '*'} </Label>
+              {form.categoria === 'material' && !editing ? (
+                <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
+                  {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
+                </div>
+              ) : (
+                <MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
+              )}
+            </div>
             <div>
               <Label>Condição de Pagamento</Label>
               <Select value={form.condicao_pagamento} onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}>
