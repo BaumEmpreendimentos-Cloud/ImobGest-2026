@@ -48,6 +48,7 @@ export default function Financeiro() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterMes, setFilterMes] = useState('');
   const [filterForn, setFilterForn] = useState('all');
+  const [filterFase, setFilterFase] = useState('all');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
@@ -253,6 +254,7 @@ export default function Financeiro() {
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
     (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
+    (filterFase === 'all' || l.fase_obra_id === filterFase) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
     (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
@@ -316,13 +318,11 @@ export default function Financeiro() {
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+        <Select value={filterFase} onValueChange={setFilterFase}>
+          <SelectTrigger className="w-44"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos Status</SelectItem>
-            <SelectItem value="pendente">Pendente</SelectItem>
-            <SelectItem value="atrasado">Atrasado</SelectItem>
-            <SelectItem value="pago">Pago</SelectItem>
+            <SelectItem value="all">Todas as Etapas</SelectItem>
+            {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterForn} onValueChange={setFilterForn}>
@@ -330,6 +330,15 @@ export default function Financeiro() {
           <SelectContent>
             <SelectItem value="all">Todos Fornecedores</SelectItem>
             {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos Status</SelectItem>
+            <SelectItem value="pendente">Pendente</SelectItem>
+            <SelectItem value="atrasado">Atrasado</SelectItem>
+            <SelectItem value="pago">Pago</SelectItem>
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1">
