@@ -15,6 +15,7 @@ import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
 import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import MoneyInput from '@/components/ui/money-input';
+import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -332,7 +333,7 @@ export default function Financeiro() {
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1">
-          <Input type="month" value={filterMes} onChange={e => setFilterMes(e.target.value)} className="w-44" />
+          <MonthPicker value={filterMes} onChange={setFilterMes} className="w-44" />
           {filterMes && (
             <Button size="icon" variant="ghost" className="h-9 w-9 flex-shrink-0" onClick={() => setFilterMes('')}>
               <X className="w-4 h-4 text-slate-400" />
