@@ -1,8 +1,8 @@
 import React from 'react';
-import { Package, HardHat, TrendingUp, HandCoins } from 'lucide-react';
+import { Package, HardHat, TrendingUp, HandCoins, Percent } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
-export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos, comissaoPrevista }) {
+export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos, comissaoPrevista, impostoPrevista, fasesObra, detalhamentos }) {
   const emp = empreendimento;
   const metragem = emp.metragem_construir || 0;
   const custoMaterialM2 = (emp.custo_m2 || 0) - (emp.custo_mao_obra_m2 || 0);
@@ -12,6 +12,16 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
     .filter(l => l.empreendimento_id === emp.id && l.tipo === 'despesa' && l.status === 'pago' && cats.includes(l.categoria))
     .reduce((s, l) => s + (l.valor || 0), 0);
 
+  const pagoPorInsumo = (detId) => detId ? lancamentos
+    .filter(l => l.empreendimento_id === emp.id && l.tipo === 'despesa' && l.status === 'pago' && l.detalhamento_id === detId)
+    .reduce((s, l) => s + (l.valor || 0), 0) : 0;
+
+  // Identifica insumos da etapa VENDAS (CORRETAGEM e IMPOSTO SOBRE VENDAS)
+  const faseVendas = (fasesObra || []).find(f => (f.nome || '').toUpperCase().includes('VENDAS'));
+  const insumosVendas = (detalhamentos || []).filter(d => !faseVendas || d.fase_obra_id === faseVendas.id);
+  const insumoCorretagem = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('CORRETAGEM'));
+  const insumoImposto = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('IMPOSTO'));
+
   const materialPrevisto = custoMaterialM2 * metragem;
   const materialPago = pagoPorCat(['vendas', 'obra', 'material', 'servico', 'administrativo', 'marketing', 'impostos', 'outros']);
   const materialAPagar = Math.max(materialPrevisto - materialPago, 0);
@@ -20,19 +30,25 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
   const maoObraPago = pagoPorCat(['mao_de_obra']);
   const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
-  // Corretagem: previsto = % sobre o VGV total (mesmo critério do DRE: 6%)
+  // Corretagem: previsto = Comissões (campo do VGV Total); pago = insumo CORRETAGEM da etapa VENDAS
   const corretagemPrevisto = comissaoPrevista || 0;
-  const corretagemPago = pagoPorCat(['corretagem']);
+  const corretagemPago = pagoPorInsumo(insumoCorretagem?.id);
   const corretagemAPagar = Math.max(corretagemPrevisto - corretagemPago, 0);
 
-  const totalPrevisto = materialPrevisto + maoObraPrevisto + corretagemPrevisto;
-  const totalPago = materialPago + maoObraPago + corretagemPago;
-  const totalAPagar = materialAPagar + maoObraAPagar + corretagemAPagar;
+  // Impostos s/ Vendas: previsto = Impostos s/ Vendas (campo do VGV Total); pago = insumo IMPOSTO SOBRE VENDAS da etapa VENDAS
+  const impostoPrevisto = impostoPrevista || 0;
+  const impostoPago = pagoPorInsumo(insumoImposto?.id);
+  const impostoAPagar = Math.max(impostoPrevisto - impostoPago, 0);
+
+  const totalPrevisto = materialPrevisto + maoObraPrevisto + corretagemPrevisto + impostoPrevisto;
+  const totalPago = materialPago + maoObraPago + corretagemPago + impostoPago;
+  const totalAPagar = materialAPagar + maoObraAPagar + corretagemAPagar + impostoAPagar;
 
   const rows = [
     { icon: Package, label: 'MATERIAIS', previsto: materialPrevisto, pago: materialPago, aPagar: materialAPagar },
     { icon: HardHat, label: 'MÃO DE OBRA', previsto: maoObraPrevisto, pago: maoObraPago, aPagar: maoObraAPagar },
     { icon: HandCoins, label: 'CORRETAGEM', previsto: corretagemPrevisto, pago: corretagemPago, aPagar: corretagemAPagar },
+    { icon: Percent, label: 'IMPOSTOS SOBRE VENDAS', previsto: impostoPrevisto, pago: impostoPago, aPagar: impostoAPagar },
   ];
 
   return (
@@ -82,7 +98,7 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
         </table>
       </div>
       <p className="text-xs text-slate-400 mt-2">
-        A Pagar = Previsto − Pago (lançamentos pagos). Corretagem: previsto = 6% sobre o VGV total do empreendimento.
+        A Pagar = Previsto − Pago (lançamentos pagos). Corretagem e Impostos: previsto conforme VGV Total; pago = lançamentos do insumo (etapa VENDAS).
       </p>
     </div>
   );

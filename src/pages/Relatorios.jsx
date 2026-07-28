@@ -14,13 +14,15 @@ export default function Relatorios() {
   const [itensNota, setItensNota] = useState([]);
   const [unidades, setUnidades] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
+  const [fasesObra, setFasesObra] = useState([]);
+  const [detalhamentos, setDetalhamentos] = useState([]);
   const [selectedEmp, setSelectedEmp] = useState('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [emps, lans, pars, conts, itens, unids, fors] = await Promise.all([
+        const [emps, lans, pars, conts, itens, unids, fors, fases, detalhs] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 200),
           base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
           base44.entities.Parcela.list('-created_date', 3000),
@@ -28,6 +30,8 @@ export default function Relatorios() {
           base44.entities.ItemNota.list('-created_date', 5000),
           base44.entities.Unidade.list('-created_date', 3000),
           base44.entities.Fornecedor.list('-created_date', 500),
+          base44.entities.FaseObra.list('-created_date', 500),
+          base44.entities.DetalhamentoFase.list('-created_date', 2000),
         ]);
         setEmpreendimentos(emps);
         setLancamentos(lans);
@@ -36,6 +40,8 @@ export default function Relatorios() {
         setItensNota(itens);
         setUnidades(unids);
         setFornecedores(fors);
+        setFasesObra(fases);
+        setDetalhamentos(detalhs);
       } catch (e) { console.error(e); }
       setLoading(false);
     };
@@ -178,6 +184,8 @@ export default function Relatorios() {
           unidades={unidades}
           itensNota={itensNota}
           fornecedores={fornecedores}
+          fasesObra={fasesObra}
+          detalhamentos={detalhamentos}
         />
       </div>
 

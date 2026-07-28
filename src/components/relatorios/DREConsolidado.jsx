@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, Ha
 import { formatCurrency, formatPercent, statusLabels } from '@/lib/format';
 import EvolucaoProjetoTable from '@/components/relatorios/EvolucaoProjetoTable';
 
-export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota, fornecedores }) {
+export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota, fornecedores, fasesObra, detalhamentos }) {
   const [expanded, setExpanded] = useState({});
 
   const toggle = (id) => setExpanded(s => ({ ...s, [id]: !s[id] }));
@@ -235,7 +235,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                     </div>
                   </div>
                 </div>
-                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} comissaoPrevista={dre.comissaoPrevista} />
+                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} comissaoPrevista={dre.comissaoPrevista} impostoPrevista={dre.impostoPrevisto} fasesObra={fasesObra} detalhamentos={detalhamentos} />
 
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
                   <div>
