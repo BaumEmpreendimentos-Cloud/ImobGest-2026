@@ -330,6 +330,7 @@ export default function Financeiro() {
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
+  const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
@@ -355,7 +356,7 @@ export default function Financeiro() {
         case 'fornecedor': av = fornName(a.fornecedor_id).toLowerCase(); bv = fornName(b.fornecedor_id).toLowerCase(); break;
         case 'projeto': av = empName(a.empreendimento_id).toLowerCase(); bv = empName(b.empreendimento_id).toLowerCase(); break;
         case 'categoria': av = (statusLabels[a.categoria] || a.categoria || '').toLowerCase(); bv = (statusLabels[b.categoria] || b.categoria || '').toLowerCase(); break;
-        case 'insumo': av = (a.detalhamento_nome || '').toLowerCase(); bv = (b.detalhamento_nome || '').toLowerCase(); break;
+        case 'insumo': av = insumoName(a).toLowerCase(); bv = insumoName(b).toLowerCase(); break;
         case 'vencimento': av = a.data_vencimento || ''; bv = b.data_vencimento || ''; break;
         case 'valor': av = a.valor || 0; bv = b.valor || 0; break;
         case 'status': av = derivedStatus(a); bv = derivedStatus(b); break;
@@ -493,7 +494,7 @@ export default function Financeiro() {
                 <td className="px-4 py-2 text-slate-500">{fornName(l.fornecedor_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria] || l.categoria}</td>
-                <td className="px-4 py-2 text-slate-500">{l.detalhamento_nome || <span className="text-slate-300">—</span>}</td>
+                <td className="px-4 py-2 text-slate-500">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
                 <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
                 <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
@@ -534,7 +535,7 @@ export default function Financeiro() {
                   )}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5 truncate">
-                  {statusLabels[l.categoria] || l.categoria}{l.detalhamento_nome ? ` · ${l.detalhamento_nome}` : ''} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
+                  {statusLabels[l.categoria] || l.categoria}{insumoName(l) ? ` · ${insumoName(l)}` : ''} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
                 </p>
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
