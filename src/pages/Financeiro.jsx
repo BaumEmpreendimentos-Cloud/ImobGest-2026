@@ -355,6 +355,7 @@ export default function Financeiro() {
         case 'fornecedor': av = fornName(a.fornecedor_id).toLowerCase(); bv = fornName(b.fornecedor_id).toLowerCase(); break;
         case 'projeto': av = empName(a.empreendimento_id).toLowerCase(); bv = empName(b.empreendimento_id).toLowerCase(); break;
         case 'categoria': av = (statusLabels[a.categoria] || a.categoria || '').toLowerCase(); bv = (statusLabels[b.categoria] || b.categoria || '').toLowerCase(); break;
+        case 'insumo': av = (a.detalhamento_nome || '').toLowerCase(); bv = (b.detalhamento_nome || '').toLowerCase(); break;
         case 'vencimento': av = a.data_vencimento || ''; bv = b.data_vencimento || ''; break;
         case 'valor': av = a.valor || 0; bv = b.valor || 0; break;
         case 'status': av = derivedStatus(a); bv = derivedStatus(b); break;
@@ -460,6 +461,7 @@ export default function Financeiro() {
               <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('insumo')}>Insumo {sortKey === 'insumo' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="text-right px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="text-center px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>
@@ -491,6 +493,7 @@ export default function Financeiro() {
                 <td className="px-4 py-2 text-slate-500">{fornName(l.fornecedor_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
                 <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria] || l.categoria}</td>
+                <td className="px-4 py-2 text-slate-500">{l.detalhamento_nome || <span className="text-slate-300">—</span>}</td>
                 <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
                 <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
@@ -511,7 +514,7 @@ export default function Financeiro() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={10} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -531,7 +534,7 @@ export default function Financeiro() {
                   )}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5 truncate">
-                  {statusLabels[l.categoria] || l.categoria} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
+                  {statusLabels[l.categoria] || l.categoria}{l.detalhamento_nome ? ` · ${l.detalhamento_nome}` : ''} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
                 </p>
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
