@@ -115,9 +115,10 @@ export default function Financeiro() {
 
   usePullToRefresh(() => loadData(true));
 
-  // Cascata de filtros: ao mudar o projeto, resetar categoria/insumo; ao mudar categoria, resetar insumo.
-  useEffect(() => { setFilterCategoria('all'); setFilterInsumo('all'); }, [filterEmp]);
-  useEffect(() => { setFilterInsumo('all'); }, [filterCategoria]);
+  // Cascata de filtros: Projeto > Categoria > Etapa > Insumo; Fornecedor reflete upstream.
+  useEffect(() => { setFilterCategoria('all'); setFilterInsumo('all'); setFilterFase('all'); setFilterForn('all'); }, [filterEmp]);
+  useEffect(() => { setFilterInsumo('all'); setFilterFase('all'); }, [filterCategoria]);
+  useEffect(() => { setFilterInsumo('all'); }, [filterFase]);
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
@@ -363,10 +364,27 @@ export default function Financeiro() {
     return Array.from(new Set([...fromEntity, ...fromItems]))
       .sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
   })();
+  const fasesDisponiveis = (() => {
+    let pool = items;
+    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
+    const ids = new Set(pool.map(l => l.fase_obra_id).filter(Boolean));
+    return fasesObra.filter(f => ids.has(f.id));
+  })();
+  const fornecedoresDisponiveis = (() => {
+    let pool = items;
+    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
+    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase);
+    if (filterInsumo !== 'all') pool = pool.filter(l => l.detalhamento_id === filterInsumo);
+    const ids = new Set(pool.map(l => l.fornecedor_id).filter(Boolean));
+    return fornecedores.filter(f => ids.has(f.id));
+  })();
   const insumosDisponiveis = (() => {
     let pool = items;
     if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
     if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
+    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase);
     const ids = Array.from(new Set(pool.map(l => l.detalhamento_id).filter(Boolean)));
     return ids.map(id => detalhamentos.find(d => d.id === id)).filter(Boolean).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   })();
@@ -476,6 +494,13 @@ export default function Financeiro() {
             {categoriasDisponiveis.map(c => <SelectItem key={c} value={c}>{statusLabels[c] || c}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={filterFase} onValueChange={setFilterFase}>
+          <SelectTrigger className="w-44"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as Etapas</SelectItem>
+            {fasesDisponiveis.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={filterInsumo} onValueChange={setFilterInsumo}>
           <SelectTrigger className="w-48"><SelectValue placeholder="Insumo" /></SelectTrigger>
           <SelectContent>
@@ -483,18 +508,11 @@ export default function Financeiro() {
             {insumosDisponiveis.map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filterFase} onValueChange={setFilterFase}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as Etapas</SelectItem>
-            {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-          </SelectContent>
-        </Select>
         <Select value={filterForn} onValueChange={setFilterForn}>
           <SelectTrigger className="w-48"><SelectValue placeholder="Fornecedor" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos Fornecedores</SelectItem>
-            {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+            {fornecedoresDisponiveis.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
