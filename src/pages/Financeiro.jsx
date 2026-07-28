@@ -491,33 +491,35 @@ export default function Financeiro() {
       </div>
 
       <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
-        <table className="w-full text-sm min-w-[1100px]">
+        <table className="w-full text-[13px] table-fixed min-w-[1100px]">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('nota')}>Nota {sortKey === 'nota' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('insumo')}>Insumo {sortKey === 'insumo' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-right px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-center px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="px-4 py-2"></th>
+              <th className="text-left px-3 py-2 w-[210px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[80px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('nota')}>Nota {sortKey === 'nota' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[150px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[120px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('insumo')}>Insumo {sortKey === 'insumo' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-3 py-2 w-[100px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-right px-3 py-2 w-[110px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-center px-3 py-2 w-[90px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="px-3 py-2 w-[72px]"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
             {sorted.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2 font-medium text-slate-700 whitespace-nowrap">
-                  {l.descricao}
-                  {l.parcela_total > 1 && (
-                    <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200 font-medium">
-                      {l.parcela_numero}/{l.parcela_total}
-                    </span>
-                  )}
+                <td className="px-3 py-2 font-medium text-slate-700">
+                  <div className="flex items-center gap-1">
+                    <span className="truncate">{l.descricao}</span>
+                    {l.parcela_total > 1 && (
+                      <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200 font-medium">
+                        {l.parcela_numero}/{l.parcela_total}
+                      </span>
+                    )}
+                  </div>
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-3 py-2">
                   {l.numero_nota ? (
                     <button
                       onClick={() => setDetalheNota({ open: true, numeroNota: l.numero_nota, fornecedorNome: fornName(l.fornecedor_id) })}
@@ -528,15 +530,15 @@ export default function Financeiro() {
                     </button>
                   ) : <span className="text-slate-300">—</span>}
                 </td>
-                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{fornName(l.fornecedor_id)}</td>
-                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{empName(l.empreendimento_id)}</td>
-                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{statusLabels[l.categoria] || l.categoria}</td>
-                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
-                <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
-                <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
+                <td className="px-3 py-2 text-slate-500 truncate">{fornName(l.fornecedor_id)}</td>
+                <td className="px-3 py-2 text-slate-500 truncate">{empName(l.empreendimento_id)}</td>
+                <td className="px-3 py-2 text-slate-500 truncate">{statusLabels[l.categoria] || l.categoria}</td>
+                <td className="px-3 py-2 text-slate-500 truncate">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
+                <td className="px-3 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
+                <td className={`px-3 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
                 </td>
-                <td className="px-4 py-2 text-center">
+                <td className="px-3 py-2 text-center">
                   <button onClick={() => derivedStatus(l) === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={derivedStatus(l) === 'pago' ? 'Estornar baixa' : 'Baixar'}>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
                   </button>
@@ -544,7 +546,7 @@ export default function Financeiro() {
                     <span className="block text-[9px] text-slate-400 mt-0.5">{CONTAS[l.conta_origem] || l.conta_origem}</span>
                   )}
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(l)}><Trash2 className="w-3 h-3 text-red-400" /></Button>
