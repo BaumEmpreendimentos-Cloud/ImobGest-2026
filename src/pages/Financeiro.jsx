@@ -116,6 +116,10 @@ export default function Financeiro() {
       alert('Selecione uma empresa (ou um projeto vinculado a uma empresa) antes de salvar o lançamento.');
       return;
     }
+    if (!form.empreendimento_id) {
+      alert('Selecione um projeto antes de salvar o lançamento.');
+      return;
+    }
 
     const base = {
       ...form,
@@ -523,7 +527,7 @@ export default function Financeiro() {
           <div className="grid grid-cols-2 gap-4 py-2">
             {!getEmpresaId() && (
               <div className="col-span-2">
-                <Label>Empresa *</Label>
+                <Label>Empresa <span className="text-red-500">*</span></Label>
                 <Select value={form.empresa_explicit} onValueChange={v => setForm(f => ({ ...f, empresa_explicit: v }))}>
                   <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
                   <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
@@ -531,7 +535,7 @@ export default function Financeiro() {
               </div>
             )}
             <div>
-              <Label>Projeto</Label>
+              <Label>Projeto <span className="text-red-500">*</span></Label>
               <Select value={form.empreendimento_id} onValueChange={v => {
                 const empSel = empreendimentos.find(e => e.id === v);
                 setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
@@ -541,7 +545,7 @@ export default function Financeiro() {
               </Select>
             </div>
             <div>
-              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : '*'} </Label>
+              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
               {form.categoria === 'material' && !editing ? (
                 <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
                   {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
@@ -554,14 +558,14 @@ export default function Financeiro() {
             {form.categoria === 'material' && !editing && (
               <>
                 <div>
-                  <Label>Quantidade *</Label>
+                  <Label>Quantidade <span className="text-red-500">*</span></Label>
                   <Input type="number" min="0" step="any" value={form.quantidade} onChange={e => {
                     const q = e.target.value;
                     setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
                   }} />
                 </div>
                 <div>
-                  <Label>Valor Unitário *</Label>
+                  <Label>Valor Unitário <span className="text-red-500">*</span></Label>
                   <MoneyInput value={form.valor_unitario} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
                 </div>
               </>
