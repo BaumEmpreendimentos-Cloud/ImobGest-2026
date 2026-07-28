@@ -530,17 +530,26 @@ export default function Financeiro() {
                 </Select>
               </div>
             )}
-            <div className="col-span-2">
-              <Label>Tipo *</Label>
-              <Select value={form.tipo} onValueChange={v => setForm(f => ({ ...f, tipo: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="receita">Receita</SelectItem>
-                  <SelectItem value="despesa">Despesa</SelectItem>
-                </SelectContent>
+            <div>
+              <Label>Projeto</Label>
+              <Select value={form.empreendimento_id} onValueChange={v => {
+                const empSel = empreendimentos.find(e => e.id === v);
+                setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
+              }}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-
+            <div>
+              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : '*'} </Label>
+              {form.categoria === 'material' && !editing ? (
+                <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
+                  {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
+                </div>
+              ) : (
+                <MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
+              )}
+            </div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             {form.categoria === 'material' && !editing && (
               <>
@@ -558,15 +567,65 @@ export default function Financeiro() {
               </>
             )}
             <div>
-              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : '*'} </Label>
-              {form.categoria === 'material' && !editing ? (
-                <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
-                  {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
-                </div>
-              ) : (
-                <MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
-              )}
+              <Label>Etapa da Obra</Label>
+              <div className="flex gap-1">
+                <Select value={form.fase_obra_id || 'none'} onValueChange={v => {
+                  const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
+                  setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
+            <div>
+              <Label>Insumo</Label>
+              <div className="flex gap-1">
+                <Select value={form.detalhamento_id || 'none'} onValueChange={v => {
+                  const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
+                  const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
+                  setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo }));
+                }} disabled={!form.fase_obra_id}>
+                  <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo insumo' : 'Selecione uma etapa primeiro'}>
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+            {form.tipo === 'despesa' && (
+              <div>
+                <Label>Fornecedor</Label>
+                <div className="flex gap-1">
+                  <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFornDialogOpen(true)}>
+                    <UserPlus className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+            {form.tipo === 'receita' && (
+              <div>
+                <Label>Comprador</Label>
+                <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                  <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>Condição de Pagamento</Label>
               <Select value={form.condicao_pagamento} onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}>
@@ -583,78 +642,8 @@ export default function Financeiro() {
                 <Input type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
               </div>
             )}
-            <div>
-              <Label>Projeto</Label>
-              <Select value={form.empreendimento_id} onValueChange={v => {
-                const empSel = empreendimentos.find(e => e.id === v);
-                setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
-              }}>
-                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
             <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
-            {form.tipo === 'despesa' && (
-              <div>
-                <Label>Fornecedor</Label>
-                <div className="flex gap-1">
-                  <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFornDialogOpen(true)}>
-                    <UserPlus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-            {form.tipo === 'despesa' && (
-              <div>
-                <Label>Etapa da Obra</Label>
-                <div className="flex gap-1">
-                  <Select value={form.fase_obra_id || 'none'} onValueChange={v => {
-                    const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
-                    setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
-                  }}>
-                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">—</SelectItem>
-                      {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-            {form.tipo === 'despesa' && (
-              <div>
-                <Label>Insumo</Label>
-                <div className="flex gap-1">
-                  <Select value={form.detalhamento_id || 'none'} onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))} disabled={!form.fase_obra_id}>
-                    <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">—</SelectItem>
-                      {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo insumo' : 'Selecione uma etapa primeiro'}>
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-            {form.tipo === 'receita' && (
-              <div>
-                <Label>Comprador</Label>
-                <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="col-span-2 border-t pt-3 mt-1">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox checked={form.recorrente} onCheckedChange={(v) => setForm(f => ({ ...f, recorrente: !!v }))} />
