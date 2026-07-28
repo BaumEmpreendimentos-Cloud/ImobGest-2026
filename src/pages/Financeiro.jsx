@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -17,11 +17,25 @@ import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog
 import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
+
+const COLS = [
+  { key: 'descricao', label: 'Descrição' },
+  { key: 'nota', label: 'Nota' },
+  { key: 'fornecedor', label: 'Fornecedor' },
+  { key: 'projeto', label: 'Projeto' },
+  { key: 'categoria', label: 'Categoria' },
+  { key: 'insumo', label: 'Insumo' },
+  { key: 'etapa', label: 'Etapa da Obra' },
+  { key: 'vencimento', label: 'Vencimento' },
+  { key: 'valor', label: 'Valor' },
+  { key: 'status', label: 'Status' },
+];
 
 const DEFAULT_CATS = [
   { nome: 'vendas', tipo: 'receita' }, { nome: 'obra', tipo: 'despesa' },
@@ -63,6 +77,7 @@ export default function Financeiro() {
   const [filterFase, setFilterFase] = useState('all');
   const [filterCategoria, setFilterCategoria] = useState('all');
   const [filterInsumo, setFilterInsumo] = useState('all');
+  const [hiddenCols, setHiddenCols] = useState({});
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
@@ -345,15 +360,24 @@ export default function Financeiro() {
     const base = categorias.length ? categorias.map(c => c.nome) : Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
     if (filterEmp === 'all') return base;
     const presentes = new Set(items.filter(l => l.empreendimento_id === filterEmp).map(l => l.categoria).filter(Boolean));
-    return base.filter(c => presentes.has(c));
+    return base.filter(c => presentes.has(c)).sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
   })();
   const insumosDisponiveis = (() => {
     let pool = items;
     if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
     if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
     const ids = Array.from(new Set(pool.map(l => l.detalhamento_id).filter(Boolean)));
-    return ids.map(id => detalhamentos.find(d => d.id === id)).filter(Boolean);
+    return ids.map(id => detalhamentos.find(d => d.id === id)).filter(Boolean).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   })();
+
+  const faseName = (l) => (l?.fase_obra_id ? (fasesObra.find(f => f.id === l.fase_obra_id)?.nome) : null) || l?.fase_obra_nome || '';
+  const colVis = (k) => !hiddenCols[k];
+  const toggleCol = (k) => setHiddenCols(p => ({ ...p, [k]: !p[k] }));
+  const colCount = COLS.filter(c => colVis(c.key)).length + 1;
+  const limparFiltros = () => {
+    setFilterTipo('all'); setFilterEmp('all'); setFilterCategoria('all'); setFilterInsumo('all');
+    setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes('');
+  };
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
@@ -380,6 +404,7 @@ export default function Financeiro() {
         case 'projeto': av = empName(a.empreendimento_id).toLowerCase(); bv = empName(b.empreendimento_id).toLowerCase(); break;
         case 'categoria': av = (statusLabels[a.categoria] || a.categoria || '').toLowerCase(); bv = (statusLabels[b.categoria] || b.categoria || '').toLowerCase(); break;
         case 'insumo': av = insumoName(a).toLowerCase(); bv = insumoName(b).toLowerCase(); break;
+        case 'etapa': av = faseName(a).toLowerCase(); bv = faseName(b).toLowerCase(); break;
         case 'vencimento': av = a.data_vencimento || ''; bv = b.data_vencimento || ''; break;
         case 'valor': av = a.valor || 0; bv = b.valor || 0; break;
         case 'status': av = derivedStatus(a); bv = derivedStatus(b); break;
@@ -488,28 +513,46 @@ export default function Financeiro() {
             </Button>
           )}
         </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-9"><Columns3 className="w-4 h-4 mr-1" /> Colunas</Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56" align="end">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-slate-500 px-1 mb-1">Exibir colunas</p>
+              {COLS.map(c => (
+                <label key={c.key} className="flex items-center gap-2 px-1 py-1 rounded hover:bg-slate-50 cursor-pointer text-sm">
+                  <Checkbox checked={colVis(c.key)} onCheckedChange={() => toggleCol(c.key)} />
+                  <span>{c.label}</span>
+                </label>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Button variant="outline" className="h-9" onClick={limparFiltros}><FilterX className="w-4 h-4 mr-1" /> Limpar filtros</Button>
       </div>
 
       <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-[13px] table-fixed min-w-[1100px]">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
-              <th className="text-left px-3 py-2 w-[210px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[80px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('nota')}>Nota {sortKey === 'nota' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[150px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[120px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('insumo')}>Insumo {sortKey === 'insumo' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-left px-3 py-2 w-[100px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-right px-3 py-2 w-[110px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
-              <th className="text-center px-3 py-2 w-[90px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              {colVis('descricao') && <th className="text-left px-3 py-2 w-[210px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('nota') && <th className="text-left px-3 py-2 w-[80px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('nota')}>Nota {sortKey === 'nota' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('fornecedor') && <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('projeto') && <th className="text-left px-3 py-2 w-[150px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('categoria') && <th className="text-left px-3 py-2 w-[120px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('insumo') && <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('insumo')}>Insumo {sortKey === 'insumo' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('etapa') && <th className="text-left px-3 py-2 w-[140px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('etapa')}>Etapa {sortKey === 'etapa' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('vencimento') && <th className="text-left px-3 py-2 w-[100px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('valor') && <th className="text-right px-3 py-2 w-[110px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
+              {colVis('status') && <th className="text-center px-3 py-2 w-[90px] cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>}
               <th className="px-3 py-2 w-[72px]"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
             {sorted.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium text-slate-700">
+                {colVis('descricao') && <td className="px-3 py-2 font-medium text-slate-700">
                   <div className="flex items-center gap-1">
                     <span className="truncate">{l.descricao}</span>
                     {l.parcela_total > 1 && (
@@ -518,8 +561,8 @@ export default function Financeiro() {
                       </span>
                     )}
                   </div>
-                </td>
-                <td className="px-3 py-2">
+                </td>}
+                {colVis('nota') && <td className="px-3 py-2">
                   {l.numero_nota ? (
                     <button
                       onClick={() => setDetalheNota({ open: true, numeroNota: l.numero_nota, fornecedorNome: fornName(l.fornecedor_id) })}
@@ -529,23 +572,24 @@ export default function Financeiro() {
                       {l.numero_nota}
                     </button>
                   ) : <span className="text-slate-300">—</span>}
-                </td>
-                <td className="px-3 py-2 text-slate-500 truncate">{fornName(l.fornecedor_id)}</td>
-                <td className="px-3 py-2 text-slate-500 truncate">{empName(l.empreendimento_id)}</td>
-                <td className="px-3 py-2 text-slate-500 truncate">{statusLabels[l.categoria] || l.categoria}</td>
-                <td className="px-3 py-2 text-slate-500 truncate">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
-                <td className="px-3 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
-                <td className={`px-3 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
+                </td>}
+                {colVis('fornecedor') && <td className="px-3 py-2 text-slate-500 truncate">{fornName(l.fornecedor_id)}</td>}
+                {colVis('projeto') && <td className="px-3 py-2 text-slate-500 truncate">{empName(l.empreendimento_id)}</td>}
+                {colVis('categoria') && <td className="px-3 py-2 text-slate-500 truncate">{statusLabels[l.categoria] || l.categoria}</td>}
+                {colVis('insumo') && <td className="px-3 py-2 text-slate-500 truncate">{insumoName(l) || <span className="text-slate-300">—</span>}</td>}
+                {colVis('etapa') && <td className="px-3 py-2 text-slate-500 truncate">{faseName(l) || <span className="text-slate-300">—</span>}</td>}
+                {colVis('vencimento') && <td className="px-3 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>}
+                {colVis('valor') && <td className={`px-3 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
-                </td>
-                <td className="px-3 py-2 text-center">
+                </td>}
+                {colVis('status') && <td className="px-3 py-2 text-center">
                   <button onClick={() => derivedStatus(l) === 'pago' ? estornar(l) : setBaixa({ open: true, lancamento: l })} title={derivedStatus(l) === 'pago' ? 'Estornar baixa' : 'Baixar'}>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium cursor-pointer ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
                   </button>
                   {derivedStatus(l) === 'pago' && l.conta_origem && (
                     <span className="block text-[9px] text-slate-400 mt-0.5">{CONTAS[l.conta_origem] || l.conta_origem}</span>
                   )}
-                </td>
+                </td>}
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(l)}><Pencil className="w-3 h-3 text-slate-500" /></Button>
@@ -554,7 +598,7 @@ export default function Financeiro() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={10} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={colCount} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
