@@ -355,12 +355,13 @@ export default function Financeiro() {
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
   const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
 
-  // Opções em cascata: categoria filtra por projeto; insumo filtra por projeto+categoria.
+  // Categorias: sempre mostra todas as ativas da entidade (+ categorias presentes em lançamentos), ordenadas.
+  // Insumo continua em cascata por projeto + categoria.
   const categoriasDisponiveis = (() => {
-    const base = categorias.length ? categorias.map(c => c.nome) : Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
-    if (filterEmp === 'all') return base;
-    const presentes = new Set(items.filter(l => l.empreendimento_id === filterEmp).map(l => l.categoria).filter(Boolean));
-    return base.filter(c => presentes.has(c)).sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
+    const fromEntity = categorias.filter(c => c.ativo !== false).map(c => c.nome);
+    const fromItems = Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
+    return Array.from(new Set([...fromEntity, ...fromItems]))
+      .sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
   })();
   const insumosDisponiveis = (() => {
     let pool = items;
