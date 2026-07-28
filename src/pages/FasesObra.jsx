@@ -62,7 +62,12 @@ export default function FasesObra() {
   };
 
   const handleDelete = async (fase) => {
-    if (!confirm(`Excluir a etapa "${fase.nome}"? Os insumos vinculados também serão removidos.`)) return;
+    const count = detalhamentos.filter((d) => d.fase_obra_id === fase.id).length;
+    if (count > 0) {
+      alert(`Não é possível excluir a etapa "${fase.nome}" pois ela possui ${count} insumo(s) vinculado(s). Remova ou reatribua os insumos antes de excluir a etapa.`);
+      return;
+    }
+    if (!confirm(`Excluir a etapa "${fase.nome}"?`)) return;
     const restantes = fases.filter((f) => f.id !== fase.id);
     setFases(restantes);
     setDetalhamentos((prev) => prev.filter((d) => d.fase_obra_id !== fase.id));

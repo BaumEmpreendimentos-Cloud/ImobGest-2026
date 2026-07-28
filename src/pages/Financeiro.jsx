@@ -61,6 +61,8 @@ export default function Financeiro() {
   const [filterMes, setFilterMes] = useState('');
   const [filterForn, setFilterForn] = useState('all');
   const [filterFase, setFilterFase] = useState('all');
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState('asc');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
@@ -333,6 +335,37 @@ export default function Financeiro() {
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
   const saldo = totalReceitas - totalDespesas;
 
+  const toggleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  };
+
+  const sorted = (() => {
+    if (!sortKey) return filtered;
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      let av, bv;
+      switch (sortKey) {
+        case 'descricao': av = (a.descricao || '').toLowerCase(); bv = (b.descricao || '').toLowerCase(); break;
+        case 'nota': av = a.numero_nota || ''; bv = b.numero_nota || ''; break;
+        case 'fornecedor': av = fornName(a.fornecedor_id).toLowerCase(); bv = fornName(b.fornecedor_id).toLowerCase(); break;
+        case 'projeto': av = empName(a.empreendimento_id).toLowerCase(); bv = empName(b.empreendimento_id).toLowerCase(); break;
+        case 'categoria': av = (statusLabels[a.categoria] || a.categoria || '').toLowerCase(); bv = (statusLabels[b.categoria] || b.categoria || '').toLowerCase(); break;
+        case 'vencimento': av = a.data_vencimento || ''; bv = b.data_vencimento || ''; break;
+        case 'valor': av = a.valor || 0; bv = b.valor || 0; break;
+        case 'status': av = derivedStatus(a); bv = derivedStatus(b); break;
+        default: return 0;
+      }
+      if (av < bv) return -dir;
+      if (av > bv) return dir;
+      return 0;
+    });
+  })();
+
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
@@ -422,19 +455,19 @@ export default function Financeiro() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
-              <th className="text-left px-4 py-2">Descrição</th>
-              <th className="text-left px-4 py-2">Nota</th>
-              <th className="text-left px-4 py-2">Fornecedor</th>
-              <th className="text-left px-4 py-2">Projeto</th>
-              <th className="text-left px-4 py-2">Categoria</th>
-              <th className="text-left px-4 py-2">Vencimento</th>
-              <th className="text-right px-4 py-2">Valor</th>
-              <th className="text-center px-4 py-2">Status</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('nota')}>Nota {sortKey === 'nota' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('fornecedor')}>Fornecedor {sortKey === 'fornecedor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('projeto')}>Projeto {sortKey === 'projeto' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('categoria')}>Categoria {sortKey === 'categoria' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('vencimento')}>Vencimento {sortKey === 'vencimento' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-right px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('valor')}>Valor {sortKey === 'valor' && (sortDir === 'asc' ? '↑' : '↓')}</th>
+              <th className="text-center px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('status')}>Status {sortKey === 'status' && (sortDir === 'asc' ? '↑' : '↓')}</th>
               <th className="px-4 py-2"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
-            {filtered.slice(0, 200).map(l => (
+            {sorted.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
                 <td className="px-4 py-2 font-medium text-slate-700">
                   {l.descricao}
@@ -485,7 +518,7 @@ export default function Financeiro() {
 
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
-        {filtered.slice(0, 200).map(l => (
+        {sorted.slice(0, 200).map(l => (
           <div key={l.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">

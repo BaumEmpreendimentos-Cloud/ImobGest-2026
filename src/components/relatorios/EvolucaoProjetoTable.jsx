@@ -22,12 +22,16 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
   const insumoCorretagem = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('CORRETAGEM'));
   const insumoImposto = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('IMPOSTO'));
 
+  // Insumo ALVENARIA da categoria MÃO DE OBRA (para o "pago" de MÃO DE OBRA)
+  const fasesMaoDeObra = (fasesObra || []).filter(f => (f.categoria || '').toLowerCase() === 'mao_de_obra');
+  const insumoAlvenaria = (detalhamentos || []).find(d => (d.nome || '').toUpperCase().includes('ALVENARIA') && fasesMaoDeObra.some(f => f.id === d.fase_obra_id));
+
   const materialPrevisto = custoMaterialM2 * metragem;
   const materialPago = pagoPorCat(['vendas', 'obra', 'material', 'servico', 'administrativo', 'marketing', 'impostos', 'outros']);
   const materialAPagar = Math.max(materialPrevisto - materialPago, 0);
 
   const maoObraPrevisto = custoMaoObraM2 * metragem;
-  const maoObraPago = pagoPorCat(['mao_de_obra']);
+  const maoObraPago = pagoPorInsumo(insumoAlvenaria?.id);
   const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
   // Corretagem: previsto = Comissões (campo do VGV Total); pago = insumo CORRETAGEM da etapa VENDAS
