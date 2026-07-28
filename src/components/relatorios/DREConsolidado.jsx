@@ -9,6 +9,12 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
 
   const toggle = (id) => setExpanded(s => ({ ...s, [id]: !s[id] }));
 
+  // Insumos da etapa VENDAS (CORRETAGEM e IMPOSTO SOBRE VENDAS)
+  const faseVendas = (fasesObra || []).find(f => (f.nome || '').toUpperCase().includes('VENDAS'));
+  const insumosVendas = (detalhamentos || []).filter(d => !faseVendas || d.fase_obra_id === faseVendas.id);
+  const insumoCorretagem = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('CORRETAGEM'));
+  const insumoImposto = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('IMPOSTO'));
+
   const buildDRE = (emp) => {
     const empLans = lancamentos.filter(l => l.empreendimento_id === emp.id);
     const empConts = contratos.filter(c => c.empreendimento_id === emp.id);
@@ -46,10 +52,13 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const valorTerreno = emp.valor_terreno || 0;
 
     // Despesas Operacionais
+    const valPorInsumo = (detId) => detId ? empLans
+      .filter(l => l.tipo === 'despesa' && l.detalhamento_id === detId)
+      .reduce((s, l) => s + (l.valor || 0), 0) : 0;
     const despAdm = catVal(['administrativo']);
     const despMarketing = catVal(['marketing']);
-    const despImpostos = (emp.aliquota_imposto_vendas || 0) * vgvVendido / 100;
-    const despVendas = catVal(['vendas']);
+    const despImpostos = catVal(['impostos']) + valPorInsumo(insumoImposto?.id);
+    const despVendas = valPorInsumo(insumoCorretagem?.id);
     const despOutros = catVal(['outros']);
     const totalDespOper = despAdm + despMarketing + despImpostos + despVendas + despOutros;
 
