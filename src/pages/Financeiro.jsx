@@ -61,6 +61,8 @@ export default function Financeiro() {
   const [filterMes, setFilterMes] = useState('');
   const [filterForn, setFilterForn] = useState('all');
   const [filterFase, setFilterFase] = useState('all');
+  const [filterCategoria, setFilterCategoria] = useState('all');
+  const [filterInsumo, setFilterInsumo] = useState('all');
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
@@ -97,6 +99,10 @@ export default function Financeiro() {
   useEffect(() => { loadData(); }, []);
 
   usePullToRefresh(() => loadData(true));
+
+  // Cascata de filtros: ao mudar o projeto, resetar categoria/insumo; ao mudar categoria, resetar insumo.
+  useEffect(() => { setFilterCategoria('all'); setFilterInsumo('all'); }, [filterEmp]);
+  useEffect(() => { setFilterInsumo('all'); }, [filterCategoria]);
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
@@ -322,15 +328,32 @@ export default function Financeiro() {
   const filtered = items.filter(l =>
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
+    (filterCategoria === 'all' || l.categoria === filterCategoria) &&
     (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
     (filterFase === 'all' || l.fase_obra_id === filterFase) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
+    (filterInsumo === 'all' || l.detalhamento_id === filterInsumo) &&
     (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
   const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
+
+  // Opções em cascata: categoria filtra por projeto; insumo filtra por projeto+categoria.
+  const categoriasDisponiveis = (() => {
+    const base = categorias.length ? categorias.map(c => c.nome) : Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
+    if (filterEmp === 'all') return base;
+    const presentes = new Set(items.filter(l => l.empreendimento_id === filterEmp).map(l => l.categoria).filter(Boolean));
+    return base.filter(c => presentes.has(c));
+  })();
+  const insumosDisponiveis = (() => {
+    let pool = items;
+    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
+    const ids = Array.from(new Set(pool.map(l => l.detalhamento_id).filter(Boolean)));
+    return ids.map(id => detalhamentos.find(d => d.id === id)).filter(Boolean);
+  })();
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
@@ -371,7 +394,7 @@ export default function Financeiro() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Lançamentos Financeiros</h1>
@@ -420,6 +443,20 @@ export default function Financeiro() {
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={filterCategoria} onValueChange={setFilterCategoria}>
+          <SelectTrigger className="w-44"><SelectValue placeholder="Categoria" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as Categorias</SelectItem>
+            {categoriasDisponiveis.map(c => <SelectItem key={c} value={c}>{statusLabels[c] || c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterInsumo} onValueChange={setFilterInsumo}>
+          <SelectTrigger className="w-48"><SelectValue placeholder="Insumo" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os Insumos</SelectItem>
+            {insumosDisponiveis.map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={filterFase} onValueChange={setFilterFase}>
           <SelectTrigger className="w-44"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
           <SelectContent>
@@ -453,8 +490,8 @@ export default function Financeiro() {
         </div>
       </div>
 
-      <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <table className="w-full text-sm min-w-[1100px]">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
               <th className="text-left px-4 py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => toggleSort('descricao')}>Descrição {sortKey === 'descricao' && (sortDir === 'asc' ? '↑' : '↓')}</th>
@@ -472,7 +509,7 @@ export default function Financeiro() {
           <tbody className="divide-y divide-slate-50">
             {sorted.slice(0, 200).map(l => (
               <tr key={l.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2 font-medium text-slate-700">
+                <td className="px-4 py-2 font-medium text-slate-700 whitespace-nowrap">
                   {l.descricao}
                   {l.parcela_total > 1 && (
                     <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200 font-medium">
@@ -491,10 +528,10 @@ export default function Financeiro() {
                     </button>
                   ) : <span className="text-slate-300">—</span>}
                 </td>
-                <td className="px-4 py-2 text-slate-500">{fornName(l.fornecedor_id)}</td>
-                <td className="px-4 py-2 text-slate-500">{empName(l.empreendimento_id)}</td>
-                <td className="px-4 py-2 text-slate-500">{statusLabels[l.categoria] || l.categoria}</td>
-                <td className="px-4 py-2 text-slate-500">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
+                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{fornName(l.fornecedor_id)}</td>
+                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{empName(l.empreendimento_id)}</td>
+                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{statusLabels[l.categoria] || l.categoria}</td>
+                <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{insumoName(l) || <span className="text-slate-300">—</span>}</td>
                 <td className="px-4 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>
                 <td className={`px-4 py-2 text-right font-medium ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}`}>
                   {l.tipo === 'receita' ? '+' : '-'}{formatCurrency(l.valor)}
