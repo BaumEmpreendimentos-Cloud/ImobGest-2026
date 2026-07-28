@@ -89,6 +89,10 @@ export default function FasesObra() {
     setFases((prev) => prev.map((f) => f.id === etapa.id ? { ...f, nome, ativa, categoria } : f));
     try {
       await base44.entities.FaseObra.update(etapa.id, { nome, ativa, categoria });
+      // Sincroniza a categoria em todos os lançamentos vinculados à etapa (repara registros antigos).
+      if (categoria) {
+        await base44.entities.LancamentoFinanceiro.updateMany({ fase_obra_id: etapa.id }, { $set: { categoria } });
+      }
     } catch (e) { loadData(); }
   };
 
@@ -118,11 +122,13 @@ export default function FasesObra() {
   const handleReassignConfirm = async (novoInsumo) => {
     if (!novoInsumo) return;
     const oldId = reassign.insumo.id;
+    const novaFase = fases.find((f) => f.id === novoInsumo.fase_obra_id);
     const setData = {
       detalhamento_id: novoInsumo.id,
       detalhamento_nome: novoInsumo.nome,
       fase_obra_id: novoInsumo.fase_obra_id,
       fase_obra_nome: novoInsumo.fase_obra_nome,
+      ...(novaFase?.categoria ? { categoria: novaFase.categoria } : {}),
     };
     try {
       await base44.entities.LancamentoFinanceiro.updateMany({ detalhamento_id: oldId }, { $set: setData });
