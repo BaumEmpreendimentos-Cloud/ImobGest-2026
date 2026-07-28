@@ -130,6 +130,7 @@ export default function FasesObra() {
 
   const handleDetalhamentoAdd = async (etapa, nome, tipo) => {
     const novo = await base44.entities.DetalhamentoFase.create({
+      empresa_id: etapa.empresa_id || getEmpresaId() || '',
       fase_obra_id: etapa.id,
       fase_obra_nome: etapa.nome,
       fase_obra_codigo: etapa.codigo,

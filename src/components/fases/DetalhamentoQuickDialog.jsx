@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Plus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
+import { getEmpresaId } from '@/lib/empresaContext';
 
 export default function DetalhamentoQuickDialog({ open, onOpenChange, onSaved, fasesObra = [], faseObraIdPreset = '' }) {
   const [faseId, setFaseId] = useState('');
@@ -33,7 +34,7 @@ export default function DetalhamentoQuickDialog({ open, onOpenChange, onSaved, f
     setSaving(true);
     try {
       const novo = await base44.entities.DetalhamentoFase.create({
-        empresa_id: fase?.empresa_id || '',
+        empresa_id: fase?.empresa_id || getEmpresaId() || '',
         fase_obra_id: faseId,
         fase_obra_nome: fase?.nome || '',
         fase_obra_codigo: fase?.codigo,
