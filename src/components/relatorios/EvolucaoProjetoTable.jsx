@@ -2,7 +2,7 @@ import React from 'react';
 import { Package, HardHat, TrendingUp, HandCoins, Percent } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
-export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos, comissaoPrevista, impostoPrevista, fasesObra, detalhamentos }) {
+export default function EvolucaoProjetoTable({ empreendimento, lancamentos, contratos, comissaoPrevista, impostoPrevista, maoObraPago: maoObraPagoProp, fasesObra, detalhamentos }) {
   const emp = empreendimento;
   const metragem = emp.metragem_construir || 0;
   const custoMaterialM2 = (emp.custo_m2 || 0) - (emp.custo_mao_obra_m2 || 0);
@@ -22,17 +22,14 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
   const insumoCorretagem = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('CORRETAGEM'));
   const insumoImposto = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('IMPOSTO'));
 
-  // Insumo ALVENARIA da categoria MÃO DE OBRA (para o "pago" de MÃO DE OBRA)
-  const fasesMaoDeObra = (fasesObra || []).filter(f => (f.categoria || '').toLowerCase() === 'mao_de_obra');
-  const insumoAlvenaria = (detalhamentos || []).find(d => (d.nome || '').toUpperCase().includes('ALVENARIA') && fasesMaoDeObra.some(f => f.id === d.fase_obra_id));
+  // Mão de Obra Paga: recebida do DRE (categoria mão de obra + etapa mão de obra + insumo alvenaria)
+  const maoObraPrevisto = custoMaoObraM2 * metragem;
+  const maoObraPago = maoObraPagoProp || 0;
+  const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
   const materialPrevisto = custoMaterialM2 * metragem;
   const materialPago = pagoPorCat(['vendas', 'obra', 'material', 'servico', 'administrativo', 'marketing', 'impostos', 'outros']);
   const materialAPagar = Math.max(materialPrevisto - materialPago, 0);
-
-  const maoObraPrevisto = custoMaoObraM2 * metragem;
-  const maoObraPago = pagoPorInsumo(insumoAlvenaria?.id);
-  const maoObraAPagar = Math.max(maoObraPrevisto - maoObraPago, 0);
 
   // Corretagem: previsto = Comissões (campo do VGV Total); pago = insumo CORRETAGEM da etapa VENDAS
   const corretagemPrevisto = comissaoPrevista || 0;

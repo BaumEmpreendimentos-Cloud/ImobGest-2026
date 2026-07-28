@@ -183,7 +183,6 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1">Previsto (Orçamento)</p>
                       <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
                       <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
-                      <DRELine label="Mão de Obra (Paga)" value={dre.maoObraPago} expense />
                       <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1 mt-2">Realizado (Lançado)</p>
                       <DRELine label="Material" value={dre.custoMaterial} expense />
@@ -258,7 +257,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                     </div>
                   </div>
                 </div>
-                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} comissaoPrevista={dre.comissaoPrevista} impostoPrevista={dre.impostoPrevisto} fasesObra={fasesObra} detalhamentos={detalhamentos} />
+                <EvolucaoProjetoTable empreendimento={emp} lancamentos={lancamentos} contratos={contratos} comissaoPrevista={dre.comissaoPrevista} impostoPrevista={dre.impostoPrevisto} maoObraPago={dre.maoObraPago} fasesObra={fasesObra} detalhamentos={detalhamentos} />
 
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
                   <div>
