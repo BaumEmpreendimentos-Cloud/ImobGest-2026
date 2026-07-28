@@ -15,6 +15,12 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
   const insumoCorretagem = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('CORRETAGEM'));
   const insumoImposto = insumosVendas.find(d => (d.nome || '').toUpperCase().includes('IMPOSTO'));
 
+  // Mão de Obra: categoria "mão de obra" + etapa "mão de obra" + insumo "alvenaria"
+  const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const catMaoObraMatch = (c) => norm(c) === 'maodeobra';
+  const faseMaoObraIds = new Set((fasesObra || []).filter(f => norm(f.nome) === 'maodeobra').map(f => f.id));
+  const insumoAlvenariaIds = new Set((detalhamentos || []).filter(d => norm(d.nome) === 'alvenaria' || norm(d.nome).includes('alvenaria')).map(d => d.id));
+
   const buildDRE = (emp) => {
     const empLans = lancamentos.filter(l => l.empreendimento_id === emp.id);
     const empConts = contratos.filter(c => c.empreendimento_id === emp.id);
@@ -46,6 +52,13 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const custoMaterial = catVal(['material']);
     const custoServico = catVal(['servico']);
     const custoObraGeral = catVal(['obra']);
+    // Mão de Obra paga: categoria mão de obra + etapa mão de obra + insumo alvenaria
+    const maoObraPago = empLans.filter(l =>
+      l.tipo === 'despesa' && l.status === 'pago' &&
+      catMaoObraMatch(l.categoria) &&
+      l.fase_obra_id && faseMaoObraIds.has(l.fase_obra_id) &&
+      l.detalhamento_id && insumoAlvenariaIds.has(l.detalhamento_id)
+    ).reduce((s, l) => s + (l.valor || 0), 0);
     const custosObraRealizado = custoMaterial + custoServico + custoObraGeral;
 
     // Terreno
@@ -88,7 +101,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
       valorTerreno,
       custoMaterialPrevisto, custoMaoObraPrevisto,
-      custoMaterial, custoServico, custoObraGeral, custosObraRealizado,
+      custoMaterial, custoServico, custoObraGeral, maoObraPago, custosObraRealizado,
       custosObra,
       lucroBruto, margemBruta,
       comissaoPrevista, impostoPrevisto, vgvLiquido,
@@ -174,6 +187,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1 mt-2">Realizado (Lançado)</p>
                       <DRELine label="Material" value={dre.custoMaterial} expense />
                       <DRELine label="Serviço" value={dre.custoServico} expense />
+                      <DRELine label="Mão de Obra (Paga)" value={dre.maoObraPago} expense />
                       <DRELine label="Obra (Geral)" value={dre.custoObraGeral} expense />
                       <DRELine label="Total Realizado" value={dre.custosObraRealizado} expense />
                     </div>
