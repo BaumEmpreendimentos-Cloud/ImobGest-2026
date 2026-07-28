@@ -183,11 +183,11 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1">Previsto (Orçamento)</p>
                       <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
                       <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
+                      <DRELine label="Mão de Obra (Paga)" value={dre.maoObraPago} expense />
                       <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
                       <p className="text-[10px] font-medium text-slate-400 uppercase mb-1 mt-2">Realizado (Lançado)</p>
                       <DRELine label="Material" value={dre.custoMaterial} expense />
                       <DRELine label="Serviço" value={dre.custoServico} expense />
-                      <DRELine label="Mão de Obra (Paga)" value={dre.maoObraPago} expense />
                       <DRELine label="Obra (Geral)" value={dre.custoObraGeral} expense />
                       <DRELine label="Total Realizado" value={dre.custosObraRealizado} expense />
                     </div>
