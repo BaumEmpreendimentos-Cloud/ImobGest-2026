@@ -46,10 +46,10 @@ export default function EvolucaoProjetoTable({ empreendimento, lancamentos, cont
   const totalAPagar = materialAPagar + maoObraAPagar + corretagemAPagar + impostoAPagar;
 
   const rows = [
-    { icon: Package, label: 'MATERIAIS', previsto: materialPrevisto, pago: materialPago, aPagar: materialAPagar },
-    { icon: HardHat, label: 'MÃO DE OBRA', previsto: maoObraPrevisto, pago: maoObraPago, aPagar: maoObraAPagar },
-    { icon: HandCoins, label: 'CORRETAGEM', previsto: corretagemPrevisto, pago: corretagemPago, aPagar: corretagemAPagar },
-    { icon: Percent, label: 'IMPOSTOS SOBRE VENDAS', previsto: impostoPrevisto, pago: impostoPago, aPagar: impostoAPagar },
+    { icon: Package, label: 'Materiais', previsto: materialPrevisto, pago: materialPago, aPagar: materialAPagar },
+    { icon: HardHat, label: 'Mão de Obra', previsto: maoObraPrevisto, pago: maoObraPago, aPagar: maoObraAPagar },
+    { icon: HandCoins, label: 'Corretagem', previsto: corretagemPrevisto, pago: corretagemPago, aPagar: corretagemAPagar },
+    { icon: Percent, label: 'Impostos sobre Vendas', previsto: impostoPrevisto, pago: impostoPago, aPagar: impostoAPagar },
   ];
 
   return (

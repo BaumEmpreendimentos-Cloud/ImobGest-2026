@@ -17,6 +17,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
 
   // Mão de Obra: categoria "mão de obra" + etapa "mão de obra" + insumo "alvenaria"
   const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const titleCase = (s) => { const v = (s || '').trim(); return v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : v; };
   const catMaoObraMatch = (c) => norm(c) === 'maodeobra';
   const faseMaoObraIds = new Set((fasesObra || []).filter(f => norm(f.nome) === 'maodeobra').map(f => f.id));
   const insumoAlvenariaIds = new Set((detalhamentos || []).filter(d => norm(d.nome) === 'alvenaria' || norm(d.nome).includes('alvenaria')).map(d => d.id));
@@ -191,7 +192,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
                       <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 mt-2">Realizado (Lançado)</p>
                       {dre.realizadoPorCategoria.map(c => (
-                        <DRELine key={c.categoria} label={c.categoria} value={c.valor} expense />
+                        <DRELine key={c.categoria} label={titleCase(c.categoria)} value={c.valor} expense />
                       ))}
                       <DRELine label="Total Realizado" value={dre.custosObraRealizado} bold expense />
                     </div>
