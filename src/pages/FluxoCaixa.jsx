@@ -4,10 +4,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Wallet, TrendingUp, TrendingDown, AlertTriangle, LineChart as LineChartIcon, PiggyBank, CalendarClock, CalendarPlus } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown, AlertTriangle, LineChart as LineChartIcon, PiggyBank, CalendarClock, Landmark } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+import { Link } from 'react-router-dom';
 import { buildFluxo, monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
-import SaldosMensaisDialog from '@/components/fluxoCaixa/SaldosMensaisDialog';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
@@ -23,7 +23,6 @@ export default function FluxoCaixa() {
   const [saldoInicial, setSaldoInicial] = useState(0);
   const [obraId, setObraId] = useState('all');
   const [saldosMensais, setSaldosMensais] = useState([]);
-  const [openSaldos, setOpenSaldos] = useState(false);
 
   const now = new Date();
   const curKey = toMonthKey(now);
@@ -89,12 +88,6 @@ export default function FluxoCaixa() {
   }, [fluxo, curKey, saldoInicial, obraId]);
 
   const saldoFinal = fluxo.rows.length ? fluxo.rows[fluxo.rows.length - 1].saldoAcumulado : saldoInicial;
-
-  const recarregarSaldos = async () => {
-    if (!user?.empresa_id) return;
-    const sm = await base44.entities.SaldoCaixaMensal.list('-created_date', 500).catch(() => []);
-    setSaldosMensais(sm);
-  };
 
   if (loading) {
     return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
@@ -186,13 +179,13 @@ export default function FluxoCaixa() {
             <p className="text-xl font-bold text-[#1B3A5C] mt-2">{formatCurrency(saldoInicial)}</p>
             <p className="text-[11px] text-slate-400 mt-1">Saldo de disponibilidades (conta + renda fixa + renda variável) — atualizado via Gestão de Capital. Ponto de partida do saldo acumulado para projetar fluxos futuros.</p>
             {user?.empresa_id && (
-              <button
-                onClick={() => setOpenSaldos(true)}
+              <Link
+                to="/gestao-capital"
                 className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#1B3A5C] hover:text-[#E07B39] no-select"
               >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                Saldos por período
-              </button>
+                <Landmark className="w-3.5 h-3.5" />
+                Gestão de Capital
+              </Link>
             )}
           </div>
         )}
@@ -274,12 +267,6 @@ export default function FluxoCaixa() {
         <strong>Como é calculado:</strong> receitas/despesas consideram lançamentos pagos (pela data de pagamento) e pendentes/previstos (pela data prevista de pagamento ou vencimento). Lançamentos recorrentes são projetados automaticamente até o fim do período ou a data "repetir até". O "Prev. Cronograma" usa o cronograma da obra; se inexistente, distribui o orçamento total da obra pelo prazo (em meses) a partir da data de início. Na visão geral, o saldo acumulado parte do saldo de disponibilidades do mês atual (saldo em conta + renda fixa + renda variável, registrado em Gestão de Capital) e projeta os fluxos futuros a partir dele; meses anteriores utilizam os saldos salvos por período (quando houver) ou apenas o fluxo do mês. Na visão por obra, o saldo acumulado parte de zero.
       </p>
 
-      <SaldosMensaisDialog
-        open={openSaldos}
-        onOpenChange={setOpenSaldos}
-        saldos={saldosMensais}
-        onSaved={recarregarSaldos}
-      />
     </div>
   );
 }
