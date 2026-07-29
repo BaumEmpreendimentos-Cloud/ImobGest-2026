@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil } from 'lucide-react';
 import CapitalFormDialog from '@/components/gestaoCapital/CapitalFormDialog';
 import ComentarioFormDialog from '@/components/gestaoCapital/ComentarioFormDialog';
+import EvolucaoCapitalChart from '@/components/gestaoCapital/EvolucaoCapitalChart';
 
 export default function GestaoCapital() {
   const { user } = useAuth();
@@ -85,6 +86,15 @@ export default function GestaoCapital() {
     if (anoFiltro !== 'todos') list = list.filter((c) => String(c.data_referencia || '').slice(0, 4) === anoFiltro);
     return list;
   }, [capitais, anoFiltro]);
+
+  // Mapa de snapshot anterior (capitais ordenado por data decrescente)
+  const prevMap = useMemo(() => {
+    const map = {};
+    for (let i = 0; i < capitais.length; i++) {
+      map[capitais[i].id] = capitais[i + 1] || null;
+    }
+    return map;
+  }, [capitais]);
 
   const comentariosFiltrados = useMemo(() => {
     let list = comentarios;
@@ -181,6 +191,9 @@ export default function GestaoCapital() {
             <p className="text-xs text-slate-400 mt-3">Calculado automaticamente com base nos contratos ativos/quitados e parcelas pagas.</p>
           </div>
 
+          {/* Gráfico de evolução */}
+          <EvolucaoCapitalChart historico={historico} valoresAReceberAtual={valoresAReceber.aReceber} ocultarValores={ocultarValores} />
+
           <div className="space-y-6">
             {/* Histórico */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -217,14 +230,16 @@ export default function GestaoCapital() {
                     <tbody className="divide-y divide-slate-50">
                       {historico.map((c) => {
                         const tot = (c.saldo_conta || 0) + (c.saldo_renda_fixa || 0) + (c.saldo_renda_variavel || 0);
+                        const prev = prevMap[c.id];
+                        const prevTot = prev ? (prev.saldo_conta || 0) + (prev.saldo_renda_fixa || 0) + (prev.saldo_renda_variavel || 0) : null;
                         return (
                           <React.Fragment key={c.id}>
                             <tr className="hover:bg-slate-50">
                               <td className="px-4 py-2 text-slate-700 font-medium whitespace-nowrap">{formatDate(c.data_referencia)}</td>
-                              <td className="px-4 py-2 text-right tabular-nums text-slate-600">{money(c.saldo_conta || 0)}</td>
-                              <td className="px-4 py-2 text-right tabular-nums text-slate-600">{money(c.saldo_renda_fixa || 0)}</td>
-                              <td className="px-4 py-2 text-right tabular-nums text-slate-600">{money(c.saldo_renda_variavel || 0)}</td>
-                              <td className="px-4 py-2 text-right tabular-nums font-semibold text-slate-800">{money(tot)}</td>
+                              <EvoCell value={c.saldo_conta || 0} prevValue={prev?.saldo_conta} money={money} />
+                              <EvoCell value={c.saldo_renda_fixa || 0} prevValue={prev?.saldo_renda_fixa} money={money} />
+                              <EvoCell value={c.saldo_renda_variavel || 0} prevValue={prev?.saldo_renda_variavel} money={money} />
+                              <EvoCell value={tot} prevValue={prevTot} money={money} bold />
                               <td className="px-4 py-2 text-center">
                                 {podeGerenciar && (
                                   <Button
@@ -302,5 +317,23 @@ function Linha({ label, value, bold }) {
       <p className="text-[11px] text-slate-400">{label}</p>
       <p className={`tabular-nums ${bold ? 'text-base font-bold text-slate-800' : 'text-sm text-slate-700'}`}>{value}</p>
     </div>
+  );
+}
+
+function EvoCell({ value, prevValue, money, bold }) {
+  const diff = prevValue != null ? value - prevValue : null;
+  const pct = prevValue != null && prevValue !== 0 ? (diff / Math.abs(prevValue)) * 100 : null;
+  const hasEvo = diff != null;
+  const isPositive = diff >= 0;
+  return (
+    <td className={`px-4 py-2 text-right tabular-nums align-top ${bold ? 'font-semibold text-slate-800' : 'text-slate-600'}`}>
+      {money(value)}
+      {hasEvo && (
+        <p className={`text-[9px] leading-tight ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
+          {isPositive ? '+' : ''}{money(diff)}
+          {pct != null ? ` (${isPositive ? '+' : ''}${pct.toFixed(1)}%)` : ''}
+        </p>
+      )}
+    </td>
   );
 }
