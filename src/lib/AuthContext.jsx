@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { setEmpresaContext } from '@/lib/empresaContext';
@@ -14,9 +14,27 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
+  const heartbeatRef = useRef(null);
+
+  const startHeartbeat = () => {
+    try { localStorage.setItem('base44_session_heartbeat', Date.now().toString()); } catch (e) {}
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    heartbeatRef.current = setInterval(() => {
+      try { localStorage.setItem('base44_session_heartbeat', Date.now().toString()); } catch (e) {}
+    }, 20 * 1000);
+  };
+
+  const stopHeartbeat = () => {
+    if (heartbeatRef.current) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+    try { localStorage.removeItem('base44_session_heartbeat'); } catch (e) {}
+  };
 
   useEffect(() => {
     checkAppState();
+    return () => { if (heartbeatRef.current) clearInterval(heartbeatRef.current); };
   }, []);
 
   const checkAppState = async () => {
@@ -121,15 +139,18 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);
+      startHeartbeat();
     } catch (error) {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
       setAuthChecked(true);
+      stopHeartbeat();
       
       // If user auth fails, distinguish expired token (→ login) from network errors (→ retry)
       if (error.status === 401 || error.status === 403) {
-        sessionStorage.removeItem('base44_access_token');
+        localStorage.removeItem('base44_access_token');
+        localStorage.removeItem('token');
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
@@ -146,7 +167,9 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
-    sessionStorage.removeItem('base44_access_token');
+    stopHeartbeat();
+    localStorage.removeItem('base44_access_token');
+    localStorage.removeItem('token');
 
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect

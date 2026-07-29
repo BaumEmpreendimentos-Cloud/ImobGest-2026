@@ -35,50 +35,50 @@ const getAppParamValue = (paramName, { defaultValue = undefined, removeFromUrl =
 	return null;
 }
 
-// Intercept localStorage for auth token keys — redirect to sessionStorage
-// so tokens don't persist across browser restarts.
-// The SDK (@base44/sdk) writes tokens to localStorage via setToken(); this
-// interception ensures those writes go to sessionStorage instead.
-const TOKEN_KEYS = ['base44_access_token', 'token'];
-let _origGetItem = null;
-let _origSetItem = null;
-let _origRemoveItem = null;
+// Session heartbeat: detect browser close across ALL browsers (including Firefox,
+// which restores sessionStorage when "Restore Previous Session" is enabled).
+// While the app is open, a timestamp is updated periodically in localStorage.
+// On load, if the timestamp is stale, the session is considered expired and the
+// token is cleared from localStorage.
+const HEARTBEAT_KEY = 'base44_session_heartbeat';
+const HEARTBEAT_STALE_MS = 60 * 1000; // 60s without heartbeat = browser was closed
 
-if (!isNode && window.localStorage && window.sessionStorage) {
-	_origGetItem = window.localStorage.getItem.bind(window.localStorage);
-	_origSetItem = window.localStorage.setItem.bind(window.localStorage);
-	_origRemoveItem = window.localStorage.removeItem.bind(window.localStorage);
+const checkSessionExpiry = () => {
+	if (isNode || !window.localStorage) return;
 
-	window.localStorage.getItem = function(key) {
-		if (TOKEN_KEYS.includes(key)) return window.sessionStorage.getItem(key);
-		return _origGetItem(key);
-	};
-	window.localStorage.setItem = function(key, value) {
-		if (TOKEN_KEYS.includes(key)) { window.sessionStorage.setItem(key, value); return; }
-		return _origSetItem(key, value);
-	};
-	window.localStorage.removeItem = function(key) {
-		if (TOKEN_KEYS.includes(key)) { window.sessionStorage.removeItem(key); }
-		return _origRemoveItem(key);
-	};
-}
+	// Clean up old sessionStorage tokens from previous interception approach
+	try {
+		sessionStore.removeItem('base44_access_token');
+		sessionStore.removeItem('token');
+	} catch (e) {}
+
+	const lastHeartbeat = storage.getItem(HEARTBEAT_KEY);
+	if (lastHeartbeat) {
+		const age = Date.now() - parseInt(lastHeartbeat, 10);
+		if (isNaN(age) || age > HEARTBEAT_STALE_MS) {
+			// Session expired — browser was closed
+			storage.removeItem('base44_access_token');
+			storage.removeItem('token');
+			storage.removeItem(HEARTBEAT_KEY);
+		}
+	}
+};
+
+checkSessionExpiry();
 
 const getAppParams = () => {
 	if (getAppParamValue("clear_access_token") === 'true') {
-		sessionStore.removeItem('base44_access_token');
-		sessionStore.removeItem('token');
-		if (_origRemoveItem) {
-			_origRemoveItem('base44_access_token');
-			_origRemoveItem('token');
-		}
+		storage.removeItem('base44_access_token');
+		storage.removeItem('token');
+		storage.removeItem(HEARTBEAT_KEY);
 	}
 
 	// Handle URL token (e.g., after OAuth redirect)
 	const urlParams = new URLSearchParams(isNode ? '' : window.location.search);
 	const urlToken = urlParams.get('access_token');
 	if (urlToken) {
-		sessionStore.setItem('base44_access_token', urlToken);
-		sessionStore.setItem('token', urlToken);
+		storage.setItem('base44_access_token', urlToken);
+		storage.setItem('token', urlToken);
 		urlParams.delete('access_token');
 		if (!isNode) {
 			const newUrl = `${window.location.pathname}${urlParams.toString() ? `?${urlParams.toString()}` : ""}${window.location.hash}`;
@@ -86,24 +86,9 @@ const getAppParams = () => {
 		}
 	}
 
-	// Migrate old tokens from real localStorage (from before interception was installed)
-	if (_origGetItem) {
-		const oldToken = _origGetItem('base44_access_token') || _origGetItem('token');
-		if (oldToken && !sessionStore.getItem('base44_access_token')) {
-			sessionStore.setItem('base44_access_token', oldToken);
-			sessionStore.setItem('token', oldToken);
-		}
-		// Always clean real localStorage
-		_origRemoveItem('base44_access_token');
-		_origRemoveItem('token');
-	}
-
-	// Read token from sessionStorage (cleared on browser close)
-	const token = sessionStore.getItem('base44_access_token');
-
 	return {
 		appId: getAppParamValue("app_id", { defaultValue: import.meta.env.VITE_BASE44_APP_ID }),
-		token,
+		token: storage.getItem('base44_access_token'),
 		fromUrl: getAppParamValue("from_url", { defaultValue: window.location.href }),
 		functionsVersion: getAppParamValue("functions_version", { defaultValue: import.meta.env.VITE_BASE44_FUNCTIONS_VERSION }),
 		appBaseUrl: getAppParamValue("app_base_url", { defaultValue: import.meta.env.VITE_BASE44_APP_BASE_URL }),
