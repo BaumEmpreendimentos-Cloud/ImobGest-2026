@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff } from 'lucide-react';
+import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil } from 'lucide-react';
 import CapitalFormDialog from '@/components/gestaoCapital/CapitalFormDialog';
 import ComentarioFormDialog from '@/components/gestaoCapital/ComentarioFormDialog';
 
@@ -19,6 +19,7 @@ export default function GestaoCapital() {
   const [parcelas, setParcelas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
+  const [editRecord, setEditRecord] = useState(null);
   const [comOpen, setComOpen] = useState(false);
   const [anoFiltro, setAnoFiltro] = useState('todos');
   const [ocultarValores, setOcultarValores] = useState(false);
@@ -111,7 +112,7 @@ export default function GestaoCapital() {
           </Button>
           {podeGerenciar && (
             <>
-              <Button onClick={() => setFormOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+              <Button onClick={() => { setEditRecord(null); setFormOpen(true); }} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
                 <RefreshCw className="w-4 h-4 mr-1" /> Atualizar Valores
               </Button>
               <Button onClick={() => setComOpen(true)} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
@@ -201,6 +202,7 @@ export default function GestaoCapital() {
                         <th className="text-right px-4 py-2">R. Fixa</th>
                         <th className="text-right px-4 py-2">R. Variável</th>
                         <th className="text-right px-4 py-2">Total</th>
+                        <th className="text-center px-4 py-2">Ações</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -214,10 +216,22 @@ export default function GestaoCapital() {
                               <td className="px-4 py-2 text-right tabular-nums text-slate-600">{money(c.saldo_renda_fixa || 0)}</td>
                               <td className="px-4 py-2 text-right tabular-nums text-slate-600">{money(c.saldo_renda_variavel || 0)}</td>
                               <td className="px-4 py-2 text-right tabular-nums font-semibold text-slate-800">{money(tot)}</td>
+                              <td className="px-4 py-2 text-center">
+                                {podeGerenciar && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => { setEditRecord(c); setFormOpen(true); }}
+                                  >
+                                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                                  </Button>
+                                )}
+                              </td>
                             </tr>
                             {c.comentario && (
                               <tr className="bg-slate-50/50">
-                                <td colSpan={5} className="px-4 py-1.5 text-[11px] text-slate-500 italic">
+                                <td colSpan={6} className="px-4 py-1.5 text-[11px] text-slate-500 italic">
                                   “{c.comentario}”
                                 </td>
                               </tr>
@@ -253,7 +267,7 @@ export default function GestaoCapital() {
         </div>
       )}
 
-      <CapitalFormDialog open={formOpen} onOpenChange={setFormOpen} onSaved={carregar} empresaId={empresaId} />
+      <CapitalFormDialog open={formOpen} onOpenChange={(v) => { setFormOpen(v); if (!v) setEditRecord(null); }} onSaved={carregar} empresaId={empresaId} editRecord={editRecord} />
       <ComentarioFormDialog open={comOpen} onOpenChange={setComOpen} onSaved={carregar} empresaId={empresaId} />
     </div>
   );

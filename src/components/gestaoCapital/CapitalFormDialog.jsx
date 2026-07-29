@@ -23,23 +23,43 @@ const emptyForm = {
   comentario: '',
 };
 
-export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresaId }) {
+export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresaId, editRecord }) {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) setForm(emptyForm);
-  }, [open]);
+    if (open) {
+      if (editRecord) {
+        setForm({
+          data_referencia: editRecord.data_referencia ? editRecord.data_referencia.slice(0, 10) : todayISO(),
+          saldo_conta: editRecord.saldo_conta || 0,
+          saldo_renda_fixa: editRecord.saldo_renda_fixa || 0,
+          saldo_renda_variavel: editRecord.saldo_renda_variavel || 0,
+          comentario: editRecord.comentario || '',
+        });
+      } else {
+        setForm(emptyForm);
+      }
+    }
+  }, [open, editRecord]);
 
   const handleSave = async () => {
     if (!form.data_referencia) return;
     setSaving(true);
     try {
-      const novo = await base44.entities.CapitalReal.create({
-        ...form,
-        empresa_id: empresaId || undefined,
-      });
-      onSaved(novo);
+      if (editRecord) {
+        const atualizado = await base44.entities.CapitalReal.update(editRecord.id, {
+          ...form,
+          empresa_id: editRecord.empresa_id || empresaId || undefined,
+        });
+        onSaved(atualizado);
+      } else {
+        const novo = await base44.entities.CapitalReal.create({
+          ...form,
+          empresa_id: empresaId || undefined,
+        });
+        onSaved(novo);
+      }
       onOpenChange(false);
     } catch (e) {
       console.error(e);
@@ -53,7 +73,7 @@ export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresa
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Atualizar Disponibilidades</DialogTitle>
+          <DialogTitle>{editRecord ? 'Editar Disponibilidades' : 'Atualizar Disponibilidades'}</DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-4 py-2">
           <div>
