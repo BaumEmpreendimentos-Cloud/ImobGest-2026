@@ -10,11 +10,22 @@ Deno.serve(async (req) => {
     try { body = await req.json(); } catch (e) {}
     const nome = (body.nome && String(body.nome).trim()) || '';
 
-    // Segurança: só permite definir gestor inicial para usuário recém-cadastrado,
-    // sem empresa vinculada e sem papel administrativo já atribuído.
-    if (user.role === 'admin' || user.empresa_id) {
+    // Segurança: só permite definir gestor inicial para usuário que:
+    // 1. Tem empresa_id vinculada (criou uma empresa)
+    // 2. Não está em papel elevado (admin/gestor)
+    if (!user.empresa_id) {
+      return Response.json({ error: 'Usuário sem empresa vinculada.' }, { status: 403 });
+    }
+    if (user.role === 'admin' || user.role === 'gestor') {
       return Response.json({ error: 'Usuário já configurado.' }, { status: 403 });
     }
+
+    // Verifica que a empresa foi criada pelo próprio usuário
+    const empresa = await base44.asServiceRole.entities.Empresa.get(user.empresa_id);
+    if (!empresa || empresa.created_by_id !== user.id) {
+      return Response.json({ error: 'Empresa não encontrada ou não pertence ao usuário.' }, { status: 403 });
+    }
+
     // O papel é fixo no código ('gestor'), ignorando qualquer valor enviado pelo cliente.
     const role = 'gestor';
 
