@@ -37,6 +37,7 @@ import Usuarios from './pages/Usuarios';
 import Assinatura from './pages/Assinatura';
 import GestaoAssinaturas from './pages/GestaoAssinaturas';
 import LimpezaDados from './pages/LimpezaDados';
+import Comunicacao from './pages/Comunicacao';
 import CadastroEmpresa from './pages/CadastroEmpresa';
 import CompletarCadastroEmpresa from './pages/CompletarCadastroEmpresa';
 import Landing from './pages/Landing';
@@ -130,6 +131,7 @@ const AuthenticatedApp = () => {
         <Route path="/assinatura" element={<Assinatura />} />
         <Route path="/gestao-assinaturas" element={<GestaoAssinaturas />} />
         <Route path="/limpeza-dados" element={<LimpezaDados />} />
+        <Route path="/comunicacao" element={<Comunicacao />} />
         </Route>
       </Route>
       <Route path="/cadastro-empresa" element={<CadastroEmpresa />} />

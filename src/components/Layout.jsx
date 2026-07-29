@@ -12,8 +12,9 @@ import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
   BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package,
-  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard
+  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare
 } from 'lucide-react';
+import NotificacaoBadge from './comunicacao/NotificacaoBadge';
 
 const navGroups = [
   {
@@ -22,6 +23,7 @@ const navGroups = [
       { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
       { label: 'Estoque', path: '/estoque', icon: Boxes },
+      { label: 'Comunicação', path: '/comunicacao', icon: MessageSquare },
     ]
   },
   {
@@ -179,6 +181,7 @@ export default function Layout() {
                       >
                         <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-white/50 group-hover:text-white')} />
                         <span className="flex-1">{item.label}</span>
+                        {item.path === '/comunicacao' && <NotificacaoBadge />}
                         {active && <ChevronRight className="w-3.5 h-3.5" />}
                       </Link>
                     );

@@ -1,0 +1,55 @@
+{
+  "name": "Notificacao",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "usuario_id": {
+      "type": "string",
+      "title": "Usu\u00e1rio Destinat\u00e1rio (ID)"
+    },
+    "titulo": {
+      "type": "string",
+      "title": "T\u00edtulo"
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "conversa_id": {
+      "type": "string",
+      "title": "Conversa Relacionada"
+    },
+    "lida": {
+      "type": "boolean",
+      "default": false,
+      "title": "Lida"
+    },
+    "data": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Data"
+    }
+  },
+  "required": [
+    "usuario_id",
+    "titulo",
+    "data"
+  ],
+  "rls": {
+    "create": {
+      "data.usuario_id": "{{user.id}}"
+    },
+    "read": {
+      "data.usuario_id": "{{user.id}}"
+    },
+    "update": {
+      "data.usuario_id": "{{user.id}}"
+    },
+    "delete": {
+      "data.usuario_id": "{{user.id}}"
+    }
+  }
+}

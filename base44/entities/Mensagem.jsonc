@@ -1,0 +1,115 @@
+{
+  "name": "Mensagem",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "conversa_id": {
+      "type": "string",
+      "title": "Conversa"
+    },
+    "remetente_id": {
+      "type": "string",
+      "title": "Remetente (ID)"
+    },
+    "remetente_nome": {
+      "type": "string",
+      "title": "Remetente (Nome)"
+    },
+    "texto": {
+      "type": "string",
+      "title": "Texto"
+    },
+    "data_envio": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Data de Envio"
+    }
+  },
+  "required": [
+    "conversa_id",
+    "remetente_id",
+    "texto",
+    "data_envio"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

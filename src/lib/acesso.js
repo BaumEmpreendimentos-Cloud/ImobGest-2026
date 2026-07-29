@@ -8,7 +8,7 @@ const TODAS_AS_PAGINAS = [
   '/fases-obra', '/relatorios', '/custos-materiais/:empreendimentoId',
   '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
-  '/gestao-assinaturas', '/completar-cadastro', '/materiais'
+  '/gestao-assinaturas', '/completar-cadastro', '/materiais', '/comunicacao'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
@@ -19,18 +19,18 @@ const PAGES_USUARIO = [
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId',
-  '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda', '/materiais'
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda', '/materiais', '/comunicacao'
 ];
 
 // corretor: núcleo comercial
 const PAGES_CORRETOR = [
-  '/', '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato', '/compradores'
+  '/', '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato', '/compradores', '/comunicacao'
 ];
 
 const PAGES_FINANCEIRO = [
   '/', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda',
-  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/materiais'
+  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/materiais', '/comunicacao'
 ];
 
 export const ACESSO_BASE = {
@@ -79,7 +79,8 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/empresas', label: 'Empresas' },
   { path: '/usuarios', label: 'Usuários' },
   { path: '/limpeza-dados', label: 'Limpeza de Dados' },
-  { path: '/assinatura', label: 'Assinatura' }
+  { path: '/assinatura', label: 'Assinatura' },
+  { path: '/comunicacao', label: 'Comunicação' }
 ];
 
 export function getBasePaths(role) {
