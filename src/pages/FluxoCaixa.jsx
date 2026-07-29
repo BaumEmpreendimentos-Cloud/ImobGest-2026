@@ -23,10 +23,11 @@ export default function FluxoCaixa() {
   const [saldoInicial, setSaldoInicial] = useState(0);
   const [obraId, setObraId] = useState('all');
   const [saldosMensais, setSaldosMensais] = useState([]);
+  const [capitals, setCapitals] = useState([]);
 
   const now = new Date();
   const curKey = toMonthKey(now);
-  const [startKey, setStartKey] = useState(toMonthKey(new Date(now.getFullYear(), now.getMonth() - 6, 1)));
+  const [startKey, setStartKey] = useState(curKey);
   const [endKey, setEndKey] = useState(toMonthKey(new Date(now.getFullYear(), now.getMonth() + 12, 1)));
 
   const loadData = async () => {
@@ -43,6 +44,7 @@ export default function FluxoCaixa() {
       setParcelas(parcs);
       setObras(emps);
       setCronogramas(crons);
+      setCapitals(caps);
       let saldo = 0;
       if (caps && caps.length > 0) {
         const ultimoCap = caps[0];
@@ -70,17 +72,32 @@ export default function FluxoCaixa() {
     return m;
   }, [saldosMensais]);
 
+  const capitalMensalMap = useMemo(() => {
+    const m = {};
+    capitals.forEach(c => {
+      if (c.data_referencia) {
+        const key = toMonthKey(c.data_referencia);
+        if (key) {
+          m[key] = (c.saldo_conta || 0) + (c.saldo_renda_fixa || 0) + (c.saldo_renda_variavel || 0);
+        }
+      }
+    });
+    return m;
+  }, [capitals]);
+
+  const mergedSaldosMap = useMemo(() => ({ ...saldosMap, ...capitalMensalMap }), [saldosMap, capitalMensalMap]);
+
   const fluxo = useMemo(() => buildFluxo({
     lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey,
     saldoInicial: obraId === 'all' ? saldoInicial : 0,
-    saldosMensais: obraId === 'all' ? saldosMap : {},
+    saldosMensais: obraId === 'all' ? mergedSaldosMap : {},
     saldoInicialMes: curKey,
-  }), [lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey, saldoInicial, saldosMap, curKey]);
+  }), [lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey, saldoInicial, mergedSaldosMap, curKey]);
 
   const fluxoConsolidado = useMemo(() => buildFluxo({
     lancamentos, parcelas, obras, cronogramas, obraId: 'all', startKey, endKey,
-    saldoInicial, saldosMensais: saldosMap, saldoInicialMes: curKey,
-  }), [lancamentos, parcelas, obras, cronogramas, startKey, endKey, saldoInicial, saldosMap, curKey]);
+    saldoInicial, saldosMensais: mergedSaldosMap, saldoInicialMes: curKey,
+  }), [lancamentos, parcelas, obras, cronogramas, startKey, endKey, saldoInicial, mergedSaldosMap, curKey]);
 
   const saldoAtual = useMemo(() => {
     const row = fluxo.rows.find((r) => r.key === curKey);
@@ -118,7 +135,8 @@ export default function FluxoCaixa() {
             <Label className="text-xs">Projeto</Label>
             <Select value={obraId} onValueChange={(v) => {
               setObraId(v);
-              if (v === 'all') setStartKey(curKey);
+              setStartKey(curKey);
+              setEndKey(toMonthKey(new Date(now.getFullYear(), now.getMonth() + 12, 1)));
             }}>
               <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent>
