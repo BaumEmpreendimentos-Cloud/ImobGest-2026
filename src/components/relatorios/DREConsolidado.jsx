@@ -48,10 +48,15 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const custoMaoObraPrevisto = (emp.custo_mao_obra_m2 || 0) * (emp.metragem_construir || 0);
     const custosObra = (emp.custo_m2 || 0) * (emp.metragem_construir || 0);
 
-    // Realizado (lançamentos efetivos)
-    const custoMaterial = catVal(['material']);
-    const custoServico = catVal(['servico']);
-    const custoObraGeral = catVal(['obra']);
+    // Realizado (lançamentos efetivos) — uma linha por categoria com itens lançados
+    const realizadoPorCategoria = Object.entries(
+      empLans.filter(l => l.tipo === 'despesa').reduce((acc, l) => {
+        const cat = (l.categoria || 'Sem Categoria');
+        acc[cat] = (acc[cat] || 0) + (l.valor || 0);
+        return acc;
+      }, {})
+    ).map(([categoria, valor]) => ({ categoria, valor }))
+     .sort((a, b) => b.valor - a.valor);
     // Mão de Obra paga: categoria mão de obra + etapa mão de obra + insumo alvenaria
     const maoObraPago = empLans.filter(l =>
       l.tipo === 'despesa' && l.status === 'pago' &&
@@ -59,7 +64,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       l.fase_obra_id && faseMaoObraIds.has(l.fase_obra_id) &&
       l.detalhamento_id && insumoAlvenariaIds.has(l.detalhamento_id)
     ).reduce((s, l) => s + (l.valor || 0), 0);
-    const custosObraRealizado = custoMaterial + custoServico + custoObraGeral;
+    const custosObraRealizado = realizadoPorCategoria.reduce((s, c) => s + c.valor, 0);
 
     // Terreno
     const valorTerreno = emp.valor_terreno || 0;
@@ -101,7 +106,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
       valorTerreno,
       custoMaterialPrevisto, custoMaoObraPrevisto,
-      custoMaterial, custoServico, custoObraGeral, maoObraPago, custosObraRealizado,
+      realizadoPorCategoria, maoObraPago, custosObraRealizado,
       custosObra,
       lucroBruto, margemBruta,
       comissaoPrevista, impostoPrevisto, vgvLiquido,
@@ -180,15 +185,15 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                         <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Custos de Obra</h4>
                       </div>
                       <DRELine label="Terreno (Pago)" value={dre.valorTerreno} expense />
-                      <p className="text-[10px] font-medium text-slate-400 uppercase mb-1">Previsto (Orçamento)</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Previsto (Orçamento)</p>
                       <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
                       <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
                       <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
-                      <p className="text-[10px] font-medium text-slate-400 uppercase mb-1 mt-2">Realizado (Lançado)</p>
-                      <DRELine label="Material" value={dre.custoMaterial} expense />
-                      <DRELine label="Serviço" value={dre.custoServico} expense />
-                      <DRELine label="Obra (Geral)" value={dre.custoObraGeral} expense />
-                      <DRELine label="Total Realizado" value={dre.custosObraRealizado} expense />
+                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 mt-2">Realizado (Lançado)</p>
+                      {dre.realizadoPorCategoria.map(c => (
+                        <DRELine key={c.categoria} label={c.categoria} value={c.valor} expense />
+                      ))}
+                      <DRELine label="Total Realizado" value={dre.custosObraRealizado} bold expense />
                     </div>
 
                     {/* Lucro Bruto */}
