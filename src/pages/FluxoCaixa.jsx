@@ -116,11 +116,14 @@ export default function FluxoCaixa() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <Label className="text-xs">Projeto</Label>
-            <Select value={obraId} onValueChange={setObraId}>
+            <Select value={obraId} onValueChange={(v) => {
+              setObraId(v);
+              if (v === 'all') setStartKey(curKey);
+            }}>
               <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Geral (todas as obras)</SelectItem>
-                {obras.map((o) => <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>)}
+                {[...obras].sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')).map((o) => <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
