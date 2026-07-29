@@ -137,24 +137,33 @@ export default function GestaoCapital() {
             <Card icon={<Landmark className="w-4 h-4" />} label="Valores a Receber" value={valoresAReceber.aReceber} calculated hidden={ocultarValores} />
           </div>
 
-          {/* Total */}
-          <div className="bg-gradient-to-r from-[#1B3A5C] to-[#2a5380] rounded-xl p-5 text-white">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <p className="text-white/70 text-sm">Capital Total (Disponibilidades + A Receber)</p>
-                <p className="text-2xl lg:text-3xl font-bold">{money(capitalTotal)}</p>
-                {evolucao != null && (
-                  <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${evolucao >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>
-                    {evolucao >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                    {evolucao >= 0 ? '+' : ''}{money(evolucao)} vs. snapshot anterior
-                  </p>
-                )}
-              </div>
+          {/* Cards principais */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Disponibilidade de Caixa */}
+            <div className="bg-gradient-to-br from-[#E07B39] to-[#c96a2e] rounded-xl p-5 text-white">
+              <p className="text-white/80 text-sm">Disponibilidade de Caixa</p>
+              <p className="text-2xl font-bold mt-1">{money(disponibilidades)}</p>
+              {evolucao != null && (
+                <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${evolucao >= 0 ? 'text-emerald-100' : 'text-red-100'}`}>
+                  {evolucao >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                  {evolucao >= 0 ? '+' : ''}{money(evolucao)} vs. snapshot anterior
+                </p>
+              )}
+            </div>
+
+            {/* Valores a Receber */}
+            <div className="bg-gradient-to-br from-[#1B3A5C] to-[#2a5380] rounded-xl p-5 text-white">
+              <p className="text-white/70 text-sm">Valores a Receber</p>
+              <p className="text-2xl font-bold mt-1">{money(valoresAReceber.aReceber)}</p>
+              <p className="text-white/60 text-[11px] mt-1">Contratos ativos/quitados</p>
+            </div>
+
+            {/* Capital Total */}
+            <div className="bg-gradient-to-br from-[#1B3A5C] to-[#2a5380] rounded-xl p-5 text-white">
+              <p className="text-white/70 text-sm">Capital Total</p>
+              <p className="text-2xl font-bold mt-1">{money(capitalTotal)}</p>
               {ultimo && (
-                <div className="text-right">
-                  <p className="text-white/60 text-xs">Última atualização</p>
-                  <p className="text-white text-sm font-medium">{formatDate(ultimo.data_referencia)}</p>
-                </div>
+                <p className="text-white/60 text-[11px] mt-1">Última atualização: {formatDate(ultimo.data_referencia)}</p>
               )}
             </div>
           </div>
