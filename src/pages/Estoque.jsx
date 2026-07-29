@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Boxes } from 'lucide-react';
 import { formatCurrency, statusColors, statusLabels } from '@/lib/format';
+import PrintButton from '@/components/PrintButton';
 
 const emptyForm = {
   empreendimento_id: '', bloco_id: '', tipo: 'apartamento', numero: '', andar: '',
@@ -15,6 +16,7 @@ const emptyForm = {
 };
 
 export default function Estoque() {
+  const contentRef = useRef(null);
   const [items, setItems] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [blocos, setBlocos] = useState([]);
@@ -92,15 +94,18 @@ export default function Estoque() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Estoque de Unidades</h1>
           <p className="text-slate-500 text-sm mt-1">Controle de unidades por projeto</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Nova Unidade
-        </Button>
+        <div className="flex gap-2">
+          <PrintButton contentRef={contentRef} title="Estoque de Unidades" />
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Nova Unidade
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4">

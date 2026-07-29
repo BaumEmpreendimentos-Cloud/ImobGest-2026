@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,13 @@ import { formatCurrency } from '@/lib/format';
 import { Link } from 'react-router-dom';
 import { buildFluxo, monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
+import PrintButton from '@/components/PrintButton';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 
 export default function FluxoCaixa() {
+  const contentRef = useRef(null);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [lancamentos, setLancamentos] = useState([]);
@@ -119,7 +121,7 @@ export default function FluxoCaixa() {
   }));
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-[#1B3A5C] flex items-center justify-center">
@@ -153,6 +155,7 @@ export default function FluxoCaixa() {
             <Label className="text-xs">Fim</Label>
             <MonthPicker value={endKey} onChange={setEndKey} className="w-40" />
           </div>
+          <PrintButton contentRef={contentRef} title="Fluxo de Caixa" subtitle={`${monthLabel(startKey)} a ${monthLabel(endKey)}`} />
         </div>
       </div>
 

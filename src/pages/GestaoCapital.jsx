@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
@@ -8,8 +8,10 @@ import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlu
 import CapitalFormDialog from '@/components/gestaoCapital/CapitalFormDialog';
 import ComentarioFormDialog from '@/components/gestaoCapital/ComentarioFormDialog';
 import EvolucaoCapitalChart from '@/components/gestaoCapital/EvolucaoCapitalChart';
+import PrintButton from '@/components/PrintButton';
 
 export default function GestaoCapital() {
+  const contentRef = useRef(null);
   const { user } = useAuth();
   const podeGerenciar = user?.role === 'admin' || user?.role === 'gestor';
   const empresaId = user?.empresa_id;
@@ -103,7 +105,7 @@ export default function GestaoCapital() {
   }, [comentarios, anoFiltro]);
 
   return (
-    <div className="max-w-6xl mx-auto p-4 lg:p-8">
+    <div ref={contentRef} className="max-w-6xl mx-auto p-4 lg:p-8">
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
@@ -116,6 +118,7 @@ export default function GestaoCapital() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          <PrintButton contentRef={contentRef} title="Gestão de Capital" />
           <Button onClick={() => setOcultarValores((v) => !v)} variant="outline" size="sm" className="border-slate-300 text-slate-500 hover:bg-slate-100">
             {ocultarValores ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
             {ocultarValores ? 'Mostrar valores' : 'Ocultar valores'}

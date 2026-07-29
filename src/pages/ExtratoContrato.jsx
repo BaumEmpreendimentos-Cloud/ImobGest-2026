@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { ArrowLeft, FileText, TrendingUp, ArrowDownCircle, Wallet, Receipt, Shie
 import AmortizacaoDialog from '@/components/contratos/AmortizacaoDialog';
 import ReprogramarParcelasDialog from '@/components/contratos/ReprogramarParcelasDialog';
 import { useAuth } from '@/lib/AuthContext';
+import PrintButton from '@/components/PrintButton';
 
 const INDICE_NAMES = ['INCC', 'IPCA', 'CDI', 'IGP-M', 'SELIC', 'outros'];
 
@@ -19,6 +20,7 @@ function firstBusinessDay(year, month) {
 }
 
 export default function ExtratoContrato() {
+  const contentRef = useRef(null);
   const { id } = useParams();
   const [contrato, setContrato] = useState(null);
   const [parcelas, setParcelas] = useState([]);
@@ -191,7 +193,7 @@ export default function ExtratoContrato() {
   const pendingParcels = parcelas.filter(p => p.status !== 'paga' && p.status !== 'cancelada').sort((a, b) => new Date(a.data_vencimento || '2099-12-31') - new Date(b.data_vencimento || '2099-12-31'));
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-5xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
         <Link to="/contratos">
           <Button variant="ghost" size="icon" className="h-9 w-9"><ArrowLeft className="w-4 h-4" /></Button>
@@ -200,18 +202,19 @@ export default function ExtratoContrato() {
           <h1 className="text-2xl font-bold text-slate-800">Extrato do Contrato</h1>
           <p className="text-slate-500 text-sm mt-0.5">{contrato.numero_contrato} — {comprador?.nome || '—'}</p>
         </div>
-        {contrato.status !== 'rescindido' && (
-          <div className="ml-auto flex gap-2">
-            {futureParcels.length > 0 && canReprogramar && (
-              <Button onClick={() => setReprogramarOpen(true)} variant="outline" className="text-[#E07B39] border-[#E07B39]/30 hover:bg-[#E07B39]/10">
-                <CalendarClock className="w-4 h-4 mr-1" /> Reprogramar Parcelas
-              </Button>
-            )}
+        <div className="ml-auto flex gap-2">
+          <PrintButton contentRef={contentRef} title={`Extrato do Contrato ${contrato.numero_contrato}`} subtitle={comprador?.nome || ''} />
+          {contrato.status !== 'rescindido' && futureParcels.length > 0 && canReprogramar && (
+            <Button onClick={() => setReprogramarOpen(true)} variant="outline" className="text-[#E07B39] border-[#E07B39]/30 hover:bg-[#E07B39]/10">
+              <CalendarClock className="w-4 h-4 mr-1" /> Reprogramar Parcelas
+            </Button>
+          )}
+          {contrato.status !== 'rescindido' && (
             <Button onClick={() => setAmortOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
               <TrendingDown className="w-4 h-4 mr-1" /> Amortização
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {contrato.status === 'rescindido' && (

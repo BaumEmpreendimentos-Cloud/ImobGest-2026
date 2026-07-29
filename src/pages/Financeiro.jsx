@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
+import PrintButton from '@/components/PrintButton';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
@@ -55,6 +56,7 @@ const emptyForm = {
 };
 
 export default function Financeiro() {
+  const contentRef = useRef(null);
   const [items, setItems] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -438,13 +440,14 @@ export default function Financeiro() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-[1600px] mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Lançamentos Financeiros</h1>
           <p className="text-slate-500 text-sm mt-1">Receitas e despesas da operação</p>
         </div>
         <div className="flex gap-2">
+          <PrintButton contentRef={contentRef} title="Lançamentos Financeiros" />
           <Link to="/importar-notas">
             <Button variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
               <FileUp className="w-4 h-4 mr-1" /> Importar NF-e

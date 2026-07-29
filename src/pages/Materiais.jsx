@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -9,6 +9,7 @@ import { Plus, Pencil, Trash2, Package, Search } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import MoneyInput from '@/components/ui/money-input';
+import PrintButton from '@/components/PrintButton';
 
 const emptyForm = {
   nome: '', detalhamento_id: '', detalhamento_nome: '',
@@ -18,6 +19,7 @@ const emptyForm = {
 };
 
 export default function Materiais() {
+  const contentRef = useRef(null);
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
@@ -95,15 +97,18 @@ export default function Materiais() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Materiais / Insumos</h1>
           <p className="text-slate-500 text-sm mt-1">Cadastro de materiais com valor da última compra</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Material
-        </Button>
+        <div className="flex gap-2">
+          <PrintButton contentRef={contentRef} title="Materiais / Insumos" />
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Material
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">

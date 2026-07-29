@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -11,6 +11,7 @@ import { formatDateTime, formatCurrency, statusColors, statusLabels } from '@/li
 import { toMonthKey, monthLabel } from '@/lib/fluxoCaixa';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import EventoDetailDialog from '@/components/agenda/EventoDetailDialog';
+import PrintButton from '@/components/PrintButton';
 
 const emptyForm = {
   titulo: '', descricao: '', tipo: 'outro', data_hora: '',
@@ -27,6 +28,7 @@ const tipoIcons = {
 };
 
 export default function Agenda() {
+  const contentRef = useRef(null);
   const [items, setItems] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
   const [parcelas, setParcelas] = useState([]);
@@ -199,15 +201,18 @@ export default function Agenda() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Agenda</h1>
           <p className="text-slate-500 text-sm mt-1">Compromissos, vencimentos, receitas e despesas a vencer</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Evento
-        </Button>
+        <div className="flex gap-2">
+          <PrintButton contentRef={contentRef} title="Agenda" subtitle={monthLabel(selectedMonth)} />
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Evento
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-end gap-4 mb-4 flex-wrap">

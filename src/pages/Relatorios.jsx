@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart3, TrendingUp, TrendingDown, Wallet, Building2 } from 'lucide-react';
 import { formatCurrency, statusLabels } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DREConsolidado from '@/components/relatorios/DREConsolidado';
+import PrintButton from '@/components/PrintButton';
 
 export default function Relatorios() {
+  const contentRef = useRef(null);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
   const [parcelas, setParcelas] = useState([]);
@@ -80,12 +82,14 @@ export default function Relatorios() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Relatórios / DRE</h1>
           <p className="text-slate-500 text-sm mt-1">Demonstrativo de resultado e fluxo de caixa</p>
         </div>
+        <div className="flex items-center gap-2">
+        <PrintButton contentRef={contentRef} title="DRE / Relatórios" subtitle={selectedEmp === 'all' ? 'Consolidado (Todos)' : empreendimentos.find(e => e.id === selectedEmp)?.nome} />
         <Select value={selectedEmp} onValueChange={setSelectedEmp}>
           <SelectTrigger className="w-56"><SelectValue placeholder="Projeto" /></SelectTrigger>
           <SelectContent>
@@ -93,6 +97,7 @@ export default function Relatorios() {
             {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
           </SelectContent>
         </Select>
+        </div>
       </div>
 
       {/* KPI Cards */}

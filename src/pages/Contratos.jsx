@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -14,6 +14,7 @@ import RescisaoDialog from '@/components/contratos/RescisaoDialog';
 import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
+import PrintButton from '@/components/PrintButton';
 
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
@@ -37,6 +38,7 @@ function calcDataBaseAtualizacao(dataAssinatura) {
 }
 
 export default function Contratos() {
+  const contentRef = useRef(null);
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [unidades, setUnidades] = useState([]);
@@ -277,15 +279,18 @@ export default function Contratos() {
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div ref={contentRef} className="p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Contratos</h1>
           <p className="text-slate-500 text-sm mt-1">Contratos de venda de unidades</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Contrato
-        </Button>
+        <div className="flex gap-2">
+          <PrintButton contentRef={contentRef} title="Contratos" />
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Contrato
+          </Button>
+        </div>
       </div>
 
       {items.length === 0 ? (
