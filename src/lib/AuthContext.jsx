@@ -129,6 +129,7 @@ export const AuthProvider = ({ children }) => {
       
       // If user auth fails, distinguish expired token (→ login) from network errors (→ retry)
       if (error.status === 401 || error.status === 403) {
+        sessionStorage.removeItem('base44_access_token');
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
@@ -145,7 +146,8 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
-    
+    sessionStorage.removeItem('base44_access_token');
+
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
       base44.auth.logout(window.location.href);

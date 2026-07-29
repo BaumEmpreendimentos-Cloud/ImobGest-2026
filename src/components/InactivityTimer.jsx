@@ -15,6 +15,7 @@ export default function InactivityTimer() {
 
     const efetuarLogout = () => {
       clearTimeout(timer.current);
+      sessionStorage.removeItem('base44_access_token');
       const url = `${window.location.origin}/login?expirado=1`;
       base44.auth.logout(url);
     };

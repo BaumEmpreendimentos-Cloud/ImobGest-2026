@@ -1,6 +1,7 @@
 const isNode = typeof window === 'undefined';
 const windowObj = isNode ? { localStorage: new Map() } : window;
 const storage = windowObj.localStorage;
+const sessionStore = windowObj.sessionStorage || storage;
 
 const toSnakeCase = (str) => {
 	return str.replace(/([A-Z])/g, '_$1').toLowerCase();
@@ -38,10 +39,39 @@ const getAppParams = () => {
 	if (getAppParamValue("clear_access_token") === 'true') {
 		storage.removeItem('base44_access_token');
 		storage.removeItem('token');
+		sessionStore.removeItem('base44_access_token');
 	}
+
+	// Access token uses sessionStorage (cleared on browser close) for security.
+	// Migrate from localStorage if the SDK wrote there (e.g. after login).
+	const TOKEN_KEY = 'base44_access_token';
+	const urlParams = new URLSearchParams(isNode ? '' : window.location.search);
+	const urlToken = urlParams.get('access_token');
+	if (urlToken) {
+		sessionStore.setItem(TOKEN_KEY, urlToken);
+		urlParams.delete('access_token');
+		if (!isNode) {
+			const newUrl = `${window.location.pathname}${urlParams.toString() ? `?${urlParams.toString()}` : ""}${window.location.hash}`;
+			window.history.replaceState({}, document.title, newUrl);
+		}
+		storage.removeItem(TOKEN_KEY);
+	}
+
+	let token = sessionStore.getItem(TOKEN_KEY);
+	if (token) {
+		storage.removeItem(TOKEN_KEY);
+	} else {
+		const lsToken = storage.getItem(TOKEN_KEY);
+		if (lsToken) {
+			token = lsToken;
+			sessionStore.setItem(TOKEN_KEY, token);
+			storage.removeItem(TOKEN_KEY);
+		}
+	}
+
 	return {
 		appId: getAppParamValue("app_id", { defaultValue: import.meta.env.VITE_BASE44_APP_ID }),
-		token: getAppParamValue("access_token", { removeFromUrl: true }),
+		token,
 		fromUrl: getAppParamValue("from_url", { defaultValue: window.location.href }),
 		functionsVersion: getAppParamValue("functions_version", { defaultValue: import.meta.env.VITE_BASE44_FUNCTIONS_VERSION }),
 		appBaseUrl: getAppParamValue("app_base_url", { defaultValue: import.meta.env.VITE_BASE44_APP_BASE_URL }),
