@@ -63,6 +63,10 @@
       ],
       "default": "media",
       "title": "Prioridade"
+    },
+    "comentarios": {
+      "type": "string",
+      "title": "Coment\u00e1rios"
     }
   },
   "required": [
