@@ -76,6 +76,10 @@ export default function FluxoCaixa() {
     return m;
   }, [saldosMensais]);
 
+  useEffect(() => {
+    setSaldoEdit(curKey in saldosMap ? saldosMap[curKey] : saldoInicial);
+  }, [saldosMap, saldoInicial, curKey]);
+
   const fluxo = useMemo(() => buildFluxo({
     lancamentos, parcelas, obras, cronogramas, obraId, startKey, endKey,
     saldoInicial: obraId === 'all' ? saldoInicial : 0,
@@ -99,8 +103,14 @@ export default function FluxoCaixa() {
     if (!user?.empresa_id) return;
     setSavingSaldo(true);
     try {
-      await base44.entities.Empresa.update(user.empresa_id, { saldo_inicial_caixa: Number(saldoEdit) || 0 });
-      setSaldoInicial(Number(saldoEdit) || 0);
+      const existing = saldosMensais.find(s => s.mes_referencia === curKey);
+      const valor = Number(saldoEdit) || 0;
+      if (existing) {
+        await base44.entities.SaldoCaixaMensal.update(existing.id, { valor });
+      } else {
+        await base44.entities.SaldoCaixaMensal.create({ empresa_id: user.empresa_id, mes_referencia: curKey, valor });
+      }
+      await recarregarSaldos();
     } catch (e) {
       alert('Não foi possível salvar o saldo inicial.');
     } finally {
@@ -200,7 +210,7 @@ export default function FluxoCaixa() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {obraId === 'all' && (
           <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <Label className="text-xs text-slate-400">Saldo inicial de caixa {user?.empresa_id ? '' : '(soma das empresas)'}</Label>
+            <Label className="text-xs text-slate-400">Saldo inicial de caixa — {monthLabel(curKey)} {user?.empresa_id ? '' : '(soma das empresas)'}</Label>
           <div className="flex items-center gap-2 mt-2">
             <MoneyInput value={saldoEdit} onChange={setSaldoEdit} />
             {user?.empresa_id ? (
@@ -211,7 +221,7 @@ export default function FluxoCaixa() {
               <span className="text-xs text-slate-400">(somente leitura)</span>
             )}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Ponto de partida do saldo acumulado a partir do mês atual.</p>
+          <p className="text-[11px] text-slate-400 mt-1">Saldo de referência do mês atual ({monthLabel(curKey)}) — ponto de partida do saldo acumulado para projetar fluxos futuros.</p>
           {user?.empresa_id && (
             <button
               onClick={() => setOpenSaldos(true)}
@@ -298,7 +308,7 @@ export default function FluxoCaixa() {
       </div>
 
       <p className="text-xs text-slate-400 mt-4">
-        <strong>Como é calculado:</strong> receitas/despesas consideram lançamentos pagos (pela data de pagamento) e pendentes/previstos (pela data prevista de pagamento ou vencimento). Lançamentos recorrentes são projetados automaticamente até o fim do período ou a data "repetir até". O "Prev. Cronograma" usa o cronograma da obra; se inexistente, distribui o orçamento total da obra pelo prazo (em meses) a partir da data de início. Na visão geral, o saldo acumulado parte do saldo inicial de caixa a partir do mês atual; meses anteriores utilizam os saldos salvos por período (quando houver) ou apenas o fluxo do mês. Na visão por obra, o saldo acumulado parte de zero.
+        <strong>Como é calculado:</strong> receitas/despesas consideram lançamentos pagos (pela data de pagamento) e pendentes/previstos (pela data prevista de pagamento ou vencimento). Lançamentos recorrentes são projetados automaticamente até o fim do período ou a data "repetir até". O "Prev. Cronograma" usa o cronograma da obra; se inexistente, distribui o orçamento total da obra pelo prazo (em meses) a partir da data de início. Na visão geral, o saldo acumulado parte do saldo inicial de caixa lançado para o mês atual (em "Saldos por período") e projeta os fluxos futuros a partir dele; meses anteriores utilizam os saldos salvos por período (quando houver) ou apenas o fluxo do mês. Na visão por obra, o saldo acumulado parte de zero.
       </p>
 
       <SaldosMensaisDialog
