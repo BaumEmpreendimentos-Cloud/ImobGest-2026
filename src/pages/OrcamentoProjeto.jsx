@@ -44,6 +44,7 @@ export default function OrcamentoProjeto() {
 
   useEffect(() => {
     if (!empreendimentoId) { setOrcamentoEtapas([]); setOrcamentoInsumos([]); setLancamentos([]); setItensNota([]); return; }
+    let cancelled = false;
     const load = async () => {
       try {
         const [etapas, insumos, lans, itens] = await Promise.all([
@@ -52,6 +53,7 @@ export default function OrcamentoProjeto() {
           base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId, tipo: 'despesa' }, '-created_date', 5000),
           base44.entities.ItemNota.filter({ empreendimento_id: empreendimentoId }, '-created_date', 5000),
         ]);
+        if (cancelled) return;
         setOrcamentoEtapas(etapas);
         setOrcamentoInsumos(insumos);
         setLancamentos(lans);
@@ -59,6 +61,9 @@ export default function OrcamentoProjeto() {
       } catch (e) { console.error(e); }
     };
     load();
+    const unsubLanc = base44.entities.LancamentoFinanceiro.subscribe(() => load());
+    const unsubItem = base44.entities.ItemNota.subscribe(() => load());
+    return () => { cancelled = true; unsubLanc(); unsubItem(); };
   }, [empreendimentoId]);
 
   const empreendimento = empreendimentos.find(e => e.id === empreendimentoId);
