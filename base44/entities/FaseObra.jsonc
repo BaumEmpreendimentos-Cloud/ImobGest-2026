@@ -51,16 +51,7 @@
     "read": {
       "$or": [
         {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "admin"
-              }
-            },
-            {
-              "data.empresa_id": null
-            }
-          ]
+          "data.empresa_id": null
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
