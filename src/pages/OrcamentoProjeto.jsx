@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Calculator, Building2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
+import { getEmpresaId } from '@/lib/empresaContext';
 import EtapaOrcamentoRow from '@/components/orcamento/EtapaOrcamentoRow';
 
 export default function OrcamentoProjeto() {
@@ -88,6 +89,7 @@ export default function OrcamentoProjeto() {
     setAddingEtapa(true);
     try {
       const nova = await base44.entities.OrcamentoEtapa.create({
+        empresa_id: getEmpresaId(),
         empreendimento_id: empreendimentoId,
         fase_obra_id: fase.id,
         fase_obra_nome: fase.nome,
@@ -128,6 +130,7 @@ export default function OrcamentoProjeto() {
     const etapa = orcamentoEtapas.find(e => e.id === etapaId);
     if (!etapa) return;
     const novo = await base44.entities.OrcamentoInsumo.create({
+      empresa_id: getEmpresaId(),
       empreendimento_id: empreendimentoId,
       orcamento_etapa_id: etapaId,
       detalhamento_id: data.detalhamento_id,
