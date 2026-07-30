@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Package, Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
-import InsumosAccordion from '@/components/relatorios/InsumosAccordion';
+import CascataCustos from '@/components/relatorios/CascataCustos';
 
 const cleanFaseName = (nome) => {
   if (!nome) return '';
@@ -21,6 +21,7 @@ export default function CustosMateriaisFornecedor() {
   const [fornecedores, setFornecedores] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
   const [itensNota, setItensNota] = useState([]);
+  const [fasesObra, setFasesObra] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [filtroFornecedor, setFiltroFornecedor] = useState('all');
@@ -33,16 +34,18 @@ export default function CustosMateriaisFornecedor() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [emps, fors, lans, itens] = await Promise.all([
+        const [emps, fors, lans, itens, fases] = await Promise.all([
           base44.entities.Empreendimento.list('-created_date', 200),
           base44.entities.Fornecedor.list('-created_date', 500),
           base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
           base44.entities.ItemNota.list('-created_date', 5000),
+          base44.entities.FaseObra.list('-created_date', 500),
         ]);
         setEmpreendimento(emps.find(e => e.id === empreendimentoId) || null);
         setFornecedores(fors);
         setLancamentos(lans.filter(l => l.empreendimento_id === empreendimentoId));
         setItensNota(itens.filter(i => i.empreendimento_id === empreendimentoId));
+        setFasesObra(fases);
       } catch (e) { console.error(e); }
       setLoading(false);
     };
@@ -50,6 +53,9 @@ export default function CustosMateriaisFornecedor() {
   }, [empreendimentoId]);
 
   const fornecedorNome = (id) => fornecedores.find(f => f.id === id)?.nome || '';
+
+  const faseToCategoria = {};
+  fasesObra.forEach(f => { if (f.id) faseToCategoria[f.id] = f.categoria || '(sem categoria)'; });
 
   const lancamentosComNota = new Set(itensNota.map(i => i.lancamento_id).filter(Boolean));
   const itensRows = itensNota.map(i => {
@@ -60,6 +66,7 @@ export default function CustosMateriaisFornecedor() {
       material: i.item_descricao || '',
       detalhamento: i.detalhamento_nome || '',
       insumo: cleanFaseName(i.fase_obra_nome) || '—',
+      categoria: faseToCategoria[i.fase_obra_id] || '(sem categoria)',
       quantidade: i.quantidade ?? null,
       valorUnitario: i.valor_unitario ?? null,
       pago: parent ? parent.status === 'pago' : false,
@@ -76,6 +83,7 @@ export default function CustosMateriaisFornecedor() {
       material: l.descricao || '',
       detalhamento: l.detalhamento_nome || '',
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
+      categoria: faseToCategoria[l.fase_obra_id] || '(sem categoria)',
       quantidade: null,
       valorUnitario: null,
       pago: l.status === 'pago',
@@ -99,28 +107,29 @@ export default function CustosMateriaisFornecedor() {
     .map(([fornecedor, valor]) => ({ fornecedor, valor }))
     .sort((a, b) => b.valor - a.valor);
 
-  // Agrupamento por detalhamento da fase de obra (padronizado)
-  const porDetalhamento = {};
-  rows.forEach(r => {
-    const key = r.detalhamento || '(sem detalhamento)';
-    if (!porDetalhamento[key]) porDetalhamento[key] = { detalhamento: key, valor: 0, itens: [] };
-    porDetalhamento[key].valor += r.valor;
-    porDetalhamento[key].itens.push(r);
-  });
-  const detalhamentosData = Object.values(porDetalhamento).sort((a, b) => b.valor - a.valor);
-  const detGroups = detalhamentosData.map(d => ({
-    key: d.detalhamento,
-    label: d.detalhamento,
-    valor: d.valor,
-    getOperacoes: () => d.itens.map(r => ({
-      insumo: r.insumo,
-      fornecedor: r.fornecedor,
-      quantidade: r.quantidade,
-      valorUnitario: r.valorUnitario ?? null,
-      valor: r.valor,
-      pago: r.pago,
-    })),
-  }));
+  // Cascata: Categoria > Etapa > Insumo
+  const cascataData = (() => {
+    const porCategoria = {};
+    rows.forEach(r => {
+      const categoria = r.categoria || '(sem categoria)';
+      const etapa = r.insumo || '(sem etapa)';
+      const insumo = r.detalhamento || '(sem insumo)';
+      if (!porCategoria[categoria]) porCategoria[categoria] = { key: categoria, label: categoria, valor: 0, etapas: {} };
+      porCategoria[categoria].valor += r.valor;
+      if (!porCategoria[categoria].etapas[etapa]) porCategoria[categoria].etapas[etapa] = { key: etapa, label: etapa, valor: 0, insumos: {} };
+      porCategoria[categoria].etapas[etapa].valor += r.valor;
+      if (!porCategoria[categoria].etapas[etapa].insumos[insumo]) porCategoria[categoria].etapas[etapa].insumos[insumo] = { key: insumo, label: insumo, valor: 0, itens: [] };
+      porCategoria[categoria].etapas[etapa].insumos[insumo].valor += r.valor;
+      porCategoria[categoria].etapas[etapa].insumos[insumo].itens.push(r);
+    });
+    return Object.values(porCategoria).map(cat => ({
+      ...cat,
+      etapas: Object.values(cat.etapas).map(et => ({
+        ...et,
+        insumos: Object.values(et.insumos).sort((a, b) => b.valor - a.valor),
+      })).sort((a, b) => b.valor - a.valor),
+    })).sort((a, b) => b.valor - a.valor);
+  })();
 
   const total = rows.reduce((s, r) => s + r.valor, 0);
   const limpar = () => { setFiltroFornecedor('all'); setFiltroMaterial(''); setDataInicio(''); setDataFim(''); };
@@ -172,6 +181,13 @@ export default function CustosMateriaisFornecedor() {
         <div className="mt-3"><Button variant="outline" onClick={limpar}>Limpar filtros</Button></div>
       </div>
 
+      {/* Detalhamento de Custos (cascata: Categoria > Etapa > Insumo) */}
+      <CascataCustos
+        data={cascataData}
+        total={total}
+        emptyMessage="Nenhum detalhamento encontrado com os filtros aplicados."
+      />
+
       {/* Total por Fornecedor (recolhível) */}
       <div className="bg-white rounded-xl border border-slate-200 mb-6 overflow-hidden">
         <button
@@ -206,17 +222,6 @@ export default function CustosMateriaisFornecedor() {
           </div>
         )}
       </div>
-
-      {/* Total por Insumo (acordeão de insumos) */}
-      <InsumosAccordion
-        title="Total por Insumo"
-        icon={Package}
-        iconColor="#D97706"
-        groups={detGroups}
-        total={total}
-        totalLabel="Total da obra"
-        emptyMessage="Nenhum detalhamento encontrado com os filtros aplicados."
-      />
     </div>
   );
 }
