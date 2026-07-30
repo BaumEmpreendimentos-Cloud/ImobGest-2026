@@ -74,7 +74,16 @@ export default function Relatorios() {
   })).sort((a, b) => b.valor - a.valor);
 
   const parcelasRecebidas = filteredPars.filter(p => p.status === 'paga').reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
-  const parcelasPendentes = filteredPars.filter(p => p.status === 'pendente').reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
+  const valoresAReceber = filteredConts
+    .filter(c => c.status === 'ativo' || c.status === 'aguardando_assinatura')
+    .reduce((s, c) => {
+      const parcelasDoContrato = filteredPars.filter(p => p.contrato_id === c.id);
+      const totalPago = parcelasDoContrato
+        .filter(p => p.status === 'paga')
+        .reduce((s2, p) => s2 + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+      const saldoDevedor = (c.valor_total || 0) - totalPago;
+      return s + Math.max(0, saldoDevedor);
+    }, 0);
 
   const valorContratos = filteredConts.reduce((s, c) => s + (c.valor_total || 0), 0);
 
@@ -153,8 +162,8 @@ export default function Relatorios() {
               <span className="font-medium text-green-600">{formatCurrency(parcelasRecebidas)}</span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-slate-100">
-              <span className="text-sm text-slate-600">Parcelas a Receber</span>
-              <span className="font-medium text-yellow-600">{formatCurrency(parcelasPendentes)}</span>
+              <span className="text-sm text-slate-600">Valores a Receber</span>
+              <span className="font-medium text-yellow-600">{formatCurrency(valoresAReceber)}</span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-slate-100">
               <span className="text-sm text-slate-600">Receitas Lançadas</span>
@@ -166,8 +175,8 @@ export default function Relatorios() {
             </div>
             <div className="flex items-center justify-between py-2 bg-slate-50 -mx-5 px-5 rounded-b-xl">
               <span className="text-sm font-medium text-slate-700">Saldo Projetado</span>
-              <span className={`font-bold ${(receitas + parcelasPendentes) - despesas >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {formatCurrency((receitas + parcelasPendentes) - despesas)}
+              <span className={`font-bold ${(receitas + valoresAReceber) - despesas >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency((receitas + valoresAReceber) - despesas)}
               </span>
             </div>
           </div>
