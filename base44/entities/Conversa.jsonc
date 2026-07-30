@@ -87,6 +87,9 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
+        },
+        {
+          "data.participantes": "{{user.id}}"
         }
       ]
     },
@@ -106,6 +109,9 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
+        },
+        {
+          "data.participantes": "{{user.id}}"
         }
       ]
     },
