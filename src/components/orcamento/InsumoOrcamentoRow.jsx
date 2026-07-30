@@ -3,6 +3,8 @@ import { Trash2 } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 
+const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+
 export default function InsumoOrcamentoRow({ insumo, onUpdate, onDelete }) {
   const [qtd, setQtd] = useState(insumo.quantidade || 0);
   const [valor, setValor] = useState(insumo.valor_unitario || 0);
@@ -22,7 +24,7 @@ export default function InsumoOrcamentoRow({ insumo, onUpdate, onDelete }) {
 
   return (
     <div className="grid grid-cols-[1fr_80px_110px_110px_32px] gap-2 py-1 items-center">
-      <span className="text-xs text-slate-600 truncate pl-6">↳ {insumo.detalhamento_nome}</span>
+      <span className="text-xs text-slate-600 truncate pl-6">↳ {titleCase(insumo.detalhamento_nome)}</span>
       <input
         type="number"
         step="any"

@@ -7,6 +7,8 @@ import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 import InsumoOrcamentoRow from './InsumoOrcamentoRow';
 
+const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+
 export default function EtapaOrcamentoRow({
   etapa, insumos, valorPrevisto, valorGasto,
   detalhamentos, onUpdate, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
@@ -54,7 +56,7 @@ export default function EtapaOrcamentoRow({
           <button onClick={() => setExpanded(!expanded)} className="text-slate-400 hover:text-slate-600 flex-shrink-0">
             {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
-          <span className="text-sm font-medium text-slate-700 truncate">{etapa.fase_obra_nome}</span>
+          <span className="text-sm font-medium text-slate-700 truncate">{titleCase(etapa.fase_obra_nome)}</span>
         </div>
         <div className="flex items-center gap-1">
           <Select value={etapa.tipo_valor} onValueChange={v => onUpdate(etapa.id, { tipo_valor: v })}>
@@ -116,7 +118,7 @@ export default function EtapaOrcamentoRow({
               <Select value={newInsumo.detalhamento_id} onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}>
                 <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecione..." /></SelectTrigger>
                 <SelectContent>
-                  {detalhamentos.map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
+                  {detalhamentos.map(d => <SelectItem key={d.id} value={d.id}>{titleCase(d.nome)}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input

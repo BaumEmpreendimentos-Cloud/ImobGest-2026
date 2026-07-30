@@ -9,12 +9,15 @@ import { useToast } from '@/components/ui/use-toast';
 import { getEmpresaId } from '@/lib/empresaContext';
 import EtapaOrcamentoRow from '@/components/orcamento/EtapaOrcamentoRow';
 
+const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+
 export default function OrcamentoProjeto() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [empreendimentoId, setEmpreendimentoId] = useState('');
   const [fasesObra, setFasesObra] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
+  const [itensNota, setItensNota] = useState([]);
   const [orcamentoEtapas, setOrcamentoEtapas] = useState([]);
   const [orcamentoInsumos, setOrcamentoInsumos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,17 +43,19 @@ export default function OrcamentoProjeto() {
   }, []);
 
   useEffect(() => {
-    if (!empreendimentoId) { setOrcamentoEtapas([]); setOrcamentoInsumos([]); setLancamentos([]); return; }
+    if (!empreendimentoId) { setOrcamentoEtapas([]); setOrcamentoInsumos([]); setLancamentos([]); setItensNota([]); return; }
     const load = async () => {
       try {
-        const [etapas, insumos, lans] = await Promise.all([
+        const [etapas, insumos, lans, itens] = await Promise.all([
           base44.entities.OrcamentoEtapa.filter({ empreendimento_id: empreendimentoId }, 'ordem', 200),
           base44.entities.OrcamentoInsumo.filter({ empreendimento_id: empreendimentoId }, '-created_date', 1000),
           base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId, tipo: 'despesa' }, '-created_date', 5000),
+          base44.entities.ItemNota.filter({ empreendimento_id: empreendimentoId }, '-created_date', 5000),
         ]);
         setOrcamentoEtapas(etapas);
         setOrcamentoInsumos(insumos);
         setLancamentos(lans);
+        setItensNota(itens);
       } catch (e) { console.error(e); }
     };
     load();
@@ -61,9 +66,23 @@ export default function OrcamentoProjeto() {
 
   const gastoPorFase = useMemo(() => {
     const map = {};
-    lancamentos.forEach(l => { if (l.fase_obra_id) map[l.fase_obra_id] = (map[l.fase_obra_id] || 0) + (l.valor || 0); });
+    const itensByLanc = {};
+    itensNota.forEach(item => {
+      if (!itensByLanc[item.lancamento_id]) itensByLanc[item.lancamento_id] = [];
+      itensByLanc[item.lancamento_id].push(item);
+    });
+    lancamentos.forEach(l => {
+      const itens = itensByLanc[l.id];
+      if (itens && itens.length > 0) {
+        itens.forEach(item => {
+          if (item.fase_obra_id) map[item.fase_obra_id] = (map[item.fase_obra_id] || 0) + (item.valor_total || 0);
+        });
+      } else if (l.fase_obra_id) {
+        map[l.fase_obra_id] = (map[l.fase_obra_id] || 0) + (l.valor || 0);
+      }
+    });
     return map;
-  }, [lancamentos]);
+  }, [lancamentos, itensNota]);
 
   const insumosPorEtapa = useMemo(() => {
     const map = {};
@@ -225,9 +244,10 @@ export default function OrcamentoProjeto() {
                 <Select value={selectedFaseId} onValueChange={setSelectedFaseId}>
                   <SelectTrigger><SelectValue placeholder="Selecione uma etapa..." /></SelectTrigger>
                   <SelectContent>
-                    {fasesObra
+                    {[...fasesObra]
                       .filter(f => !orcamentoEtapas.some(e => e.fase_obra_id === f.id))
-                      .map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                      .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
+                      .map(f => <SelectItem key={f.id} value={f.id}>{titleCase(f.nome)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
