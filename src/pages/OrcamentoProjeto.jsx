@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Calculator, Building2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+import { useToast } from '@/components/ui/use-toast';
 import EtapaOrcamentoRow from '@/components/orcamento/EtapaOrcamentoRow';
 
 export default function OrcamentoProjeto() {
@@ -17,6 +18,8 @@ export default function OrcamentoProjeto() {
   const [orcamentoInsumos, setOrcamentoInsumos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedFaseId, setSelectedFaseId] = useState('');
+  const [addingEtapa, setAddingEtapa] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const load = async () => {
@@ -82,19 +85,30 @@ export default function OrcamentoProjeto() {
     const fase = fasesObra.find(f => f.id === selectedFaseId);
     if (!fase) return;
     if (orcamentoEtapas.some(e => e.fase_obra_id === selectedFaseId)) return;
-    const nova = await base44.entities.OrcamentoEtapa.create({
-      empreendimento_id: empreendimentoId,
-      fase_obra_id: fase.id,
-      fase_obra_nome: fase.nome,
-      fase_obra_codigo: fase.codigo,
-      categoria: fase.categoria || '',
-      tipo_valor: 'valor',
-      percentual: 0,
-      valor_manual: 0,
-      ordem: orcamentoEtapas.length,
-    });
-    setOrcamentoEtapas(prev => [...prev, nova]);
-    setSelectedFaseId('');
+    setAddingEtapa(true);
+    try {
+      const nova = await base44.entities.OrcamentoEtapa.create({
+        empreendimento_id: empreendimentoId,
+        fase_obra_id: fase.id,
+        fase_obra_nome: fase.nome,
+        fase_obra_codigo: fase.codigo,
+        categoria: fase.categoria || '',
+        tipo_valor: 'valor',
+        percentual: 0,
+        valor_manual: 0,
+        ordem: orcamentoEtapas.length,
+      });
+      setOrcamentoEtapas(prev => [...prev, nova]);
+      setSelectedFaseId('');
+    } catch (err) {
+      console.error('Erro ao incluir etapa:', err);
+      toast({
+        title: 'Erro ao incluir etapa',
+        description: err?.message || 'Não foi possível adicionar a etapa ao orçamento.',
+        variant: 'destructive',
+      });
+    }
+    setAddingEtapa(false);
   };
 
   const updateEtapa = async (id, data) => {
@@ -210,11 +224,11 @@ export default function OrcamentoProjeto() {
                   <SelectContent>
                     {fasesObra
                       .filter(f => !orcamentoEtapas.some(e => e.fase_obra_id === f.id))
-                      .map(f => <SelectItem key={f.id} value={f.id}>{f.categoria ? `${f.categoria} > ` : ''}{f.nome}</SelectItem>)}
+                      .map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={addEtapa} disabled={!selectedFaseId}>
+              <Button onClick={addEtapa} disabled={!selectedFaseId || addingEtapa}>
                 <Plus className="w-4 h-4" /> Incluir
               </Button>
             </div>
