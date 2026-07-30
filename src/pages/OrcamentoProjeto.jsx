@@ -65,24 +65,34 @@ export default function OrcamentoProjeto() {
   const orcamentoTotalObra = empreendimento?.orcamento_total_obra || 0;
 
   const gastoPorFase = useMemo(() => {
-    const map = {};
+    const byId = {};
+    const byName = {};
     const itensByLanc = {};
     itensNota.forEach(item => {
       if (!itensByLanc[item.lancamento_id]) itensByLanc[item.lancamento_id] = [];
       itensByLanc[item.lancamento_id].push(item);
     });
+    const addGasto = (faseId, faseNome, valor) => {
+      if (faseId) byId[faseId] = (byId[faseId] || 0) + valor;
+      const key = (faseNome || '').toLowerCase().trim();
+      if (key) byName[key] = (byName[key] || 0) + valor;
+    };
     lancamentos.forEach(l => {
       const itens = itensByLanc[l.id];
       if (itens && itens.length > 0) {
-        itens.forEach(item => {
-          if (item.fase_obra_id) map[item.fase_obra_id] = (map[item.fase_obra_id] || 0) + (item.valor_total || 0);
-        });
-      } else if (l.fase_obra_id) {
-        map[l.fase_obra_id] = (map[l.fase_obra_id] || 0) + (l.valor || 0);
+        itens.forEach(item => addGasto(item.fase_obra_id, item.fase_obra_nome, item.valor_total || 0));
+      } else {
+        addGasto(l.fase_obra_id, l.fase_obra_nome, l.valor || 0);
       }
     });
-    return map;
+    return { byId, byName };
   }, [lancamentos, itensNota]);
+
+  const getGastoEtapa = (etapa) => {
+    if (etapa.fase_obra_id && gastoPorFase.byId[etapa.fase_obra_id]) return gastoPorFase.byId[etapa.fase_obra_id];
+    const key = (etapa.fase_obra_nome || '').toLowerCase().trim();
+    return gastoPorFase.byName[key] || 0;
+  };
 
   const insumosPorEtapa = useMemo(() => {
     const map = {};
@@ -185,7 +195,7 @@ export default function OrcamentoProjeto() {
   };
 
   const totalPrevisto = orcamentoEtapas.reduce((s, e) => s + getValorPrevisto(e), 0);
-  const totalGasto = orcamentoEtapas.reduce((s, e) => s + (gastoPorFase[e.fase_obra_id] || 0), 0);
+  const totalGasto = orcamentoEtapas.reduce((s, e) => s + getGastoEtapa(e), 0);
   const totalSaldo = totalPrevisto - totalGasto;
 
   if (loading) return (
@@ -213,7 +223,9 @@ export default function OrcamentoProjeto() {
             <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
               <SelectTrigger><SelectValue placeholder="Selecione um projeto..." /></SelectTrigger>
               <SelectContent>
-                {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+                {[...empreendimentos]
+                  .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
+                  .map(e => <SelectItem key={e.id} value={e.id}>{titleCase(e.nome)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -275,7 +287,7 @@ export default function OrcamentoProjeto() {
                       etapa={etapa}
                       insumos={insumosPorEtapa[etapa.id] || []}
                       valorPrevisto={getValorPrevisto(etapa)}
-                      valorGasto={gastoPorFase[etapa.fase_obra_id] || 0}
+                      valorGasto={getGastoEtapa(etapa)}
                       detalhamentos={detalhamentos.filter(d => d.fase_obra_id === etapa.fase_obra_id)}
                       onUpdate={updateEtapa}
                       onDelete={removeEtapa}

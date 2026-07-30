@@ -118,7 +118,9 @@ export default function EtapaOrcamentoRow({
               <Select value={newInsumo.detalhamento_id} onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}>
                 <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecione..." /></SelectTrigger>
                 <SelectContent>
-                  {detalhamentos.map(d => <SelectItem key={d.id} value={d.id}>{titleCase(d.nome)}</SelectItem>)}
+                  {[...detalhamentos]
+                    .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
+                    .map(d => <SelectItem key={d.id} value={d.id}>{titleCase(d.nome)}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input
