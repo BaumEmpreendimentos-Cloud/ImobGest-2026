@@ -8,7 +8,8 @@ Deno.serve(async (req) => {
 
     let users;
     if (user.role === 'admin') {
-      users = await base44.asServiceRole.entities.User.list();
+      const allUsers = await base44.asServiceRole.entities.User.list();
+      users = allUsers.filter(u => u.role === 'gestor');
     } else {
       users = await base44.asServiceRole.entities.User.filter({ empresa_id: user.empresa_id });
     }

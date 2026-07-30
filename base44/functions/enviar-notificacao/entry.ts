@@ -16,14 +16,15 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Título é obrigatório' }, { status: 400 });
     }
 
-    // Validate users belong to the same empresa
-    let empresaUsers;
+    // Admin can notify only gestors; company users can notify only same-empresa users
+    let validUsers;
     if (user.role === 'admin') {
-      empresaUsers = await base44.asServiceRole.entities.User.list();
+      const allUsers = await base44.asServiceRole.entities.User.list();
+      validUsers = allUsers.filter(u => u.role === 'gestor');
     } else {
-      empresaUsers = await base44.asServiceRole.entities.User.filter({ empresa_id: user.empresa_id });
+      validUsers = await base44.asServiceRole.entities.User.filter({ empresa_id: user.empresa_id });
     }
-    const validIds = new Set(empresaUsers.map(u => u.id));
+    const validIds = new Set(validUsers.map(u => u.id));
 
     // Filter to valid users and exclude sender
     const targetIds = usuario_ids.filter(id => validIds.has(id) && id !== user.id);

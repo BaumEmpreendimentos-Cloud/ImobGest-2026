@@ -105,7 +105,8 @@ export default function Comunicacao() {
         remetente_id: user.id,
         remetente_nome: user.full_name || user.email,
         texto: text,
-        data_envio: new Date().toISOString()
+        data_envio: new Date().toISOString(),
+        participantes: selectedConversa.participantes || []
       });
       setMessages(prev => {
         if (prev.some(m => m.id === msg.id)) return prev;
