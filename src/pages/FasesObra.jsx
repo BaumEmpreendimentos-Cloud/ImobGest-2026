@@ -9,6 +9,7 @@ import { Plus, Trash2, Layers, Pencil, Tags } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { statusLabels } from '@/lib/format';
 import { getEmpresaId } from '@/lib/empresaContext';
+import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import EtapaEditor from '@/components/fases/EtapaEditor';
 import ReassignInsumoDialog from '@/components/fases/ReassignInsumoDialog';
 import CategoriaLancamentoDialog from '@/components/financeiro/CategoriaLancamentoDialog';
@@ -36,7 +37,7 @@ export default function FasesObra() {
         base44.entities.CategoriaLancamento.list('ordem', 200),
         base44.entities.Empresa.list('-created_date', 200),
       ]);
-      setFases(fs);
+      setFases(filterFasesByEmpresa(fs));
       setDetalhamentos(dets);
       setCategorias(cats);
       setEmpresas(emps);

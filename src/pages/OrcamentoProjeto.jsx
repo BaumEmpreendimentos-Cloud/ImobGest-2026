@@ -7,6 +7,7 @@ import { Plus, Calculator, Building2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
 import { getEmpresaId } from '@/lib/empresaContext';
+import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import EtapaOrcamentoRow from '@/components/orcamento/EtapaOrcamentoRow';
 
 const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
@@ -34,7 +35,7 @@ export default function OrcamentoProjeto() {
           base44.entities.DetalhamentoFase.list('-created_date', 1000),
         ]);
         setEmpreendimentos(emps);
-        setFasesObra(fases);
+        setFasesObra(filterFasesByEmpresa(fases));
         setDetalhamentos(dets);
       } catch (e) { console.error(e); }
       setLoading(false);

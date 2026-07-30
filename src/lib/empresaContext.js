@@ -20,6 +20,10 @@ export function getEmpresaId() {
   return _ctx.empresaId;
 }
 
+export function getRole() {
+  return _ctx.role;
+}
+
 export function withEmpresa(data = {}) {
   // Respeita empresa_id informado explicitamente (permite contornar contexto em cache)
   if (data.empresa_id) return data;

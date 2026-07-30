@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
+import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import PrintButton from '@/components/PrintButton';
 
 
@@ -105,7 +106,7 @@ export default function Financeiro() {
       setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setFornecedores([...fors].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setCompradores([...comps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-      setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+      setFasesObra(filterFasesByEmpresa(fases).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setCategorias(cats);
       setEmpresas(empsLista);
