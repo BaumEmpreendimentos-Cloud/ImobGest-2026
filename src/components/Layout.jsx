@@ -11,7 +11,7 @@ import { Image } from '@/components/ui/image';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package,
+  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package, Calculator,
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare
 } from 'lucide-react';
 import NotificacaoBadge from './comunicacao/NotificacaoBadge';
@@ -51,6 +51,7 @@ const navGroups = [
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
+      { label: 'Orçamento de Projeto', path: '/orcamento-projeto', icon: Calculator },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
     ]

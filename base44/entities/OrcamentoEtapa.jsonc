@@ -1,0 +1,135 @@
+{
+  "name": "OrcamentoEtapa",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento"
+    },
+    "fase_obra_id": {
+      "type": "string",
+      "title": "Etapa da Obra"
+    },
+    "fase_obra_nome": {
+      "type": "string",
+      "title": "Nome da Etapa"
+    },
+    "fase_obra_codigo": {
+      "type": "number",
+      "title": "C\u00f3digo da Etapa"
+    },
+    "categoria": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "tipo_valor": {
+      "type": "string",
+      "enum": [
+        "percentual",
+        "valor"
+      ],
+      "default": "valor",
+      "title": "Tipo de Valor"
+    },
+    "percentual": {
+      "type": "number",
+      "title": "Percentual (%)"
+    },
+    "valor_manual": {
+      "type": "number",
+      "title": "Valor Manual"
+    },
+    "ordem": {
+      "type": "number",
+      "title": "Ordem"
+    }
+  },
+  "required": [
+    "empreendimento_id",
+    "fase_obra_id",
+    "fase_obra_nome",
+    "tipo_valor"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

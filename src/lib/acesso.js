@@ -5,7 +5,7 @@ const TODAS_AS_PAGINAS = [
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital',
-  '/fases-obra', '/relatorios', '/custos-materiais/:empreendimentoId',
+  '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId',
   '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
   '/gestao-assinaturas', '/completar-cadastro', '/materiais', '/comunicacao'
@@ -18,7 +18,7 @@ const PAGES_USUARIO = [
   '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
-  '/relatorios', '/custos-materiais/:empreendimentoId',
+  '/relatorios', '/custos-materiais/:empreendimentoId', '/orcamento-projeto',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda', '/materiais', '/comunicacao'
 ];
 
@@ -30,7 +30,7 @@ const PAGES_CORRETOR = [
 const PAGES_FINANCEIRO = [
   '/', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda',
-  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/materiais', '/comunicacao'
+  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/orcamento-projeto', '/materiais', '/comunicacao'
 ];
 
 export const ACESSO_BASE = {
@@ -67,6 +67,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/importacoes', label: 'Importações' },
   { path: '/importar-notas', label: 'Importar NF-e' },
   { path: '/fases-obra', label: 'Etapas da Obra' },
+  { path: '/orcamento-projeto', label: 'Orçamento de Projeto' },
   { path: '/materiais', label: 'Materiais / Insumos' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
   { path: '/custos-materiais/:empreendimentoId', label: 'Custos por Material/Fornecedor' },
