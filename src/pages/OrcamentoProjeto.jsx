@@ -276,7 +276,7 @@ export default function OrcamentoProjeto() {
       ) : (
         <>
           <ResumoOrcamento
-            totalPrevisto={totalPrevisto}
+            totalPrevisto={orcamentoTotalObra}
             totalPago={totalPago}
             saldoOrcado={totalSaldo}
             totalPendente={totalPendente}

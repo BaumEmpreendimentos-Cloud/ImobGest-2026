@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -22,6 +22,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { getEmpresaId } from '@/lib/empresaContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import PrintButton from '@/components/PrintButton';
+import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
@@ -80,7 +81,6 @@ export default function Financeiro() {
   const [filterFase, setFilterFase] = useState('all');
   const [filterCategoria, setFilterCategoria] = useState('all');
   const [filterInsumo, setFilterInsumo] = useState('all');
-  const [filterBusca, setFilterBusca] = useState('');
   const [hiddenCols, setHiddenCols] = useState({});
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
@@ -353,8 +353,7 @@ export default function Financeiro() {
     (filterFase === 'all' || l.fase_obra_id === filterFase) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
     (filterInsumo === 'all' || l.detalhamento_id === filterInsumo) &&
-    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes))) &&
-    (!filterBusca.trim() || (l.descricao || '').toLowerCase().includes(filterBusca.trim().toLowerCase()))
+    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
@@ -400,7 +399,7 @@ export default function Financeiro() {
   const colCount = COLS.filter(c => colVis(c.key)).length + 1;
   const limparFiltros = () => {
     setFilterTipo('all'); setFilterEmp('all'); setFilterCategoria('all'); setFilterInsumo('all');
-    setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes(''); setFilterBusca('');
+    setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes('');
   };
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
@@ -478,10 +477,6 @@ export default function Financeiro() {
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <Input value={filterBusca} onChange={(e) => setFilterBusca(e.target.value)} placeholder="Buscar por nome..." className="pl-8 h-9 w-56" />
-        </div>
         <Select value={filterTipo} onValueChange={setFilterTipo}>
           <SelectTrigger className="w-36"><SelectValue placeholder="Tipo" /></SelectTrigger>
           <SelectContent>
@@ -490,41 +485,41 @@ export default function Financeiro() {
             <SelectItem value="despesa">Despesas</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={filterEmp} onValueChange={setFilterEmp}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="Projeto" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os Projetos</SelectItem>
-            {empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterCategoria} onValueChange={setFilterCategoria}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Categoria" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as Categorias</SelectItem>
-            {categoriasDisponiveis.map(c => <SelectItem key={c} value={c}>{statusLabels[c] || c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterFase} onValueChange={setFilterFase}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Etapa da Obra" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as Etapas</SelectItem>
-            {fasesDisponiveis.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterInsumo} onValueChange={setFilterInsumo}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="Insumo" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os Insumos</SelectItem>
-            {insumosDisponiveis.map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterForn} onValueChange={setFilterForn}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="Fornecedor" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos Fornecedores</SelectItem>
-            {fornecedoresDisponiveis.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          value={filterEmp}
+          onValueChange={setFilterEmp}
+          options={[{ value: 'all', label: 'Todos os Projetos' }, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
+          placeholder="Projeto"
+          className="w-52"
+        />
+        <SearchableSelect
+          value={filterCategoria}
+          onValueChange={setFilterCategoria}
+          options={[{ value: 'all', label: 'Todas as Categorias' }, ...categoriasDisponiveis.map(c => ({ value: c, label: statusLabels[c] || c }))]}
+          placeholder="Categoria"
+          className="w-44"
+        />
+        <SearchableSelect
+          value={filterFase}
+          onValueChange={setFilterFase}
+          options={[{ value: 'all', label: 'Todas as Etapas' }, ...fasesDisponiveis.map(f => ({ value: f.id, label: f.nome }))]}
+          placeholder="Etapa da Obra"
+          className="w-44"
+        />
+        <SearchableSelect
+          value={filterInsumo}
+          onValueChange={setFilterInsumo}
+          options={[{ value: 'all', label: 'Todos os Insumos' }, ...insumosDisponiveis.map(d => ({ value: d.id, label: d.nome }))]}
+          placeholder="Insumo"
+          className="w-48"
+        />
+        <SearchableSelect
+          value={filterForn}
+          onValueChange={setFilterForn}
+          options={[{ value: 'all', label: 'Todos Fornecedores' }, ...fornecedoresDisponiveis.map(f => ({ value: f.id, label: f.nome }))]}
+          placeholder="Fornecedor"
+          className="w-48"
+        />
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
