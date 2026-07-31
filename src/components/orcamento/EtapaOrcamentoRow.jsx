@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 import InsumoOrcamentoRow from './InsumoOrcamentoRow';
+import SearchableSelect from './SearchableSelect';
 
 const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 
 export default function EtapaOrcamentoRow({
   etapa, insumos, valorPrevisto, valorGasto,
-  detalhamentos, onUpdate, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
+  detalhamentos, getGastoInsumo, onUpdate, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [percentual, setPercentual] = useState(etapa.percentual || 0);
@@ -48,6 +49,15 @@ export default function EtapaOrcamentoRow({
     setNewInsumo({ detalhamento_id: '', quantidade: '', valor_unitario: 0 });
     setAddingInsumo(false);
   };
+
+  const selectedDet = detalhamentos.find(d => d.id === newInsumo.detalhamento_id);
+  const previewPrevisto = (parseFloat(newInsumo.quantidade) || 0) * (parseFloat(newInsumo.valor_unitario) || 0);
+  const previewGasto = selectedDet ? (getGastoInsumo?.({ detalhamento_id: selectedDet.id, detalhamento_nome: selectedDet.nome }) || 0) : 0;
+  const previewSaldo = previewPrevisto - previewGasto;
+
+  const insumoOptions = [...detalhamentos]
+    .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
+    .map(d => ({ value: d.id, label: titleCase(d.nome) }));
 
   return (
     <div className="border-t border-slate-100">
@@ -102,27 +112,29 @@ export default function EtapaOrcamentoRow({
       {expanded && (
         <div className="bg-slate-50/50 px-4 pb-3 pt-1">
           {insumos.length > 0 && (
-            <div className="grid grid-cols-[1fr_80px_110px_110px_32px] gap-2 py-1 text-[10px] uppercase text-slate-400">
+            <div className="grid grid-cols-[1fr_70px_100px_90px_90px_90px_32px] gap-2 py-1 text-[10px] uppercase text-slate-400">
               <span className="pl-6">Insumo</span>
               <span className="text-right">Qtd.</span>
               <span className="text-right">Valor Unit.</span>
-              <span className="text-right">Valor Total</span>
+              <span className="text-right">Previsto</span>
+              <span className="text-right">Gasto</span>
+              <span className="text-right">Saldo</span>
               <span></span>
             </div>
           )}
           {insumos.map(ins => (
-            <InsumoOrcamentoRow key={ins.id} insumo={ins} onUpdate={onUpdateInsumo} onDelete={onDeleteInsumo} />
+            <InsumoOrcamentoRow key={ins.id} insumo={ins} valorGasto={getGastoInsumo?.(ins) || 0} onUpdate={onUpdateInsumo} onDelete={onDeleteInsumo} />
           ))}
           {addingInsumo && (
-            <div className="grid grid-cols-[1fr_80px_110px_110px_32px] gap-2 py-1 items-center mt-1">
-              <Select value={newInsumo.detalhamento_id} onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}>
-                <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>
-                  {[...detalhamentos]
-                    .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
-                    .map(d => <SelectItem key={d.id} value={d.id}>{titleCase(d.nome)}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-[1fr_70px_100px_90px_90px_90px_32px] gap-2 py-1 items-center mt-1">
+              <div className="min-w-0">
+                <SearchableSelect
+                  value={newInsumo.detalhamento_id}
+                  onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}
+                  options={insumoOptions}
+                  placeholder="Selecione o insumo..."
+                />
+              </div>
               <Input
                 type="number"
                 step="any"
@@ -136,10 +148,17 @@ export default function EtapaOrcamentoRow({
                 onChange={v => setNewInsumo(s => ({ ...s, valor_unitario: v }))}
                 className="h-7 text-xs text-right"
               />
-              <Button size="sm" onClick={handleAddInsumo} className="h-7 text-xs">Salvar</Button>
-              <button onClick={() => setAddingInsumo(false)} className="text-slate-300 hover:text-red-500 flex items-center justify-center">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <span className="text-right text-xs font-medium text-slate-700 tabular-nums">{formatCurrency(previewPrevisto)}</span>
+              <span className="text-right text-xs text-red-600 tabular-nums">{formatCurrency(previewGasto)}</span>
+              <span className={`text-right text-xs font-medium tabular-nums rounded px-1 ${previewSaldo >= 0 ? 'bg-blue-50 text-blue-700' : 'bg-red-50 text-red-700'}`}>
+                {formatCurrency(previewSaldo)}
+              </span>
+              <div className="flex items-center gap-1">
+                <Button size="sm" onClick={handleAddInsumo} className="h-7 text-xs px-2">OK</Button>
+                <button onClick={() => setAddingInsumo(false)} className="text-slate-300 hover:text-red-500 flex items-center justify-center">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
           {insumos.length === 0 && !addingInsumo && (

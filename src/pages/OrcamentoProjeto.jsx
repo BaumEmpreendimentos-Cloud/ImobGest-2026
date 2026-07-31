@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { getEmpresaId } from '@/lib/empresaContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import EtapaOrcamentoRow from '@/components/orcamento/EtapaOrcamentoRow';
+import SearchableSelect from '@/components/orcamento/SearchableSelect';
+import ResumoOrcamento from '@/components/orcamento/ResumoOrcamento';
 
 const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 
@@ -70,34 +72,53 @@ export default function OrcamentoProjeto() {
   const empreendimento = empreendimentos.find(e => e.id === empreendimentoId);
   const orcamentoTotalObra = empreendimento?.orcamento_total_obra || 0;
 
-  const gastoPorFase = useMemo(() => {
-    const byId = {};
-    const byName = {};
+  const gastoData = useMemo(() => {
+    const faseById = {};
+    const faseByName = {};
+    const insumoById = {};
+    const insumoByName = {};
+    let totalPago = 0;
+    let totalPendente = 0;
     const itensByLanc = {};
     itensNota.forEach(item => {
       if (!itensByLanc[item.lancamento_id]) itensByLanc[item.lancamento_id] = [];
       itensByLanc[item.lancamento_id].push(item);
     });
-    const addGasto = (faseId, faseNome, valor) => {
-      if (faseId) byId[faseId] = (byId[faseId] || 0) + valor;
-      const key = (faseNome || '').toLowerCase().trim();
-      if (key) byName[key] = (byName[key] || 0) + valor;
-    };
+    const addVal = (map, key, v) => { if (key) map[key] = (map[key] || 0) + v; };
     lancamentos.forEach(l => {
       const itens = itensByLanc[l.id];
+      const isPaid = !!l.data_pagamento;
       if (itens && itens.length > 0) {
-        itens.forEach(item => addGasto(item.fase_obra_id, item.fase_obra_nome, item.valor_total || 0));
+        itens.forEach(item => {
+          const v = item.valor_total || 0;
+          addVal(faseById, item.fase_obra_id, v);
+          addVal(faseByName, (item.fase_obra_nome || '').toLowerCase().trim(), v);
+          addVal(insumoById, item.detalhamento_id, v);
+          addVal(insumoByName, (item.detalhamento_nome || '').toLowerCase().trim(), v);
+          if (isPaid) totalPago += v; else totalPendente += v;
+        });
       } else {
-        addGasto(l.fase_obra_id, l.fase_obra_nome, l.valor || 0);
+        const v = l.valor || 0;
+        addVal(faseById, l.fase_obra_id, v);
+        addVal(faseByName, (l.fase_obra_nome || '').toLowerCase().trim(), v);
+        addVal(insumoById, l.detalhamento_id, v);
+        addVal(insumoByName, (l.detalhamento_nome || '').toLowerCase().trim(), v);
+        if (isPaid) totalPago += v; else totalPendente += v;
       }
     });
-    return { byId, byName };
+    return { faseById, faseByName, insumoById, insumoByName, totalPago, totalPendente };
   }, [lancamentos, itensNota]);
 
   const getGastoEtapa = (etapa) => {
-    if (etapa.fase_obra_id && gastoPorFase.byId[etapa.fase_obra_id]) return gastoPorFase.byId[etapa.fase_obra_id];
+    if (etapa.fase_obra_id && gastoData.faseById[etapa.fase_obra_id]) return gastoData.faseById[etapa.fase_obra_id];
     const key = (etapa.fase_obra_nome || '').toLowerCase().trim();
-    return gastoPorFase.byName[key] || 0;
+    return gastoData.faseByName[key] || 0;
+  };
+
+  const getGastoInsumo = (insumo) => {
+    if (insumo.detalhamento_id && gastoData.insumoById[insumo.detalhamento_id]) return gastoData.insumoById[insumo.detalhamento_id];
+    const key = (insumo.detalhamento_nome || '').toLowerCase().trim();
+    return gastoData.insumoByName[key] || 0;
   };
 
   const insumosPorEtapa = useMemo(() => {
@@ -203,6 +224,9 @@ export default function OrcamentoProjeto() {
   const totalPrevisto = orcamentoEtapas.reduce((s, e) => s + getValorPrevisto(e), 0);
   const totalGasto = orcamentoEtapas.reduce((s, e) => s + getGastoEtapa(e), 0);
   const totalSaldo = totalPrevisto - totalGasto;
+  const totalPago = gastoData.totalPago;
+  const totalPendente = gastoData.totalPendente;
+  const saldoProjeto = orcamentoTotalObra - totalPago - totalPrevisto;
 
   if (loading) return (
     <div className="flex items-center justify-center h-full">
@@ -251,6 +275,13 @@ export default function OrcamentoProjeto() {
         </div>
       ) : (
         <>
+          <ResumoOrcamento
+            totalPrevisto={totalPrevisto}
+            totalPago={totalPago}
+            saldoOrcado={totalSaldo}
+            totalPendente={totalPendente}
+            saldoProjeto={saldoProjeto}
+          />
           <div className="bg-white rounded-xl border border-slate-200 p-4 mb-6">
             <div className="flex items-center gap-2 mb-3">
               <Plus className="w-4 h-4 text-[#E07B39]" />
@@ -259,15 +290,15 @@ export default function OrcamentoProjeto() {
             <div className="flex items-end gap-3">
               <div className="flex-1">
                 <Label className="text-xs text-slate-500 mb-1">Etapa da Obra</Label>
-                <Select value={selectedFaseId} onValueChange={setSelectedFaseId}>
-                  <SelectTrigger><SelectValue placeholder="Selecione uma etapa..." /></SelectTrigger>
-                  <SelectContent>
-                    {[...fasesObra]
-                      .filter(f => !orcamentoEtapas.some(e => e.fase_obra_id === f.id))
-                      .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
-                      .map(f => <SelectItem key={f.id} value={f.id}>{titleCase(f.nome)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                   value={selectedFaseId}
+                   onValueChange={setSelectedFaseId}
+                   options={[...fasesObra]
+                     .filter(f => !orcamentoEtapas.some(e => e.fase_obra_id === f.id))
+                     .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
+                     .map(f => ({ value: f.id, label: titleCase(f.nome) }))}
+                   placeholder="Selecione uma etapa..."
+                 />
               </div>
               <Button onClick={addEtapa} disabled={!selectedFaseId || addingEtapa}>
                 <Plus className="w-4 h-4" /> Incluir
@@ -295,6 +326,7 @@ export default function OrcamentoProjeto() {
                       valorPrevisto={getValorPrevisto(etapa)}
                       valorGasto={getGastoEtapa(etapa)}
                       detalhamentos={detalhamentos.filter(d => d.fase_obra_id === etapa.fase_obra_id)}
+                      getGastoInsumo={getGastoInsumo}
                       onUpdate={updateEtapa}
                       onDelete={removeEtapa}
                       onAddInsumo={addInsumo}
