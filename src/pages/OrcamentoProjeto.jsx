@@ -223,7 +223,10 @@ export default function OrcamentoProjeto() {
 
   const totalPrevisto = orcamentoEtapas.reduce((s, e) => s + getValorPrevisto(e), 0);
   const totalGasto = orcamentoEtapas.reduce((s, e) => s + getGastoEtapa(e), 0);
-  const totalSaldo = totalPrevisto - totalGasto;
+  const totalSaldo = orcamentoEtapas.reduce((s, e) => {
+    const saldoEtapa = getValorPrevisto(e) - getGastoEtapa(e);
+    return s + Math.max(0, saldoEtapa);
+  }, 0);
   const totalPago = gastoData.totalPago;
   const totalPendente = gastoData.totalPendente;
   const saldoProjeto = orcamentoTotalObra - totalPago - totalPrevisto;

@@ -25,7 +25,7 @@ export default function EtapaOrcamentoRow({
     setValorManual(etapa.valor_manual || 0);
   }, [etapa.id]);
 
-  const saldo = valorPrevisto - valorGasto;
+  const saldo = Math.max(0, valorPrevisto - valorGasto);
 
   const savePercentual = () => {
     if (percentual !== (etapa.percentual || 0)) onUpdate(etapa.id, { percentual });
