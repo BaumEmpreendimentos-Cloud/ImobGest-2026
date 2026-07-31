@@ -229,7 +229,7 @@ export default function OrcamentoProjeto() {
   }, 0);
   const totalPago = gastoData.totalPago;
   const totalPendente = gastoData.totalPendente;
-  const saldoProjeto = orcamentoTotalObra - totalPago - totalPendente - totalPrevisto;
+  const saldoProjeto = orcamentoTotalObra - totalPago - totalSaldo - totalPendente;
 
   if (loading) return (
     <div className="flex items-center justify-center h-full">
