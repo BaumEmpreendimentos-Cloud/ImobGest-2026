@@ -71,6 +71,28 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
       </div>
 
       <div className="p-4 flex-1 overflow-auto">
+        <div className="mb-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2">
+          <Input
+            placeholder="Novo insumo..."
+            value={novoNome}
+            onChange={(e) => setNovoNome(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (novoNome.trim()) { onDetalhamentoAdd(etapa, novoNome.trim(), novoTipo); setNovoNome(''); } } }}
+            className="h-9"
+          />
+          <Select value={novoTipo} onValueChange={setNovoTipo}>
+            <SelectTrigger className="h-9 w-full sm:w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Despesa">Despesa</SelectItem>
+              <SelectItem value="Receita">Receita</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            onClick={() => { if (novoNome.trim()) { onDetalhamentoAdd(etapa, novoNome.trim(), novoTipo); setNovoNome(''); } }}
+            className="bg-[#E07B39] hover:bg-[#c96a2e] text-white h-9"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Adicionar
+          </Button>
+        </div>
         <div className="flex items-center gap-2 mb-3">
           <ListTree className="w-4 h-4 text-[#E07B39]" />
           <h3 className="text-sm font-semibold text-slate-700">Insumos ({dets.length})</h3>
@@ -99,29 +121,6 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
               )}
             </tbody>
           </table>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2">
-          <Input
-            placeholder="Novo insumo..."
-            value={novoNome}
-            onChange={(e) => setNovoNome(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (novoNome.trim()) { onDetalhamentoAdd(etapa, novoNome.trim(), novoTipo); setNovoNome(''); } } }}
-            className="h-9"
-          />
-          <Select value={novoTipo} onValueChange={setNovoTipo}>
-            <SelectTrigger className="h-9 w-full sm:w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Despesa">Despesa</SelectItem>
-              <SelectItem value="Receita">Receita</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={() => { if (novoNome.trim()) { onDetalhamentoAdd(etapa, novoNome.trim(), novoTipo); setNovoNome(''); } }}
-            className="bg-[#E07B39] hover:bg-[#c96a2e] text-white h-9"
-          >
-            <Plus className="w-4 h-4 mr-1" /> Adicionar
-          </Button>
         </div>
       </div>
     </div>
