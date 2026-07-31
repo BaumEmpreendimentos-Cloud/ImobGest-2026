@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Layers, Pencil, Tags } from 'lucide-react';
+import { Plus, Trash2, Layers, Pencil, Tags, Search } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { statusLabels } from '@/lib/format';
 import { getEmpresaId } from '@/lib/empresaContext';
@@ -27,6 +27,7 @@ export default function FasesObra() {
   const [categorias, setCategorias] = useState([]);
   const [empresas, setEmpresas] = useState([]);
   const [catDialogOpen, setCatDialogOpen] = useState(false);
+  const [buscaFase, setBuscaFase] = useState('');
 
   const loadData = async () => {
     setLoading(true);
@@ -174,7 +175,14 @@ export default function FasesObra() {
 
       <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
         <div className="space-y-2">
-          {fases.map((f) => {
+          <div className="relative mb-2">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Input value={buscaFase} onChange={(e) => setBuscaFase(e.target.value)} placeholder="Buscar etapa..." className="pl-8 h-9" />
+          </div>
+          {[...fases]
+            .filter((f) => (f.nome || '').toLowerCase().includes(buscaFase.trim().toLowerCase()))
+            .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''))
+            .map((f) => {
             const count = detalhamentos.filter((d) => d.fase_obra_id === f.id).length;
             const isSelected = selectedId === f.id;
             return (

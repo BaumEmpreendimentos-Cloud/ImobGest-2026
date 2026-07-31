@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, Search } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -80,6 +80,7 @@ export default function Financeiro() {
   const [filterFase, setFilterFase] = useState('all');
   const [filterCategoria, setFilterCategoria] = useState('all');
   const [filterInsumo, setFilterInsumo] = useState('all');
+  const [filterBusca, setFilterBusca] = useState('');
   const [hiddenCols, setHiddenCols] = useState({});
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
@@ -352,7 +353,8 @@ export default function Financeiro() {
     (filterFase === 'all' || l.fase_obra_id === filterFase) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
     (filterInsumo === 'all' || l.detalhamento_id === filterInsumo) &&
-    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
+    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes))) &&
+    (!filterBusca.trim() || (l.descricao || '').toLowerCase().includes(filterBusca.trim().toLowerCase()))
   );
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
@@ -398,7 +400,7 @@ export default function Financeiro() {
   const colCount = COLS.filter(c => colVis(c.key)).length + 1;
   const limparFiltros = () => {
     setFilterTipo('all'); setFilterEmp('all'); setFilterCategoria('all'); setFilterInsumo('all');
-    setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes('');
+    setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes(''); setFilterBusca('');
   };
 
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
@@ -476,6 +478,10 @@ export default function Financeiro() {
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Input value={filterBusca} onChange={(e) => setFilterBusca(e.target.value)} placeholder="Buscar por nome..." className="pl-8 h-9 w-56" />
+        </div>
         <Select value={filterTipo} onValueChange={setFilterTipo}>
           <SelectTrigger className="w-36"><SelectValue placeholder="Tipo" /></SelectTrigger>
           <SelectContent>

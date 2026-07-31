@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Pencil } from 'lucide-react';
+import { Plus, Trash2, Pencil, Search } from 'lucide-react';
 import { statusLabels } from '@/lib/format';
 
 const TIPOS = [
@@ -20,6 +20,7 @@ export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved,
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState('despesa');
   const [selEmpresa, setSelEmpresa] = useState(empresaId || '');
+  const [buscaCat, setBuscaCat] = useState('');
 
   useEffect(() => { if (empresaId) setSelEmpresa(empresaId); }, [empresaId]);
 
@@ -32,6 +33,11 @@ export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved,
   };
 
   useEffect(() => { if (open) load(); }, [open, selEmpresa]);
+
+  const itemsFiltrados = items
+    .slice()
+    .sort((a, b) => (statusLabels[a.nome] || a.nome || '').localeCompare(statusLabels[b.nome] || b.nome || ''))
+    .filter((c) => !buscaCat.trim() || (statusLabels[c.nome] || c.nome || '').toLowerCase().includes(buscaCat.trim().toLowerCase()));
 
   const add = async () => {
     if (!nome.trim()) return;
@@ -91,8 +97,12 @@ export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved,
             </div>
             <Button type="button" onClick={add} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"><Plus className="w-4 h-4" /></Button>
           </div>
+          <div className="relative mb-2">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Input value={buscaCat} onChange={(e) => setBuscaCat(e.target.value)} placeholder="Buscar categoria..." className="pl-8 h-9" />
+          </div>
           <div className="space-y-1.5 max-h-72 overflow-y-auto">
-            {items.map(c => (
+            {itemsFiltrados.map(c => (
               <div key={c.id} className="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-slate-700 truncate">{statusLabels[c.nome] || c.nome}</p>
@@ -103,7 +113,7 @@ export default function CategoriaLancamentoDialog({ open, onOpenChange, onSaved,
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => remove(c)} title="Excluir"><Trash2 className="w-3.5 h-3.5 text-red-400" /></Button>
               </div>
             ))}
-            {items.length === 0 && <p className="text-center text-slate-400 py-6 text-sm">Nenhuma categoria cadastrada.</p>}
+            {itemsFiltrados.length === 0 && <p className="text-center text-slate-400 py-6 text-sm">{items.length === 0 ? 'Nenhuma categoria cadastrada.' : 'Nenhuma categoria encontrada.'}</p>}
           </div>
         </div>
         <DialogFooter>

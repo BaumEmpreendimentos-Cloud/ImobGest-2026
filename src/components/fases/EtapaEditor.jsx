@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Save, Plus, ListTree, Layers } from 'lucide-react';
+import { Save, Plus, ListTree, Layers, Search } from 'lucide-react';
 import { statusLabels } from '@/lib/format';
 import DetalhamentoRow from './DetalhamentoRow';
 
@@ -14,6 +14,7 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
   const [ativa, setAtiva] = useState(true);
   const [novoNome, setNovoNome] = useState('');
   const [novoTipo, setNovoTipo] = useState('Despesa');
+  const [buscaDet, setBuscaDet] = useState('');
 
   useEffect(() => {
     if (etapa) {
@@ -32,7 +33,12 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
     );
   }
 
-  const dets = detalhamentos.filter((d) => d.fase_obra_id === etapa.id);
+  const dets = detalhamentos
+    .filter((d) => d.fase_obra_id === etapa.id)
+    .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  const detsFiltrados = buscaDet.trim()
+    ? dets.filter((d) => (d.nome || '').toLowerCase().includes(buscaDet.trim().toLowerCase()))
+    : dets;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col h-full">
@@ -68,6 +74,10 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
         <div className="flex items-center gap-2 mb-3">
           <ListTree className="w-4 h-4 text-[#E07B39]" />
           <h3 className="text-sm font-semibold text-slate-700">Insumos ({dets.length})</h3>
+          <div className="relative flex-1 max-w-xs ml-auto">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Input value={buscaDet} onChange={(e) => setBuscaDet(e.target.value)} placeholder="Buscar insumo..." className="pl-8 h-8 text-sm" />
+          </div>
         </div>
         <div className="border border-slate-200 rounded-lg overflow-hidden">
           <table className="w-full text-sm">
@@ -81,11 +91,11 @@ export default function EtapaEditor({ etapa, fases, detalhamentos, categorias = 
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {dets.map((d) => (
+              {detsFiltrados.map((d) => (
                 <DetalhamentoRow key={d.id} detalhamento={d} fases={fases} onSave={onDetalhamentoSave} onDelete={onDetalhamentoDelete} />
               ))}
-              {dets.length === 0 && (
-                <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-400 text-sm">Nenhum insumo cadastrado.</td></tr>
+              {detsFiltrados.length === 0 && (
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-400 text-sm">{dets.length === 0 ? 'Nenhum insumo cadastrado.' : 'Nenhum insumo encontrado.'}</td></tr>
               )}
             </tbody>
           </table>

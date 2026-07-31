@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Check, X, Pencil, Trash2 } from 'lucide-react';
+import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
 export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete }) {
   const [editing, setEditing] = useState(false);
@@ -46,14 +47,13 @@ export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete 
           />
         </td>
         <td className="px-3 py-2">
-          <Select value={draft.fase_obra_id} onValueChange={(v) => setDraft((d) => ({ ...d, fase_obra_id: v }))}>
-            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Etapa" /></SelectTrigger>
-            <SelectContent>
-              {(fases || []).map((f) => (
-                <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            value={draft.fase_obra_id}
+            onValueChange={(v) => setDraft((d) => ({ ...d, fase_obra_id: v }))}
+            options={(fases || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ value: f.id, label: f.nome }))}
+            placeholder="Etapa"
+            className="h-8 text-sm"
+          />
         </td>
         <td className="px-3 py-2">
           <Select value={draft.tipo} onValueChange={(v) => setDraft((d) => ({ ...d, tipo: v }))}>
