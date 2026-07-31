@@ -672,21 +672,25 @@ export default function Financeiro() {
             {!getEmpresaId() && (
               <div className="col-span-2">
                 <Label>Empresa <span className="text-red-500">*</span></Label>
-                <Select value={form.empresa_explicit} onValueChange={v => setForm(f => ({ ...f, empresa_explicit: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar empresa..." /></SelectTrigger>
-                  <SelectContent>{empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={form.empresa_explicit}
+                  onValueChange={v => setForm(f => ({ ...f, empresa_explicit: v }))}
+                  options={empresas.map(e => ({ value: e.id, label: e.nome }))}
+                  placeholder="Selecionar empresa..."
+                />
               </div>
             )}
             <div>
               <Label>Projeto <span className="text-red-500">*</span></Label>
-              <Select value={form.empreendimento_id} onValueChange={v => {
-                const empSel = empreendimentos.find(e => e.id === v);
-                setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
-              }}>
-                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>{empreendimentos.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent>
-              </Select>
+              <SearchableSelect
+                 value={form.empreendimento_id}
+                 onValueChange={v => {
+                   const empSel = empreendimentos.find(e => e.id === v);
+                   setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
+                 }}
+                 options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
+                 placeholder="Selecionar..."
+               />
             </div>
             <div>
               <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
@@ -717,16 +721,15 @@ export default function Financeiro() {
             <div>
               <Label>Etapa da Obra</Label>
               <div className="flex gap-1">
-                <Select value={form.fase_obra_id || 'none'} onValueChange={v => {
-                  const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
-                  setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {fasesObra.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={form.fase_obra_id || 'none'}
+                  onValueChange={v => {
+                    const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
+                    setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
+                  }}
+                  options={[{ value: 'none', label: '—' }, ...fasesObra.map(f => ({ value: f.id, label: f.nome }))]}
+                  placeholder="Selecionar..."
+                />
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
                   <Plus className="w-4 h-4" />
                 </Button>
@@ -735,17 +738,17 @@ export default function Financeiro() {
             <div>
               <Label>Insumo</Label>
               <div className="flex gap-1">
-                <Select value={form.detalhamento_id || 'none'} onValueChange={v => {
-                  const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
-                  const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
-                  setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo }));
-                }} disabled={!form.fase_obra_id}>
-                  <SelectTrigger><SelectValue placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={form.detalhamento_id || 'none'}
+                  onValueChange={v => {
+                    const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
+                    const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
+                    setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo }));
+                  }}
+                  disabled={!form.fase_obra_id}
+                  options={[{ value: 'none', label: '—' }, ...detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => ({ value: d.id, label: d.nome }))]}
+                  placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'}
+                />
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo insumo' : 'Selecione uma etapa primeiro'}>
                   <Plus className="w-4 h-4" />
                 </Button>
@@ -755,10 +758,12 @@ export default function Financeiro() {
               <div>
                 <Label>Fornecedor</Label>
                 <div className="flex gap-1">
-                  <Select value={form.fornecedor_id} onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>{fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    value={form.fornecedor_id}
+                    onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}
+                    options={fornecedores.map(f => ({ value: f.id, label: f.nome }))}
+                    placeholder="Selecionar..."
+                  />
                   <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFornDialogOpen(true)}>
                     <UserPlus className="w-4 h-4" />
                   </Button>
@@ -768,21 +773,21 @@ export default function Financeiro() {
             {form.tipo === 'receita' && (
               <div>
                 <Label>Comprador</Label>
-                <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={form.comprador_id}
+                  onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}
+                  options={compradores.map(c => ({ value: c.id, label: c.nome }))}
+                  placeholder="Selecionar..."
+                />
               </div>
             )}
             <div>
               <Label>Condição de Pagamento</Label>
-              <Select value={form.condicao_pagamento} onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="a_vista">À Vista</SelectItem>
-                  <SelectItem value="parcelado">Parcelado</SelectItem>
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={form.condicao_pagamento}
+                onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}
+                options={[{ value: 'a_vista', label: 'À Vista' }, { value: 'parcelado', label: 'Parcelado' }]}
+              />
             </div>
             {form.condicao_pagamento === 'parcelado' && !editing && (
               <div>
@@ -802,15 +807,11 @@ export default function Financeiro() {
               <>
                 <div>
                   <Label>Frequência</Label>
-                  <Select value={form.frequencia_recorrencia} onValueChange={v => setForm(f => ({ ...f, frequencia_recorrencia: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="mensal">Mensal</SelectItem>
-                      <SelectItem value="quinzenal">Quinzenal</SelectItem>
-                      <SelectItem value="semanal">Semanal</SelectItem>
-                      <SelectItem value="anual">Anual</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    value={form.frequencia_recorrencia}
+                    onValueChange={v => setForm(f => ({ ...f, frequencia_recorrencia: v }))}
+                    options={[{ value: 'mensal', label: 'Mensal' }, { value: 'quinzenal', label: 'Quinzenal' }, { value: 'semanal', label: 'Semanal' }, { value: 'anual', label: 'Anual' }]}
+                  />
                 </div>
                 <div><Label>Repetir até (opcional)</Label><Input type="date" value={form.recorrencia_fim} onChange={e => setForm(f => ({ ...f, recorrencia_fim: e.target.value }))} /></div>
               </>
