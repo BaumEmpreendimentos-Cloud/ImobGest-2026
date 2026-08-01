@@ -236,10 +236,32 @@ export default function ImportarNotas() {
             ultimo_fornecedor_id: item.fornecedor_id || undefined,
             ultimo_fornecedor_nome: item.fornecedor_nome || undefined,
           };
+          let materialId;
           if (existentes && existentes.length > 0) {
             await base44.entities.Material.update(existentes[0].id, dadosMat);
+            materialId = existentes[0].id;
           } else {
-            await base44.entities.Material.create({ ...filtroMat, ...dadosMat });
+            const novoMat = await base44.entities.Material.create({ ...filtroMat, ...dadosMat });
+            materialId = novoMat.id;
+          }
+          // Registra no histórico de preços
+          if (materialId && item.valor_unitario != null) {
+            await base44.entities.HistoricoPrecoMaterial.create({
+              empresa_id: empresaId || undefined,
+              material_id: materialId,
+              material_nome: item.item_descricao,
+              detalhamento_id: item.detalhamento_id,
+              detalhamento_nome: item.detalhamento_nome || undefined,
+              fase_obra_id: item.fase_obra_id || undefined,
+              fase_obra_nome: item.fase_obra_nome || undefined,
+              data_registro: item.data_emissao || undefined,
+              valor_unitario: item.valor_unitario,
+              quantidade: item.quantidade || undefined,
+              fornecedor_id: item.fornecedor_id || undefined,
+              fornecedor_nome: item.fornecedor_nome || undefined,
+              numero_nota: item.numero_nota || undefined,
+              origem: 'nfe',
+            });
           }
         }
       }

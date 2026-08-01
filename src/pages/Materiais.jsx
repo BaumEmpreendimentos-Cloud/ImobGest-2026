@@ -10,6 +10,7 @@ import { formatCurrency, formatDate } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import MoneyInput from '@/components/ui/money-input';
 import PrintButton from '@/components/PrintButton';
+import HistoricoPrecoDialog from '@/components/materiais/HistoricoPrecoDialog';
 
 const emptyForm = {
   nome: '', detalhamento_id: '', detalhamento_nome: '',
@@ -32,6 +33,7 @@ export default function Materiais() {
   const [search, setSearch] = useState('');
   const [filtroFase, setFiltroFase] = useState('todas');
   const [filtroDetalhamento, setFiltroDetalhamento] = useState('todos');
+  const [histDialog, setHistDialog] = useState({ open: false, material: null });
 
   const loadData = async () => {
     setLoading(true);
@@ -155,8 +157,15 @@ export default function Materiais() {
               </thead>
               <tbody>
                 {filtered.map(m => (
-                  <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/50">
-                    <td className="px-4 py-3 font-medium text-slate-800">{m.nome}</td>
+                  <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/50 cursor-pointer" onClick={() => setHistDialog({ open: true, material: m })}>
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <span>{m.nome}</span>
+                        {m.valor_unitario_ultima_compra != null && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-orange-50 text-[#E07B39] border border-orange-200 font-medium">Histórico</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-slate-600">{m.detalhamento_nome || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{m.fase_obra_nome || '—'}</td>
                     <td className="px-4 py-3 text-slate-500">{m.unidade || '—'}</td>
@@ -224,6 +233,12 @@ export default function Materiais() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <HistoricoPrecoDialog
+        open={histDialog.open}
+        onOpenChange={(v) => setHistDialog(prev => ({ ...prev, open: v }))}
+        material={histDialog.material}
+      />
     </div>
   );
 }

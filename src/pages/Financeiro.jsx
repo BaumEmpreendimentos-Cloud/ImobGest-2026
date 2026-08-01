@@ -188,10 +188,31 @@ export default function Financeiro() {
       };
       try {
         const existing = await base44.entities.Material.filter({ detalhamento_id: detalh.id, empresa_id: empresaId });
+        let materialId;
         if (existing && existing.length) {
           await base44.entities.Material.update(existing[0].id, matData);
+          materialId = existing[0].id;
         } else {
-          await base44.entities.Material.create(matData);
+          const created = await base44.entities.Material.create(matData);
+          materialId = created?.id;
+        }
+        // Registra no histórico de preços
+        if (materialId) {
+          await base44.entities.HistoricoPrecoMaterial.create({
+            empresa_id: empresaId,
+            material_id: materialId,
+            material_nome: detalh.nome,
+            detalhamento_id: detalh.id,
+            detalhamento_nome: detalh.nome,
+            fase_obra_id: form.fase_obra_id || undefined,
+            fase_obra_nome: fase?.nome,
+            data_registro: dataRef,
+            valor_unitario: valorUnit,
+            quantidade: Number(form.quantidade) || 0,
+            fornecedor_id: form.fornecedor_id || undefined,
+            fornecedor_nome: forn?.nome,
+            origem: 'manual',
+          });
         }
       } catch (err) {
         console.error('Erro ao atualizar material:', err);

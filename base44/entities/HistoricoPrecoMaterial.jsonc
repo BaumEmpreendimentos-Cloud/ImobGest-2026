@@ -1,0 +1,151 @@
+{
+  "name": "HistoricoPrecoMaterial",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "material_id": {
+      "type": "string",
+      "title": "Material"
+    },
+    "material_nome": {
+      "type": "string",
+      "title": "Nome do Material"
+    },
+    "detalhamento_id": {
+      "type": "string",
+      "title": "Detalhamento"
+    },
+    "detalhamento_nome": {
+      "type": "string",
+      "title": "Nome do Detalhamento"
+    },
+    "fase_obra_id": {
+      "type": "string",
+      "title": "Etapa da Obra"
+    },
+    "fase_obra_nome": {
+      "type": "string",
+      "title": "Nome da Etapa da Obra"
+    },
+    "data_registro": {
+      "type": "string",
+      "format": "date",
+      "title": "Data do Registro"
+    },
+    "valor_unitario": {
+      "type": "number",
+      "title": "Valor Unit\u00e1rio"
+    },
+    "quantidade": {
+      "type": "number",
+      "title": "Quantidade"
+    },
+    "fornecedor_id": {
+      "type": "string",
+      "title": "Fornecedor"
+    },
+    "fornecedor_nome": {
+      "type": "string",
+      "title": "Nome do Fornecedor"
+    },
+    "numero_nota": {
+      "type": "string",
+      "title": "N\u00famero da Nota"
+    },
+    "origem": {
+      "type": "string",
+      "enum": [
+        "nfe",
+        "manual"
+      ],
+      "default": "manual",
+      "title": "Origem do Registro"
+    }
+  },
+  "required": [
+    "material_id",
+    "data_registro",
+    "valor_unitario"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}
