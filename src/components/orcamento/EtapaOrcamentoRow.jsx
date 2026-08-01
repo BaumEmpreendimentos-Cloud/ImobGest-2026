@@ -13,12 +13,16 @@ const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
 export default function EtapaOrcamentoRow({
   etapa, insumos, valorPrevisto, valorGasto,
   detalhamentos, getGastoInsumo, onUpdate, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
+  onCreateDetalhamento,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [percentual, setPercentual] = useState(etapa.percentual || 0);
   const [valorManual, setValorManual] = useState(etapa.valor_manual || 0);
   const [addingInsumo, setAddingInsumo] = useState(false);
   const [newInsumo, setNewInsumo] = useState({ detalhamento_id: '', quantidade: '', valor_unitario: 0 });
+  const [creatingNew, setCreatingNew] = useState(false);
+  const [newInsumoName, setNewInsumoName] = useState('');
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     setPercentual(etapa.percentual || 0);
@@ -48,6 +52,20 @@ export default function EtapaOrcamentoRow({
     });
     setNewInsumo({ detalhamento_id: '', quantidade: '', valor_unitario: 0 });
     setAddingInsumo(false);
+  };
+
+  const handleCreateNew = async () => {
+    if (!newInsumoName.trim() || !onCreateDetalhamento) return;
+    setCreating(true);
+    try {
+      const novo = await onCreateDetalhamento(etapa.fase_obra_id, etapa.fase_obra_nome, newInsumoName.trim());
+      if (novo) {
+        setNewInsumo(s => ({ ...s, detalhamento_id: novo.id }));
+        setNewInsumoName('');
+        setCreatingNew(false);
+      }
+    } catch (err) { console.error(err); }
+    setCreating(false);
   };
 
   const selectedDet = detalhamentos.find(d => d.id === newInsumo.detalhamento_id);
@@ -128,12 +146,40 @@ export default function EtapaOrcamentoRow({
           {addingInsumo && (
             <div className="grid grid-cols-[1fr_70px_100px_90px_90px_90px_32px] gap-2 py-1 items-center mt-1">
               <div className="min-w-0">
-                <SearchableSelect
-                  value={newInsumo.detalhamento_id}
-                  onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}
-                  options={insumoOptions}
-                  placeholder="Selecione o insumo..."
-                />
+                {creatingNew ? (
+                  <div className="flex items-center gap-1">
+                    <Input
+                      value={newInsumoName}
+                      onChange={e => setNewInsumoName(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && handleCreateNew()}
+                      placeholder="Nome do novo insumo..."
+                      className="h-7 text-xs"
+                      disabled={creating}
+                    />
+                    <Button size="sm" onClick={handleCreateNew} disabled={creating || !newInsumoName.trim()} className="h-7 text-xs px-2">
+                      {creating ? '...' : 'OK'}
+                    </Button>
+                    <button onClick={() => { setCreatingNew(false); setNewInsumoName(''); }} className="text-slate-300 hover:text-red-500 flex items-center justify-center">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <div className="flex-1 min-w-0">
+                      <SearchableSelect
+                        value={newInsumo.detalhamento_id}
+                        onValueChange={v => setNewInsumo(s => ({ ...s, detalhamento_id: v }))}
+                        options={insumoOptions}
+                        placeholder="Selecione o insumo..."
+                      />
+                    </div>
+                    {onCreateDetalhamento && (
+                      <button onClick={() => setCreatingNew(true)} className="text-xs text-[#E07B39] hover:text-[#c96a2e] whitespace-nowrap px-1">
+                        + Novo
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
               <Input
                 type="number"

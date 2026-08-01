@@ -216,6 +216,18 @@ export default function OrcamentoProjeto() {
     setOrcamentoInsumos(prev => prev.map(i => i.id === id ? updated : i));
   };
 
+  const createDetalhamento = async (faseObraId, faseObraNome, nome) => {
+    const novo = await base44.entities.DetalhamentoFase.create({
+      empresa_id: getEmpresaId(),
+      fase_obra_id: faseObraId,
+      fase_obra_nome: faseObraNome,
+      nome,
+      ativo: true,
+    });
+    setDetalhamentos(prev => [...prev, novo]);
+    return novo;
+  };
+
   const removeInsumo = async (id) => {
     await base44.entities.OrcamentoInsumo.delete(id);
     setOrcamentoInsumos(prev => prev.filter(i => i.id !== id));
@@ -333,6 +345,7 @@ export default function OrcamentoProjeto() {
                       onUpdate={updateEtapa}
                       onDelete={removeEtapa}
                       onAddInsumo={addInsumo}
+                      onCreateDetalhamento={createDetalhamento}
                       onUpdateInsumo={updateInsumo}
                       onDeleteInsumo={removeInsumo}
                     />
