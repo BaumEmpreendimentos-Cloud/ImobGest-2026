@@ -172,7 +172,7 @@ export default function ImportarNotas() {
             categoria: 'material',
             descricao,
             valor: valorParcela,
-            data_vencimento: f.dataEmissao || venc.toISOString().split('T')[0],
+            data_vencimento: venc.toISOString().split('T')[0],
             data_pagamento: dataPagamento || undefined,
             forma_pagamento: formaPagamento || undefined,
             condicao_pagamento: isParcelado ? 'parcelado' : 'a_vista',
