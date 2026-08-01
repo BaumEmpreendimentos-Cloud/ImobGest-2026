@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar, Plus } from 'lucide-react';
+import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar, Plus, FileDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
 import { parseNFeXML } from '@/lib/nfeParser';
@@ -312,6 +312,21 @@ export default function ImportarNotas() {
           <p className="text-xs text-muted-foreground">Você pode selecionar vários arquivos .xml de NF-e</p>
         </div>
       </Card>
+
+      {/* Dica de download do XML */}
+      <div className="flex items-start gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-900">
+        <FileDown className="w-4 h-4 mt-0.5 flex-shrink-0 text-blue-600" />
+        <div className="text-sm space-y-0.5">
+          <p className="font-medium">Não tem o arquivo XML da nota?</p>
+          <p className="text-blue-800 text-xs">
+            Acesse o site{' '}
+            <a href="https://meudanfe.com.br/" target="_blank" rel="noopener noreferrer" className="font-semibold underline hover:text-blue-700">
+              meudanfe.com.br
+            </a>{' '}
+            ou outro de sua preferência, digite a chave de acesso da NF-e (44 dígitos) e baixe o arquivo XML para importar aqui.
+          </p>
+        </div>
+      </div>
 
       {/* Configuração de importação */}
       {validNotas.length > 0 && (
