@@ -2,9 +2,9 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2, FileText, Calendar, Truck, Plus } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
+import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
 export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onNovaFase, onNovoDetalhamento }) {
   return (
@@ -89,36 +89,32 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                     <td className="text-right px-2 py-1.5 tabular-nums">{formatCurrency(item.valorUnitario)}</td>
                     <td className="text-right px-2 py-1.5 tabular-nums font-medium">{formatCurrency(item.valor)}</td>
                     <td className="px-2 py-1.5">
-                      <Select
-                        value={item.fase_obra_id || 'none'}
+                      <SearchableSelect
+                        value={item.fase_obra_id || ''}
                         onValueChange={(v) => {
-                          onItemFaseChange(i, v === 'none' ? '' : v);
+                          onItemFaseChange(i, v || '');
                           onItemDetalhamentoChange && onItemDetalhamentoChange(i, '');
                         }}
-                      >
-                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">—</SelectItem>
-                          {[...fasesObra].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => (
-                            <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecionar..."
+                        className="h-7 text-xs"
+                        options={[
+                          { value: '', label: '—' },
+                          ...[...fasesObra].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ value: f.id, label: f.nome })),
+                        ]}
+                      />
                     </td>
                     <td className="px-2 py-1.5">
-                      <Select
-                        value={item.detalhamento_id || 'none'}
-                        onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v === 'none' ? '' : v)}
+                      <SearchableSelect
+                        value={item.detalhamento_id || ''}
+                        onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v || '')}
                         disabled={!item.fase_obra_id}
-                      >
-                        <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'} /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">—</SelectItem>
-                          {[...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => (
-                            <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'}
+                        className="h-7 text-xs"
+                        options={[
+                          { value: '', label: '—' },
+                          ...[...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => ({ value: d.id, label: d.nome })),
+                        ]}
+                      />
                     </td>
                   </tr>
                 );
