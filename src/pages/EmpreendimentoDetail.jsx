@@ -73,9 +73,30 @@ export default function EmpreendimentoDetail() {
   };
 
   const handleDeleteEmp = async () => {
-    if (!confirm('Excluir este projeto e todos os seus dados (blocos, unidades, lançamentos)?')) return;
-    await base44.entities.Empreendimento.delete(id);
-    navigate('/empreendimentos');
+    if (!confirm('ATENÇÃO: Excluir este projeto removerá permanentemente TODOS os dados relacionados — blocos, unidades, lançamentos financeiros (receitas e despesas), contratos, parcelas, itens de nota e orçamentos. Esta ação NÃO pode ser desfeita. Deseja continuar?')) return;
+    if (!confirm('Última confirmação: tem certeza de que deseja excluir este projeto e todos os seus lançamentos do banco de dados?')) return;
+    try {
+      await Promise.all([
+        base44.entities.LancamentoFinanceiro.deleteMany({ empreendimento_id: id }),
+        base44.entities.Parcela.deleteMany({ empreendimento_id: id }),
+        base44.entities.ItemNota.deleteMany({ empreendimento_id: id }),
+        base44.entities.OrcamentoInsumo.deleteMany({ empreendimento_id: id }),
+        base44.entities.OrcamentoEtapa.deleteMany({ empreendimento_id: id }),
+      ]);
+      const [contratosData] = await Promise.all([
+        base44.entities.Contrato.filter({ empreendimento_id: id }, '-created_date', 500),
+      ]);
+      await Promise.all(contratosData.map(c => base44.entities.Contrato.delete(c.id)));
+      await Promise.all([
+        base44.entities.Unidade.deleteMany({ empreendimento_id: id }),
+        base44.entities.Bloco.deleteMany({ empreendimento_id: id }),
+      ]);
+      await base44.entities.Empreendimento.delete(id);
+      navigate('/empreendimentos');
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao excluir projeto: ' + (e.message || e));
+    }
   };
 
   const contratosValidos = contratos.filter(c => c.status !== 'rescindido');
