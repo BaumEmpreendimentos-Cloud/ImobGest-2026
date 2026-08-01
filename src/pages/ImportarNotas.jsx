@@ -258,6 +258,7 @@ export default function ImportarNotas() {
       toast({
         title: `${totalDespesas} despesa(s) e ${totalItens} item(ns) criados!`,
         description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
+        duration: 2000,
       });
     } catch (err) {
       toast({
