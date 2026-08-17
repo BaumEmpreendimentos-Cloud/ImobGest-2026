@@ -70,13 +70,12 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                 <th className="text-right font-medium px-2 py-1.5 w-14">Qtd</th>
                 <th className="text-right font-medium px-2 py-1.5 w-20">Vl. Unit.</th>
                 <th className="text-right font-medium px-2 py-1.5 w-20">Total</th>
-                <th className="text-left font-medium px-2 py-1.5 w-40">Etapa da Obra</th>
                 <th className="text-left font-medium px-2 py-1.5 w-44">Detalhamento</th>
+                <th className="text-left font-medium px-2 py-1.5 w-40">Etapa da Obra</th>
               </tr>
             </thead>
             <tbody>
               {nota.itens.map((item, i) => {
-                const dets = (detalhamentos || []).filter(d => d.fase_obra_id === item.fase_obra_id);
                 return (
                   <tr key={i} className="border-t">
                     <td className="px-2 py-1.5">
@@ -90,6 +89,18 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                     <td className="text-right px-2 py-1.5 tabular-nums font-medium">{formatCurrency(item.valor)}</td>
                     <td className="px-2 py-1.5">
                       <SearchableSelect
+                        value={item.detalhamento_id || ''}
+                        onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v || '')}
+                        placeholder="Selecionar..."
+                        className="h-7 text-xs"
+                        options={[
+                          { value: '', label: '—' },
+                          ...[...(detalhamentos || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => ({ value: d.id, label: d.nome })),
+                        ]}
+                      />
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <SearchableSelect
                         value={item.fase_obra_id || ''}
                         onValueChange={(v) => {
                           onItemFaseChange(i, v || '');
@@ -100,19 +111,6 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                         options={[
                           { value: '', label: '—' },
                           ...[...fasesObra].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ value: f.id, label: f.nome })),
-                        ]}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <SearchableSelect
-                        value={item.detalhamento_id || ''}
-                        onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v || '')}
-                        disabled={!item.fase_obra_id}
-                        placeholder={item.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'}
-                        className="h-7 text-xs"
-                        options={[
-                          { value: '', label: '—' },
-                          ...[...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => ({ value: d.id, label: d.nome })),
                         ]}
                       />
                     </td>

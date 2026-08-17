@@ -91,7 +91,12 @@ export default function ImportarNotas() {
     setNotas(prev => prev.map(n => {
       if (n.id !== notaId) return n;
       const updatedItens = [...n.nota.itens];
-      updatedItens[itemIndex] = { ...updatedItens[itemIndex], detalhamento_id: detalhamentoId };
+      const det = detalhamentoId ? detalhamentos.find(d => d.id === detalhamentoId) : null;
+      updatedItens[itemIndex] = {
+        ...updatedItens[itemIndex],
+        detalhamento_id: detalhamentoId,
+        fase_obra_id: det?.fase_obra_id || updatedItens[itemIndex].fase_obra_id || '',
+      };
       return { ...n, nota: { ...n.nota, itens: updatedItens } };
     }));
   };
