@@ -724,21 +724,25 @@ export default function Financeiro() {
               )}
             </div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
-            {form.categoria === 'material' && !editing && (
-              <>
-                <div>
-                  <Label>Quantidade <span className="text-red-500">*</span></Label>
-                  <Input type="number" min="0" step="any" value={form.quantidade} onChange={e => {
-                    const q = e.target.value;
-                    setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
-                  }} />
-                </div>
-                <div>
-                  <Label>Valor Unitário <span className="text-red-500">*</span></Label>
-                  <MoneyInput value={form.valor_unitario} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
-                </div>
-              </>
-            )}
+            <div>
+              <Label>Insumo</Label>
+              <div className="flex gap-1">
+                <SearchableSelect
+                  value={form.detalhamento_id || 'none'}
+                  onValueChange={v => {
+                    const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
+                    const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
+                    const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
+                    setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo, fase_obra_id: det?.fase_obra_id || '', categoria: faseDoInsumo?.categoria || 'outros' }));
+                  }}
+                  options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
+                  placeholder="Selecionar..."
+                />
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} title="Novo insumo">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
             <div>
               <Label>Etapa da Obra</Label>
               <div className="flex gap-1">
@@ -756,25 +760,21 @@ export default function Financeiro() {
                 </Button>
               </div>
             </div>
-            <div>
-              <Label>Insumo</Label>
-              <div className="flex gap-1">
-                <SearchableSelect
-                  value={form.detalhamento_id || 'none'}
-                  onValueChange={v => {
-                    const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
-                    const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
-                    setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo }));
-                  }}
-                  disabled={!form.fase_obra_id}
-                  options={[{ value: 'none', label: '—' }, ...detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id).map(d => ({ value: d.id, label: d.nome }))]}
-                  placeholder={form.fase_obra_id ? 'Selecionar...' : 'Selecione a etapa'}
-                />
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} disabled={!form.fase_obra_id} title={form.fase_obra_id ? 'Novo insumo' : 'Selecione uma etapa primeiro'}>
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
+            {form.categoria === 'material' && !editing && (
+              <>
+                <div>
+                  <Label>Quantidade <span className="text-red-500">*</span></Label>
+                  <Input type="number" min="0" step="any" value={form.quantidade} onChange={e => {
+                    const q = e.target.value;
+                    setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
+                  }} />
+                </div>
+                <div>
+                  <Label>Valor Unitário <span className="text-red-500">*</span></Label>
+                  <MoneyInput value={form.valor_unitario} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
+                </div>
+              </>
+            )}
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fornecedor</Label>
