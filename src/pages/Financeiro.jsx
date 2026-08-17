@@ -705,7 +705,7 @@ export default function Financeiro() {
               <Label>Projeto <span className="text-red-500">*</span></Label>
               <SearchableSelect
                   id="lanc-projeto"
-                  nextFocusId="lanc-insumo"
+                  nextFocusId={form.categoria === 'material' && !editing ? 'lanc-descricao' : 'lanc-valor'}
                   value={form.empreendimento_id}
                   onValueChange={v => {
                     const empSel = empreendimentos.find(e => e.id === v);
@@ -722,10 +722,10 @@ export default function Financeiro() {
                   {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
                 </div>
               ) : (
-                <MoneyInput value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
+                <MoneyInput id="lanc-valor" value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
               )}
             </div>
-            <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+            <div className="col-span-2"><Label>Descrição</Label><Input id="lanc-descricao" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             <div>
               <Label>Insumo</Label>
               <div className="flex gap-1">
@@ -786,7 +786,7 @@ export default function Financeiro() {
                 <div className="flex gap-1">
                   <SearchableSelect
                      id="lanc-fornecedor"
-                     nextFocusId="lanc-condicao"
+                     nextFocusId="lanc-data-venc"
                      value={form.fornecedor_id}
                      onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}
                      options={fornecedores.map(f => ({ value: f.id, label: f.nome }))}
@@ -803,7 +803,7 @@ export default function Financeiro() {
                 <Label>Comprador</Label>
                 <SearchableSelect
                    id="lanc-comprador"
-                   nextFocusId="lanc-condicao"
+                   nextFocusId="lanc-data-venc"
                    value={form.comprador_id}
                    onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}
                    options={compradores.map(c => ({ value: c.id, label: c.nome }))}
@@ -814,8 +814,7 @@ export default function Financeiro() {
             <div>
               <Label>Condição de Pagamento</Label>
               <SearchableSelect
-                 id="lanc-condicao"
-                 nextFocusId={form.condicao_pagamento === 'parcelado' && !editing ? 'lanc-num-parcelas' : 'lanc-data-venc'}
+                 skipTab
                  value={form.condicao_pagamento}
                  onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}
                  options={[{ value: 'a_vista', label: 'À Vista' }, { value: 'parcelado', label: 'Parcelado' }]}
@@ -824,14 +823,14 @@ export default function Financeiro() {
             {form.condicao_pagamento === 'parcelado' && !editing && (
               <div>
                 <Label>Nº de Parcelas</Label>
-                <Input id="lanc-num-parcelas" type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
+                <Input id="lanc-num-parcelas" tabIndex={-1} type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
               </div>
             )}
             <div><Label>Data Vencimento</Label><Input id="lanc-data-venc" type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
             <div className="col-span-2 border-t pt-3 mt-1">
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={form.recorrente} onCheckedChange={(v) => setForm(f => ({ ...f, recorrente: !!v }))} />
+                <Checkbox tabIndex={-1} checked={form.recorrente} onCheckedChange={(v) => setForm(f => ({ ...f, recorrente: !!v }))} />
                 <span>Lançamento recorrente (repete para projeção do fluxo de caixa)</span>
               </label>
             </div>
@@ -840,12 +839,13 @@ export default function Financeiro() {
                 <div>
                   <Label>Frequência</Label>
                   <SearchableSelect
-                    value={form.frequencia_recorrencia}
-                    onValueChange={v => setForm(f => ({ ...f, frequencia_recorrencia: v }))}
-                    options={[{ value: 'mensal', label: 'Mensal' }, { value: 'quinzenal', label: 'Quinzenal' }, { value: 'semanal', label: 'Semanal' }, { value: 'anual', label: 'Anual' }]}
-                  />
+                     skipTab
+                     value={form.frequencia_recorrencia}
+                     onValueChange={v => setForm(f => ({ ...f, frequencia_recorrencia: v }))}
+                     options={[{ value: 'mensal', label: 'Mensal' }, { value: 'quinzenal', label: 'Quinzenal' }, { value: 'semanal', label: 'Semanal' }, { value: 'anual', label: 'Anual' }]}
+                   />
                 </div>
-                <div><Label>Repetir até (opcional)</Label><Input type="date" value={form.recorrencia_fim} onChange={e => setForm(f => ({ ...f, recorrencia_fim: e.target.value }))} /></div>
+                <div><Label>Repetir até (opcional)</Label><Input tabIndex={-1} type="date" value={form.recorrencia_fim} onChange={e => setForm(f => ({ ...f, recorrencia_fim: e.target.value }))} /></div>
               </>
             )}
           </div>
