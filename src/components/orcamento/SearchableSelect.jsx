@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
@@ -7,12 +7,20 @@ import { cn } from '@/lib/utils';
 
 export default function SearchableSelect({ value, onValueChange, options, placeholder, disabled, className }) {
   const [open, setOpen] = useState(false);
+  const listRef = useRef(null);
   const selected = options.find(o => o.value === value);
 
+  const handleSearchChange = () => {
+    if (listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) handleSearchChange(); }}>
       <PopoverTrigger asChild>
         <Button variant="outline" role="combobox" disabled={disabled}
+          onFocus={() => { if (!open) setOpen(true); }}
           className={cn("w-full justify-between font-normal h-9", !selected && "text-muted-foreground", className)}>
           <span className="truncate">{selected ? selected.label : (placeholder || 'Selecionar...')}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -20,8 +28,8 @@ export default function SearchableSelect({ value, onValueChange, options, placeh
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar..." />
-          <CommandList>
+          <CommandInput placeholder="Buscar..." onValueChange={handleSearchChange} />
+          <CommandList ref={listRef}>
             <CommandEmpty>Nenhum resultado.</CommandEmpty>
             <CommandGroup>
               {options.map(o => (
