@@ -240,7 +240,7 @@ export default function Financeiro() {
           ...base,
           valor: valorParcela,
           data_vencimento: venc.toISOString().split('T')[0],
-          data_pagamento: form.data_pagamento || undefined,
+          data_pagamento: i === 0 ? (form.data_pagamento || undefined) : undefined,
           condicao_pagamento: 'parcelado',
           parcela_numero: i + 1,
           parcela_total: numParc,
@@ -704,14 +704,16 @@ export default function Financeiro() {
             <div>
               <Label>Projeto <span className="text-red-500">*</span></Label>
               <SearchableSelect
-                 value={form.empreendimento_id}
-                 onValueChange={v => {
-                   const empSel = empreendimentos.find(e => e.id === v);
-                   setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
-                 }}
-                 options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
-                 placeholder="Selecionar..."
-               />
+                  id="lanc-projeto"
+                  nextFocusId="lanc-insumo"
+                  value={form.empreendimento_id}
+                  onValueChange={v => {
+                    const empSel = empreendimentos.find(e => e.id === v);
+                    setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
+                  }}
+                  options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
+                  placeholder="Selecionar..."
+                />
             </div>
             <div>
               <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
@@ -728,16 +730,18 @@ export default function Financeiro() {
               <Label>Insumo</Label>
               <div className="flex gap-1">
                 <SearchableSelect
-                  value={form.detalhamento_id || 'none'}
-                  onValueChange={v => {
-                    const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
-                    const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
-                    const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
-                    setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo, fase_obra_id: det?.fase_obra_id || '', categoria: faseDoInsumo?.categoria || 'outros' }));
-                  }}
-                  options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
-                  placeholder="Selecionar..."
-                />
+                   id="lanc-insumo"
+                   nextFocusId={form.categoria === 'material' && !editing ? 'lanc-quantidade' : (form.tipo === 'despesa' ? 'lanc-fornecedor' : 'lanc-comprador')}
+                   value={form.detalhamento_id || 'none'}
+                   onValueChange={v => {
+                     const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
+                     const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
+                     const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
+                     setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo, fase_obra_id: det?.fase_obra_id || '', categoria: faseDoInsumo?.categoria || 'outros' }));
+                   }}
+                   options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
+                   placeholder="Selecionar..."
+                 />
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} title="Novo insumo">
                   <Plus className="w-4 h-4" />
                 </Button>
@@ -747,14 +751,15 @@ export default function Financeiro() {
               <Label>Etapa da Obra</Label>
               <div className="flex gap-1">
                 <SearchableSelect
-                  value={form.fase_obra_id || 'none'}
-                  onValueChange={v => {
-                    const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
-                    setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
-                  }}
-                  options={[{ value: 'none', label: '—' }, ...fasesObra.map(f => ({ value: f.id, label: f.nome }))]}
-                  placeholder="Selecionar..."
-                />
+                   skipTab
+                   value={form.fase_obra_id || 'none'}
+                   onValueChange={v => {
+                     const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
+                     setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
+                   }}
+                   options={[{ value: 'none', label: '—' }, ...fasesObra.map(f => ({ value: f.id, label: f.nome }))]}
+                   placeholder="Selecionar..."
+                 />
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
                   <Plus className="w-4 h-4" />
                 </Button>
@@ -764,7 +769,7 @@ export default function Financeiro() {
               <>
                 <div>
                   <Label>Quantidade <span className="text-red-500">*</span></Label>
-                  <Input type="number" min="0" step="any" value={form.quantidade} onChange={e => {
+                  <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} onChange={e => {
                     const q = e.target.value;
                     setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
                   }} />
@@ -780,11 +785,13 @@ export default function Financeiro() {
                 <Label>Fornecedor</Label>
                 <div className="flex gap-1">
                   <SearchableSelect
-                    value={form.fornecedor_id}
-                    onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}
-                    options={fornecedores.map(f => ({ value: f.id, label: f.nome }))}
-                    placeholder="Selecionar..."
-                  />
+                     id="lanc-fornecedor"
+                     nextFocusId="lanc-condicao"
+                     value={form.fornecedor_id}
+                     onValueChange={v => setForm(f => ({ ...f, fornecedor_id: v }))}
+                     options={fornecedores.map(f => ({ value: f.id, label: f.nome }))}
+                     placeholder="Selecionar..."
+                   />
                   <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFornDialogOpen(true)}>
                     <UserPlus className="w-4 h-4" />
                   </Button>
@@ -795,28 +802,32 @@ export default function Financeiro() {
               <div>
                 <Label>Comprador</Label>
                 <SearchableSelect
-                  value={form.comprador_id}
-                  onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}
-                  options={compradores.map(c => ({ value: c.id, label: c.nome }))}
-                  placeholder="Selecionar..."
-                />
+                   id="lanc-comprador"
+                   nextFocusId="lanc-condicao"
+                   value={form.comprador_id}
+                   onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}
+                   options={compradores.map(c => ({ value: c.id, label: c.nome }))}
+                   placeholder="Selecionar..."
+                 />
               </div>
             )}
             <div>
               <Label>Condição de Pagamento</Label>
               <SearchableSelect
-                value={form.condicao_pagamento}
-                onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}
-                options={[{ value: 'a_vista', label: 'À Vista' }, { value: 'parcelado', label: 'Parcelado' }]}
-              />
+                 id="lanc-condicao"
+                 nextFocusId={form.condicao_pagamento === 'parcelado' && !editing ? 'lanc-num-parcelas' : 'lanc-data-venc'}
+                 value={form.condicao_pagamento}
+                 onValueChange={v => setForm(f => ({ ...f, condicao_pagamento: v }))}
+                 options={[{ value: 'a_vista', label: 'À Vista' }, { value: 'parcelado', label: 'Parcelado' }]}
+               />
             </div>
             {form.condicao_pagamento === 'parcelado' && !editing && (
               <div>
                 <Label>Nº de Parcelas</Label>
-                <Input type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
+                <Input id="lanc-num-parcelas" type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
               </div>
             )}
-            <div><Label>Data Vencimento</Label><Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
+            <div><Label>Data Vencimento</Label><Input id="lanc-data-venc" type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
             <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
             <div className="col-span-2 border-t pt-3 mt-1">
               <label className="flex items-center gap-2 text-sm">

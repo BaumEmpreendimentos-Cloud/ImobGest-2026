@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function SearchableSelect({ value, onValueChange, options, placeholder, disabled, className }) {
+export default function SearchableSelect({ value, onValueChange, options, placeholder, disabled, className, id, nextFocusId, skipTab }) {
   const [open, setOpen] = useState(false);
   const listRef = useRef(null);
   const selected = options.find(o => o.value === value);
@@ -16,10 +16,23 @@ export default function SearchableSelect({ value, onValueChange, options, placeh
     }
   };
 
+  const focusNext = () => {
+    if (!nextFocusId) return;
+    setTimeout(() => {
+      const el = document.getElementById(nextFocusId);
+      if (el) {
+        const focusable = el.matches('button, input, select, textarea, [tabindex]') ? el : el.querySelector('button, input, select, textarea');
+        if (focusable) focusable.focus();
+        else el.focus();
+      }
+    }, 50);
+  };
+
   return (
     <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) handleSearchChange(); }}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" disabled={disabled}
+        <Button id={id} variant="outline" role="combobox" disabled={disabled}
+          tabIndex={skipTab ? -1 : 0}
           onFocus={() => { if (!open) setOpen(true); }}
           className={cn("w-full justify-between font-normal h-9", !selected && "text-muted-foreground", className)}>
           <span className="truncate">{selected ? selected.label : (placeholder || 'Selecionar...')}</span>
@@ -34,7 +47,7 @@ export default function SearchableSelect({ value, onValueChange, options, placeh
             <CommandGroup>
               {options.map(o => (
                 <CommandItem key={o.value} value={o.label}
-                  onSelect={() => { onValueChange(o.value); setOpen(false); }}>
+                  onSelect={() => { onValueChange(o.value); setOpen(false); focusNext(); }}>
                   <Check className={cn("mr-2 h-4 w-4", value === o.value ? "opacity-100" : "opacity-0")} />
                   {o.label}
                 </CommandItem>
