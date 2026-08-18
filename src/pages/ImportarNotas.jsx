@@ -503,6 +503,7 @@ export default function ImportarNotas() {
             <NotaPreviewCard
               key={n.id}
               nota={n.nota}
+              notaId={n.id}
               onRemove={() => removeNota(n.id)}
               fasesObra={fasesObra}
               detalhamentos={detalhamentos}

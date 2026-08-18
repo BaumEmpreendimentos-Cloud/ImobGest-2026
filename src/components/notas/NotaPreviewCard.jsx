@@ -6,7 +6,7 @@ import { Trash2, FileText, Calendar, Truck, Plus } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
-export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onNovaFase, onNovoDetalhamento }) {
+export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onNovaFase, onNovoDetalhamento }) {
   return (
     <Card className="p-4 space-y-3">
       {/* Cabeçalho da nota */}
@@ -89,6 +89,8 @@ export default function NotaPreviewCard({ nota, onRemove, fasesObra, onItemFaseC
                     <td className="text-right px-2 py-1.5 tabular-nums font-medium">{formatCurrency(item.valor)}</td>
                     <td className="px-2 py-1.5">
                       <SearchableSelect
+                        id={`det-${notaId}-${i}`}
+                        nextFocusId={i < nota.itens.length - 1 ? `det-${notaId}-${i + 1}` : undefined}
                         value={item.detalhamento_id || ''}
                         onValueChange={(v) => onItemDetalhamentoChange && onItemDetalhamentoChange(i, v || '')}
                         placeholder="Selecionar..."
