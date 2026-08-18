@@ -264,6 +264,58 @@ export default function Financeiro() {
         setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
         alert('Erro ao criar lançamentos.');
       }
+    } else if (form.recorrente && form.recorrencia_fim) {
+      // ----- Lançamento recorrente: gera um registro por recorrência até a data final -----
+      const baseDate = form.data_vencimento ? new Date(form.data_vencimento + 'T00:00:00') : new Date();
+      const fimDate = new Date(form.recorrencia_fim + 'T00:00:00');
+      const freq = form.frequencia_recorrencia || 'mensal';
+
+      const incrementar = (d) => {
+        const r = new Date(d);
+        if (freq === 'mensal') r.setMonth(r.getMonth() + 1);
+        else if (freq === 'quinzenal') r.setDate(r.getDate() + 15);
+        else if (freq === 'semanal') r.setDate(r.getDate() + 7);
+        else if (freq === 'anual') r.setFullYear(r.getFullYear() + 1);
+        return r;
+      };
+
+      const lancamentos = [];
+      let venc = new Date(baseDate);
+      let i = 0;
+      while (venc <= fimDate) {
+        lancamentos.push({
+          ...base,
+          data_vencimento: venc.toISOString().split('T')[0],
+          data_pagamento: i === 0 ? (form.data_pagamento || undefined) : undefined,
+          condicao_pagamento: 'a_vista',
+          parcela_numero: i + 1,
+          parcela_total: undefined,
+          recorrente: true,
+          frequencia_recorrencia: freq,
+        });
+        venc = incrementar(venc);
+        i++;
+        if (i > 600) break; // trava de segurança
+      }
+
+      const tempIds = lancamentos.map((_, idx) => `temp_${Date.now()}_${idx}`);
+      const optimistic = lancamentos.map((l, idx) => ({ ...l, id: tempIds[idx], created_date: new Date().toISOString() }));
+      setItems(prev => [...optimistic, ...prev]);
+      setDialogOpen(false);
+      try {
+        const created = await base44.entities.LancamentoFinanceiro.bulkCreate(lancamentos);
+        setItems(prev => {
+          const without = prev.filter(x => !tempIds.includes(x.id));
+          const real = Array.isArray(created) && created.length
+            ? created
+            : optimistic.map((o, idx) => ({ ...o, id: tempIds[idx] }));
+          return [...real, ...without];
+        });
+        atualizarMaterial();
+      } catch (e) {
+        setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
+        alert('Erro ao criar lançamentos recorrentes.');
+      }
     } else {
       const payload = { ...base, condicao_pagamento: 'a_vista', parcela_numero: 1, parcela_total: 1 };
       const tempId = `temp_${Date.now()}`;
