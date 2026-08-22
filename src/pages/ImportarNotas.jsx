@@ -13,6 +13,7 @@ import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
 import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
+import { filterFasesByEmpresa } from '@/lib/faseFilter';
 
 export default function ImportarNotas() {
   const { user } = useAuth();
@@ -43,7 +44,7 @@ export default function ImportarNotas() {
     ])
       .then(([emps, fases, dets]) => {
         setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-        setFasesObra(fases.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+        setFasesObra(filterFasesByEmpresa(fases).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
         setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       })
       .catch(() => toast({ title: 'Erro ao carregar dados', variant: 'destructive' }))

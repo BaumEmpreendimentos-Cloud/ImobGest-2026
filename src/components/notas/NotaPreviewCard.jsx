@@ -77,7 +77,7 @@ export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onI
             <tbody>
               {nota.itens.map((item, i) => {
                 return (
-                  <tr key={i} className="border-t">
+                  <tr key={i} className={`border-t ${i % 2 === 0 ? 'bg-white' : 'bg-blue-50'}`}>
                     <td className="px-2 py-1.5">
                       <span className="text-muted-foreground mr-1">{item.codigo}</span>
                       {item.descricao}

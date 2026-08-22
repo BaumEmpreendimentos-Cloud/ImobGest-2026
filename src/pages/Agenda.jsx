@@ -12,6 +12,7 @@ import { toMonthKey, monthLabel } from '@/lib/fluxoCaixa';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import EventoDetailDialog from '@/components/agenda/EventoDetailDialog';
 import PrintButton from '@/components/PrintButton';
+import { getEmpresaId } from '@/lib/empresaContext';
 
 const emptyForm = {
   titulo: '', descricao: '', tipo: 'outro', data_hora: '',
@@ -86,11 +87,15 @@ export default function Agenda() {
   };
 
   const handleSave = async () => {
-    const payload = { ...form, data_hora: form.data_hora ? new Date(form.data_hora).toISOString() : null };
-    if (editing) await base44.entities.Evento.update(editing.id, payload);
-    else await base44.entities.Evento.create(payload);
-    setDialogOpen(false);
-    loadData();
+    try {
+      const payload = { ...form, empresa_id: getEmpresaId() || undefined, data_hora: form.data_hora ? new Date(form.data_hora).toISOString() : null };
+      if (editing) await base44.entities.Evento.update(editing.id, payload);
+      else await base44.entities.Evento.create(payload);
+      setDialogOpen(false);
+      loadData();
+    } catch (e) {
+      alert('Erro ao salvar evento: ' + (e.message || ''));
+    }
   };
 
   const handleDelete = async (id) => {
