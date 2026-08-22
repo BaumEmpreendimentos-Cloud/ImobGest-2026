@@ -6,7 +6,7 @@ import { Trash2, FileText, Calendar, Truck, Plus } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
-export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onNovaFase, onNovoDetalhamento }) {
+export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onItemFaseChange, detalhamentos, onItemDetalhamentoChange, onApplyDetalhamentoToAll, onNovaFase, onNovoDetalhamento }) {
   return (
     <Card className="p-4 space-y-3">
       {/* Cabeçalho da nota */}
@@ -72,6 +72,25 @@ export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onI
                 <th className="text-right font-medium px-2 py-1.5 w-20">Total</th>
                 <th className="text-left font-medium px-2 py-1.5 w-44">Detalhamento</th>
                 <th className="text-left font-medium px-2 py-1.5 w-40">Etapa da Obra</th>
+              </tr>
+              <tr className="bg-blue-50/60 border-t">
+                <td colSpan={6} className="px-2 py-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Detalhamento p/ todos os itens:</span>
+                    <div className="flex-1 max-w-xs">
+                      <SearchableSelect
+                        value=""
+                        onValueChange={(v) => onApplyDetalhamentoToAll && onApplyDetalhamentoToAll(v || '')}
+                        placeholder="Selecionar para aplicar a todos..."
+                        className="h-7 text-xs"
+                        options={[
+                          { value: '', label: '—' },
+                          ...[...(detalhamentos || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((d) => ({ value: d.id, label: d.nome })),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </td>
               </tr>
             </thead>
             <tbody>

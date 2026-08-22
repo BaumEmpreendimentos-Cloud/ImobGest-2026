@@ -119,7 +119,42 @@ export default function ImportarNotas() {
 
   const buildNfLabel = (nota) => `NF ${nota.numero}${nota.serie ? '/' + nota.serie : ''}`;
 
-  const handleImport = async (force = false) => {
+  const handleProjectChange = async (empId) => {
+    setEmpreendimentoId(empId);
+    if (!empId || validNotas.length === 0) return;
+
+    setCheckingDuplicates(true);
+    try {
+      const existingLans = await base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empId });
+      const existingNotas = new Set(
+        (existingLans || []).filter(l => l.numero_nota).map(l => l.numero_nota)
+      );
+      const dups = validNotas.filter(n => existingNotas.has(buildNfLabel(n.nota)));
+      if (dups.length > 0) {
+        setDuplicateNotas(dups);
+        setDuplicateDialogOpen(true);
+      }
+    } catch (err) {
+      console.error('Erro ao verificar duplicatas:', err);
+    } finally {
+      setCheckingDuplicates(false);
+    }
+  };
+
+  const handleApplyDetalhamentoToAll = (notaId, detalhamentoId) => {
+    const det = detalhamentoId ? detalhamentos.find(d => d.id === detalhamentoId) : null;
+    setNotas(prev => prev.map(n => {
+      if (n.id !== notaId) return n;
+      const updatedItens = n.nota.itens.map(item => ({
+        ...item,
+        detalhamento_id: detalhamentoId,
+        fase_obra_id: det?.fase_obra_id || item.fase_obra_id || '',
+      }));
+      return { ...n, nota: { ...n.nota, itens: updatedItens } };
+    }));
+  };
+
+  const handleImport = async () => {
     if (!empreendimentoId) {
       toast({ title: 'Selecione um projeto', variant: 'destructive' });
       return;
@@ -127,27 +162,6 @@ export default function ImportarNotas() {
     if (validNotas.length === 0) {
       toast({ title: 'Nenhuma nota válida para importar', variant: 'destructive' });
       return;
-    }
-
-    // Verifica duplicatas apenas quando não for forçado
-    if (!force) {
-      setCheckingDuplicates(true);
-      try {
-        const existingLans = await base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId });
-        const existingNotas = new Set(
-          (existingLans || []).filter(l => l.numero_nota).map(l => l.numero_nota)
-        );
-        const dups = validNotas.filter(n => existingNotas.has(buildNfLabel(n.nota)));
-        if (dups.length > 0) {
-          setDuplicateNotas(dups);
-          setDuplicateDialogOpen(true);
-          return;
-        }
-      } catch (err) {
-        console.error('Erro ao verificar duplicatas:', err);
-      } finally {
-        setCheckingDuplicates(false);
-      }
     }
 
     setImporting(true);
@@ -389,7 +403,7 @@ export default function ImportarNotas() {
         <Card className="p-4 space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Projeto de Destino *</Label>
-            <Select value={empreendimentoId} onValueChange={setEmpreendimentoId}>
+            <Select value={empreendimentoId} onValueChange={handleProjectChange}>
               <SelectTrigger><SelectValue placeholder="Selecione o projeto" /></SelectTrigger>
               <SelectContent>
                 {empreendimentos.map((emp) => (
@@ -466,7 +480,7 @@ export default function ImportarNotas() {
               <span className="text-muted-foreground">{validNotas.length} nota(s) · </span>
               <span className="font-semibold text-[#1B3A5C]">{formatCurrency(valorTotalNotas)} em despesas</span>
             </div>
-            <Button onClick={() => handleImport(false)} disabled={importing || checkingDuplicates} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+            <Button onClick={handleImport} disabled={importing || checkingDuplicates} className="bg-[#E07B39] hover:bg-[#c96a2e]">
               {(importing || checkingDuplicates) ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {checkingDuplicates ? 'Verificando...' : 'Importando...'}</> : <><FileUp className="w-4 h-4 mr-2" /> Importar Despesas</>}
             </Button>
           </div>
@@ -537,6 +551,7 @@ export default function ImportarNotas() {
               detalhamentos={detalhamentos}
               onItemFaseChange={(itemIndex, faseId) => handleItemFaseChange(n.id, itemIndex, faseId)}
               onItemDetalhamentoChange={(itemIndex, detId) => handleItemDetalhamentoChange(n.id, itemIndex, detId)}
+              onApplyDetalhamentoToAll={(detId) => handleApplyDetalhamentoToAll(n.id, detId)}
               onNovaFase={() => setFaseDialogOpen(true)}
               onNovoDetalhamento={() => setDetDialogOpen(true)}
             />
@@ -582,11 +597,16 @@ export default function ImportarNotas() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setDuplicateDialogOpen(false); setDuplicateNotas([]); }}>
-              Cancelar importação
+            <AlertDialogCancel onClick={() => {
+              const dupIds = new Set(duplicateNotas.map(n => n.id));
+              setNotas(prev => prev.filter(n => !dupIds.has(n.id)));
+              setDuplicateDialogOpen(false);
+              setDuplicateNotas([]);
+            }}>
+              Cancelar (remover duplicadas)
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { setDuplicateDialogOpen(false); setDuplicateNotas([]); handleImport(true); }}
+              onClick={() => { setDuplicateDialogOpen(false); setDuplicateNotas([]); }}
               className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"
             >
               Importar mesmo assim
