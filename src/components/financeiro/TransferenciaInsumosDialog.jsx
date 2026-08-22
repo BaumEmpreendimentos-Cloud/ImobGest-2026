@@ -80,7 +80,8 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
     const baseLanc = {
       categoria: 'transferencia',
       data_vencimento: dataVencimento,
-      status: 'pendente',
+      data_pagamento: dataVencimento,
+      status: 'pago',
       detalhamento_id: detalhamentoId,
       detalhamento_nome: detalhNome,
       fase_obra_id: detalh?.fase_obra_id || undefined,
