@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar, Plus, FileDown } from 'lucide-react';
+import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2, FileStack, Calendar, Plus, FileDown, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { base44 } from '@/api/base44Client';
 import { parseNFeXML } from '@/lib/nfeParser';
 import NotaPreviewCard from '@/components/notas/NotaPreviewCard';
@@ -33,6 +34,9 @@ export default function ImportarNotas() {
   const [dragging, setDragging] = useState(false);
   const [faseDialogOpen, setFaseDialogOpen] = useState(false);
   const [detDialogOpen, setDetDialogOpen] = useState(false);
+  const [duplicateNotas, setDuplicateNotas] = useState([]);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const fileInputRef = useRef(null);
   const { toast } = useToast();
 
@@ -113,7 +117,9 @@ export default function ImportarNotas() {
   const validNotas = notas.filter(n => n.nota);
   const valorTotalNotas = validNotas.reduce((sum, n) => sum + n.nota.valorTotal, 0);
 
-  const handleImport = async () => {
+  const buildNfLabel = (nota) => `NF ${nota.numero}${nota.serie ? '/' + nota.serie : ''}`;
+
+  const handleImport = async (force = false) => {
     if (!empreendimentoId) {
       toast({ title: 'Selecione um projeto', variant: 'destructive' });
       return;
@@ -121,6 +127,27 @@ export default function ImportarNotas() {
     if (validNotas.length === 0) {
       toast({ title: 'Nenhuma nota válida para importar', variant: 'destructive' });
       return;
+    }
+
+    // Verifica duplicatas apenas quando não for forçado
+    if (!force) {
+      setCheckingDuplicates(true);
+      try {
+        const existingLans = await base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId });
+        const existingNotas = new Set(
+          (existingLans || []).filter(l => l.numero_nota).map(l => l.numero_nota)
+        );
+        const dups = validNotas.filter(n => existingNotas.has(buildNfLabel(n.nota)));
+        if (dups.length > 0) {
+          setDuplicateNotas(dups);
+          setDuplicateDialogOpen(true);
+          return;
+        }
+      } catch (err) {
+        console.error('Erro ao verificar duplicatas:', err);
+      } finally {
+        setCheckingDuplicates(false);
+      }
     }
 
     setImporting(true);
@@ -159,7 +186,7 @@ export default function ImportarNotas() {
       for (const n of validNotas) {
         const f = n.nota;
         const forn = fornecedoresMap[f.fornecedor.cnpj] || {};
-        const nfLabel = `NF ${f.numero}${f.serie ? '/' + f.serie : ''}`;
+        const nfLabel = buildNfLabel(f);
         const descBase = `${nfLabel} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
         const valorParcela = isParcelado ? Math.round((f.valorTotal / numParc) * 100) / 100 : f.valorTotal;
         const baseDate = f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : (dataPagamento ? new Date(dataPagamento + 'T00:00:00') : new Date());
@@ -439,8 +466,8 @@ export default function ImportarNotas() {
               <span className="text-muted-foreground">{validNotas.length} nota(s) · </span>
               <span className="font-semibold text-[#1B3A5C]">{formatCurrency(valorTotalNotas)} em despesas</span>
             </div>
-            <Button onClick={handleImport} disabled={importing} className="bg-[#E07B39] hover:bg-[#c96a2e]">
-              {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importando...</> : <><FileUp className="w-4 h-4 mr-2" /> Importar Despesas</>}
+            <Button onClick={() => handleImport(false)} disabled={importing || checkingDuplicates} className="bg-[#E07B39] hover:bg-[#c96a2e]">
+              {(importing || checkingDuplicates) ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {checkingDuplicates ? 'Verificando...' : 'Importando...'}</> : <><FileUp className="w-4 h-4 mr-2" /> Importar Despesas</>}
             </Button>
           </div>
         </Card>
@@ -530,6 +557,43 @@ export default function ImportarNotas() {
         onSaved={handleDetSaved}
         fasesObra={fasesObra}
       />
+
+      <AlertDialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500" />
+              Nota(s) já importada(s) neste projeto
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  As seguintes notas já foram importadas anteriormente para este projeto. Deseja importá-las novamente mesmo assim?
+                </p>
+                <div className="max-h-40 overflow-y-auto rounded-md border border-amber-200 bg-amber-50 p-2 space-y-1">
+                  {duplicateNotas.map((n) => (
+                    <div key={n.id} className="text-xs text-amber-900 flex items-center justify-between">
+                      <span className="font-medium">{buildNfLabel(n.nota)}</span>
+                      <span className="text-amber-700 truncate ml-2">{n.nota.fornecedor.nome}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setDuplicateDialogOpen(false); setDuplicateNotas([]); }}>
+              Cancelar importação
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setDuplicateDialogOpen(false); setDuplicateNotas([]); handleImport(true); }}
+              className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"
+            >
+              Importar mesmo assim
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
