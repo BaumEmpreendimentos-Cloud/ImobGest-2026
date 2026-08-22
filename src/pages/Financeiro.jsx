@@ -155,6 +155,8 @@ export default function Financeiro() {
       ...form,
       empresa_id: empresaId,
       valor,
+      quantidade: form.quantidade ? Number(form.quantidade) : null,
+      valor_unitario: form.valor_unitario ? Number(form.valor_unitario) : null,
       status: form.data_pagamento ? 'pago' : 'pendente',
       fase_obra_id: form.fase_obra_id || undefined,
       fase_obra_nome: faseNome,
