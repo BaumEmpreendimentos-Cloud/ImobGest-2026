@@ -7,13 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, ArrowRightLeft } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
 import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
 import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
+import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
 import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -88,6 +89,7 @@ export default function Financeiro() {
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
   const [categorias, setCategorias] = useState([]);
+  const [transferOpen, setTransferOpen] = useState(false);
 
 
   const loadData = async (silent) => {
@@ -528,6 +530,9 @@ export default function Financeiro() {
               <FileUp className="w-4 h-4 mr-1" /> Importar NF-e
             </Button>
           </Link>
+          <Button onClick={() => setTransferOpen(true)} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <ArrowRightLeft className="w-4 h-4 mr-1" /> Transferência de Insumos
+          </Button>
           <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
           </Button>
@@ -982,6 +987,15 @@ export default function Financeiro() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <TransferenciaInsumosDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        empreendimentos={empreendimentos}
+        detalhamentos={detalhamentos}
+        fasesObra={fasesObra}
+        onSaved={() => loadData()}
+      />
     </div>
   );
 }
