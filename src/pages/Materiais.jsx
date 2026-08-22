@@ -171,7 +171,7 @@ export default function Materiais() {
     const matchFase = filtroFase === 'todas' || m.fase_obra_id === filtroFase;
     const matchDet = filtroDetalhamento === 'todos' || m.detalhamento_id === filtroDetalhamento;
     return matchSearch && matchFase && matchDet;
-  });
+  }).sort((a, b) => (a.detalhamento_nome || a.nome || '').localeCompare(b.detalhamento_nome || b.nome || '', 'pt-BR'));
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
