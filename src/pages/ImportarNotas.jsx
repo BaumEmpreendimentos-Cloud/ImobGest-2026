@@ -320,6 +320,7 @@ export default function ImportarNotas() {
         fornecedores: Object.keys(fornecedoresMap).length,
       });
       setNotas([]);
+      setEmpreendimentoId('');
       setDataPagamento('');
       setFormaPagamento('');
       setCondicaoPagamento('a_vista');
