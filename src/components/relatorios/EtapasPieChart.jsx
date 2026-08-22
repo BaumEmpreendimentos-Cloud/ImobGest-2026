@@ -1,13 +1,13 @@
 import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, titleCase } from '@/lib/format';
 
 const COLORS = ['#1B3A5C', '#E07B39', '#2E7D32', '#D97706', '#7C3AED', '#DC2626', '#0891B2', '#BE185D', '#65A30D', '#C2410C'];
 
 export default function EtapasPieChart({ data, total }) {
   if (!data || data.length === 0) return null;
 
-  const chartData = data.map(d => ({ name: d.label, value: d.valor }));
+  const chartData = data.map(d => ({ name: titleCase(d.label), value: d.valor }));
   const top = chartData.slice(0, 8);
   const outros = chartData.slice(8).reduce((s, d) => s + d.value, 0);
   const finalData = outros > 0 ? [...top, { name: 'Outros', value: outros }] : top;

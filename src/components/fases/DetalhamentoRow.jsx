@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Check, X, Pencil, Trash2 } from 'lucide-react';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
+import { titleCase } from '@/lib/format';
 
 export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete }) {
   const [editing, setEditing] = useState(false);
@@ -50,7 +51,7 @@ export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete 
           <SearchableSelect
             value={draft.fase_obra_id}
             onValueChange={(v) => setDraft((d) => ({ ...d, fase_obra_id: v }))}
-            options={(fases || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ value: f.id, label: f.nome }))}
+            options={(fases || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ value: f.id, label: titleCase(f.nome) }))}
             placeholder="Etapa"
             className="h-8 text-sm"
           />
@@ -79,8 +80,8 @@ export default function DetalhamentoRow({ detalhamento, fases, onSave, onDelete 
 
   return (
     <tr className="hover:bg-slate-50">
-      <td className="px-3 py-2 text-sm text-slate-700">{detalhamento.nome}</td>
-      <td className="px-3 py-2 text-sm text-slate-500">{detalhamento.fase_obra_nome || '—'}</td>
+      <td className="px-3 py-2 text-sm text-slate-700">{titleCase(detalhamento.nome)}</td>
+      <td className="px-3 py-2 text-sm text-slate-500">{detalhamento.fase_obra_nome ? titleCase(detalhamento.fase_obra_nome) : '—'}</td>
       <td className="px-3 py-2 text-sm text-slate-500">{detalhamento.tipo || 'Despesa'}</td>
       <td className="px-3 py-2 text-center">
         <span className={`text-xs px-2 py-0.5 rounded-full ${detalhamento.ativo !== false ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Package } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, titleCase } from '@/lib/format';
 
 export default function CascataCustosProjeto({ data, total, onInsumoClick, emptyMessage = 'Nenhum dado encontrado.' }) {
   const [openCats, setOpenCats] = useState({});
@@ -48,7 +48,7 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
             >
               <span className="flex-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 min-w-0">
                 {catOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
-                <span className="truncate">{cat.label}</span>
+                <span className="truncate">{titleCase(cat.label)}</span>
               </span>
               <span className="w-24 text-right text-xs text-slate-300">—</span>
               <span className="w-32 text-right text-sm font-medium text-red-600 tabular-nums">{formatCurrency(cat.valor)}</span>
@@ -67,7 +67,7 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
                   >
                     <span className="flex-1 flex items-center gap-1.5 text-sm font-medium text-slate-600 min-w-0">
                       {etOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
-                      <span className="truncate">{et.label}</span>
+                      <span className="truncate">{titleCase(et.label)}</span>
                     </span>
                     <span className="w-24 text-right text-xs text-slate-300">—</span>
                     <span className="w-32 text-right text-sm text-red-600 tabular-nums">{formatCurrency(et.valor)}</span>
@@ -83,7 +83,7 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
                       >
                         <span className="flex-1 flex items-center gap-1.5 text-sm text-slate-600 min-w-0">
                           <span className="w-3.5 flex-shrink-0" />
-                          <span className="truncate text-[#1B3A5C] hover:underline">{ins.label}</span>
+                          <span className="truncate text-[#1B3A5C] hover:underline">{titleCase(ins.label)}</span>
                         </span>
                         <span className="w-24 text-right text-sm text-slate-600 tabular-nums">{ins.quantidade ? ins.quantidade.toLocaleString('pt-BR') : '—'}</span>
                         <span className="w-32 text-right text-sm text-red-600 tabular-nums">{formatCurrency(ins.valor)}</span>

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Package, Search, Layers } from 'lucide-react';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatCurrency, formatDate, titleCase } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import MoneyInput from '@/components/ui/money-input';
 import PrintButton from '@/components/PrintButton';
@@ -237,13 +237,13 @@ export default function Materiais() {
                   <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/50 cursor-pointer" onClick={() => setHistDialog({ open: true, material: m })}>
                     <td className="px-4 py-3 font-medium text-slate-800">
                       <div className="flex items-center gap-1.5">
-                        <span>{m.detalhamento_nome || m.nome}</span>
+                        <span>{titleCase(m.detalhamento_nome || m.nome)}</span>
                         {m.valor_unitario_ultima_compra != null && (
                           <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-orange-50 text-[#E07B39] border border-orange-200 font-medium">Histórico</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{m.fase_obra_nome || '—'}</td>
+                    <td className="px-4 py-3 text-slate-600">{m.fase_obra_nome ? titleCase(m.fase_obra_nome) : '—'}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-slate-800 font-medium">
                       {m.valor_unitario_ultima_compra != null ? formatCurrency(m.valor_unitario_ultima_compra) : '—'}
                     </td>

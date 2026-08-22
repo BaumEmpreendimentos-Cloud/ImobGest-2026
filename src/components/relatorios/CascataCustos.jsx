@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Package } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, titleCase } from '@/lib/format';
 
 export default function CascataCustos({ data, total, emptyMessage = 'Nenhum dado encontrado.' }) {
   const [openCats, setOpenCats] = useState({});
@@ -46,7 +46,7 @@ export default function CascataCustos({ data, total, emptyMessage = 'Nenhum dado
             >
               <span className="flex-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 min-w-0">
                 {catOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
-                <span className="truncate">{cat.label}</span>
+                <span className="truncate">{titleCase(cat.label)}</span>
               </span>
               <span className="w-28 text-right text-sm font-medium text-red-600 tabular-nums">{formatCurrency(cat.valor)}</span>
               <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{total > 0 ? ((cat.valor / total) * 100).toFixed(1) : '0'}%</span>
@@ -63,7 +63,7 @@ export default function CascataCustos({ data, total, emptyMessage = 'Nenhum dado
                   >
                     <span className="flex-1 flex items-center gap-1.5 text-sm font-medium text-slate-600 min-w-0">
                       {etOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
-                      <span className="truncate">{et.label}</span>
+                      <span className="truncate">{titleCase(et.label)}</span>
                     </span>
                     <span className="w-28 text-right text-sm text-red-600 tabular-nums">{formatCurrency(et.valor)}</span>
                     <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{total > 0 ? ((et.valor / total) * 100).toFixed(1) : '0'}%</span>
@@ -80,7 +80,7 @@ export default function CascataCustos({ data, total, emptyMessage = 'Nenhum dado
                         >
                           <span className="flex-1 flex items-center gap-1.5 text-sm text-slate-600 min-w-0">
                             {insOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
-                            <span className="truncate">{ins.label}</span>
+                            <span className="truncate">{titleCase(ins.label)}</span>
                           </span>
                           <span className="w-28 text-right text-sm text-red-600 tabular-nums">{formatCurrency(ins.valor)}</span>
                           <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{total > 0 ? ((ins.valor / total) * 100).toFixed(1) : '0'}%</span>

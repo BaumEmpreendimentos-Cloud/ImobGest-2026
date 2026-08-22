@@ -1,3 +1,8 @@
+export const titleCase = (s) => {
+  if (!s) return '';
+  return String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase();
+};
+
 export const formatCurrency = (value) => {
   if (value == null || isNaN(value)) return 'R$ 0,00';
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Package, Filter, ChevronDown, ChevronRight } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, titleCase } from '@/lib/format';
 import CascataCustos from '@/components/relatorios/CascataCustos';
 
 const cleanFaseName = (nome) => {
@@ -66,7 +66,7 @@ export default function CustosMateriaisFornecedor() {
       material: i.item_descricao || '',
       detalhamento: i.detalhamento_nome || '',
       insumo: cleanFaseName(i.fase_obra_nome) || '—',
-      categoria: faseToCategoria[i.fase_obra_id] || '(sem categoria)',
+      categoria: titleCase(faseToCategoria[i.fase_obra_id] || '(sem categoria)'),
       quantidade: i.quantidade ?? null,
       valorUnitario: i.valor_unitario ?? null,
       pago: parent ? parent.status === 'pago' : false,
@@ -83,7 +83,7 @@ export default function CustosMateriaisFornecedor() {
       material: l.descricao || '',
       detalhamento: l.detalhamento_nome || '',
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
-      categoria: faseToCategoria[l.fase_obra_id] || '(sem categoria)',
+      categoria: titleCase(faseToCategoria[l.fase_obra_id] || '(sem categoria)'),
       quantidade: null,
       valorUnitario: null,
       pago: l.status === 'pago',

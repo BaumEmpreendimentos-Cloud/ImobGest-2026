@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, Layers, Pencil, Tags, Search } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { statusLabels } from '@/lib/format';
+import { statusLabels, titleCase } from '@/lib/format';
 import { getEmpresaId } from '@/lib/empresaContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import EtapaEditor from '@/components/fases/EtapaEditor';
@@ -193,7 +193,7 @@ export default function FasesObra() {
               >
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
-                    <p className={`font-medium truncate ${isSelected ? 'text-[#1B3A5C]' : 'text-slate-700'}`}>{f.nome}</p>
+                    <p className={`font-medium truncate ${isSelected ? 'text-[#1B3A5C]' : 'text-slate-700'}`}>{titleCase(f.nome)}</p>
                     <p className="text-xs text-slate-400">{count} insumo(s)</p>
                   </div>
                   <Switch checked={f.ativa !== false} onCheckedChange={() => toggleAtiva(f)} onClick={(e) => e.stopPropagation()} />

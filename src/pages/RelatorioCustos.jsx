@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { BarChart3, Package } from 'lucide-react';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
+import { titleCase } from '@/lib/format';
 import CascataCustosProjeto from '@/components/relatorios/CascataCustosProjeto';
 import EtapasPieChart from '@/components/relatorios/EtapasPieChart';
 import EvolucaoPrecoInsumoDialog from '@/components/relatorios/EvolucaoPrecoInsumoDialog';
@@ -61,7 +62,7 @@ export default function RelatorioCustos() {
     detalhamento_id: i.detalhamento_id || '',
     detalhamento: i.detalhamento_nome || '',
     insumo: cleanFaseName(i.fase_obra_nome) || '—',
-    categoria: faseToCategoria[i.fase_obra_id] || '(sem categoria)',
+    categoria: titleCase(faseToCategoria[i.fase_obra_id] || '(sem categoria)'),
     valor: i.valor_total || 0,
     quantidade: i.quantidade || 0,
   }));
@@ -72,7 +73,7 @@ export default function RelatorioCustos() {
       detalhamento_id: l.detalhamento_id || '',
       detalhamento: l.detalhamento_nome || '',
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
-      categoria: faseToCategoria[l.fase_obra_id] || '(sem categoria)',
+      categoria: titleCase(faseToCategoria[l.fase_obra_id] || '(sem categoria)'),
       valor: l.valor || 0,
       quantidade: 0,
     }));

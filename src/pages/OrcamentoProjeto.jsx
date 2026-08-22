@@ -270,7 +270,7 @@ export default function OrcamentoProjeto() {
               <SelectContent>
                 {[...empreendimentos]
                   .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
-                  .map(e => <SelectItem key={e.id} value={e.id}>{titleCase(e.nome)}</SelectItem>)}
+                  .map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
