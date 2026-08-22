@@ -828,15 +828,18 @@ export default function Financeiro() {
               <>
                 <div>
                   <Label>Quantidade <span className="text-red-500">*</span></Label>
-                  <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} onChange={e => {
+                  <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} disabled={editing && !!form.numero_nota} onChange={e => {
                     const q = e.target.value;
                     setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
                   }} />
                 </div>
                 <div>
                   <Label>Valor Unitário <span className="text-red-500">*</span></Label>
-                  <MoneyInput value={form.valor_unitario} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
+                  <MoneyInput value={form.valor_unitario} disabled={editing && !!form.numero_nota} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
                 </div>
+                {editing && !!form.numero_nota && (
+                  <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
+                )}
               </>
             )}
             {form.tipo === 'despesa' && (
