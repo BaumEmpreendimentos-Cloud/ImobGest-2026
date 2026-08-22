@@ -75,7 +75,7 @@ export default function RelatorioCustos() {
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
       categoria: titleCase(faseToCategoria[l.fase_obra_id] || '(sem categoria)'),
       valor: l.valor || 0,
-      quantidade: 0,
+      quantidade: l.quantidade || 0,
     }));
 
   const rows = [...itensRows, ...lansRows];

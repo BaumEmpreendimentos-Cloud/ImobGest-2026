@@ -762,7 +762,7 @@ export default function Financeiro() {
               <Label>Projeto <span className="text-red-500">*</span></Label>
               <SearchableSelect
                   id="lanc-projeto"
-                  nextFocusId={form.categoria === 'material' && !editing ? 'lanc-descricao' : 'lanc-valor'}
+                  nextFocusId={form.categoria === 'material' ? 'lanc-descricao' : 'lanc-valor'}
                   value={form.empreendimento_id}
                   onValueChange={v => {
                     const empSel = empreendimentos.find(e => e.id === v);
@@ -773,8 +773,8 @@ export default function Financeiro() {
                 />
             </div>
             <div>
-              <Label>Valor {form.categoria === 'material' && !editing ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
-              {form.categoria === 'material' && !editing ? (
+              <Label>Valor {form.categoria === 'material' ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
+              {form.categoria === 'material' ? (
                 <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
                   {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
                 </div>
@@ -788,7 +788,7 @@ export default function Financeiro() {
               <div className="flex gap-1">
                 <SearchableSelect
                    id="lanc-insumo"
-                   nextFocusId={form.categoria === 'material' && !editing ? 'lanc-quantidade' : (form.tipo === 'despesa' ? 'lanc-fornecedor' : 'lanc-comprador')}
+                   nextFocusId={form.categoria === 'material' ? 'lanc-quantidade' : (form.tipo === 'despesa' ? 'lanc-fornecedor' : 'lanc-comprador')}
                    value={form.detalhamento_id || 'none'}
                    onValueChange={v => {
                      const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
@@ -822,7 +822,7 @@ export default function Financeiro() {
                 </Button>
               </div>
             </div>
-            {form.categoria === 'material' && !editing && (
+            {form.categoria === 'material' && (
               <>
                 <div>
                   <Label>Quantidade <span className="text-red-500">*</span></Label>

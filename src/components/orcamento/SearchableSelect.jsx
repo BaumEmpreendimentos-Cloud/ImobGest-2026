@@ -33,7 +33,6 @@ export default function SearchableSelect({ value, onValueChange, options, placeh
       <PopoverTrigger asChild>
         <Button id={id} variant="outline" role="combobox" disabled={disabled}
           tabIndex={skipTab ? -1 : 0}
-          onFocus={() => { if (!open) setOpen(true); }}
           className={cn("w-full justify-between font-normal h-9", !selected && "text-muted-foreground", className)}>
           <span className="truncate">{selected ? selected.label : (placeholder || 'Selecionar...')}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

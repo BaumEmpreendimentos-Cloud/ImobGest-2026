@@ -144,6 +144,14 @@
     "detalhamento_nome": {
       "type": "string",
       "title": "Nome do Insumo"
+    },
+    "quantidade": {
+      "type": "number",
+      "title": "Quantidade"
+    },
+    "valor_unitario": {
+      "type": "number",
+      "title": "Valor Unit\u00e1rio"
     }
   },
   "required": [
