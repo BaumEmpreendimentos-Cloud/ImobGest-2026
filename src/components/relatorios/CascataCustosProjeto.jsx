@@ -32,9 +32,10 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
 
       <div className="flex items-center px-4 py-2 bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wide">
         <span className="flex-1">Categoria / Etapa / Insumo</span>
-        <span className="w-28 text-right">Valor</span>
-        <span className="w-16 text-right">% Relativo</span>
-        <span className="w-16 text-right">% Total</span>
+        <span className="w-24 text-right">Qtd.</span>
+        <span className="w-32 text-right">Valor</span>
+        <span className="w-20 text-right">% Relativo</span>
+        <span className="w-20 text-right">% Total</span>
       </div>
 
       {data.map((cat) => {
@@ -49,9 +50,10 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
                 {catOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
                 <span className="truncate">{cat.label}</span>
               </span>
-              <span className="w-28 text-right text-sm font-medium text-red-600 tabular-nums">{formatCurrency(cat.valor)}</span>
-              <span className="w-16 text-right text-xs text-slate-300">—</span>
-              <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{pct(cat.valor, total)}%</span>
+              <span className="w-24 text-right text-xs text-slate-300">—</span>
+              <span className="w-32 text-right text-sm font-medium text-red-600 tabular-nums">{formatCurrency(cat.valor)}</span>
+              <span className="w-20 text-right text-xs text-slate-300">—</span>
+              <span className="w-20 text-right text-xs text-slate-400 tabular-nums">{pct(cat.valor, total)}%</span>
             </button>
 
             {catOpen && cat.etapas.map((et) => {
@@ -67,9 +69,10 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
                       {etOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
                       <span className="truncate">{et.label}</span>
                     </span>
-                    <span className="w-28 text-right text-sm text-red-600 tabular-nums">{formatCurrency(et.valor)}</span>
-                    <span className="w-16 text-right text-xs text-slate-500 tabular-nums">{pct(et.valor, cat.valor)}%</span>
-                    <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{pct(et.valor, total)}%</span>
+                    <span className="w-24 text-right text-xs text-slate-300">—</span>
+                    <span className="w-32 text-right text-sm text-red-600 tabular-nums">{formatCurrency(et.valor)}</span>
+                    <span className="w-20 text-right text-xs text-slate-500 tabular-nums">{pct(et.valor, cat.valor)}%</span>
+                    <span className="w-20 text-right text-xs text-slate-400 tabular-nums">{pct(et.valor, total)}%</span>
                   </button>
 
                   {etOpen && et.insumos.map((ins) => (
@@ -82,9 +85,10 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
                           <span className="w-3.5 flex-shrink-0" />
                           <span className="truncate text-[#1B3A5C] hover:underline">{ins.label}</span>
                         </span>
-                        <span className="w-28 text-right text-sm text-red-600 tabular-nums">{formatCurrency(ins.valor)}</span>
-                        <span className="w-16 text-right text-xs text-slate-500 tabular-nums">{pct(ins.valor, et.valor)}%</span>
-                        <span className="w-16 text-right text-xs text-slate-400 tabular-nums">{pct(ins.valor, total)}%</span>
+                        <span className="w-24 text-right text-sm text-slate-600 tabular-nums">{ins.quantidade ? ins.quantidade.toLocaleString('pt-BR') : '—'}</span>
+                        <span className="w-32 text-right text-sm text-red-600 tabular-nums">{formatCurrency(ins.valor)}</span>
+                        <span className="w-20 text-right text-xs text-slate-500 tabular-nums">{pct(ins.valor, et.valor)}%</span>
+                        <span className="w-20 text-right text-xs text-slate-400 tabular-nums">{pct(ins.valor, total)}%</span>
                       </button>
                     </div>
                   ))}
@@ -97,9 +101,10 @@ export default function CascataCustosProjeto({ data, total, onInsumoClick, empty
 
       <div className="flex items-center px-4 py-2.5 bg-slate-50 font-medium border-t">
         <span className="flex-1 text-sm text-slate-700">Total do projeto</span>
-        <span className="w-28 text-right text-sm text-[#1B3A5C] tabular-nums">{formatCurrency(total)}</span>
-        <span className="w-16 text-right text-xs text-slate-300">—</span>
-        <span className="w-16 text-right text-xs text-slate-400">100%</span>
+        <span className="w-24 text-right text-xs text-slate-300">—</span>
+        <span className="w-32 text-right text-sm text-[#1B3A5C] tabular-nums">{formatCurrency(total)}</span>
+        <span className="w-20 text-right text-xs text-slate-300">—</span>
+        <span className="w-20 text-right text-xs text-slate-400">100%</span>
       </div>
     </div>
   );

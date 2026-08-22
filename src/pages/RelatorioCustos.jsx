@@ -63,6 +63,7 @@ export default function RelatorioCustos() {
     insumo: cleanFaseName(i.fase_obra_nome) || '—',
     categoria: faseToCategoria[i.fase_obra_id] || '(sem categoria)',
     valor: i.valor_total || 0,
+    quantidade: i.quantidade || 0,
   }));
   const lansRows = lancamentos
     .filter(l => l.tipo === 'despesa' && !lancamentosComNota.has(l.id))
@@ -73,6 +74,7 @@ export default function RelatorioCustos() {
       insumo: cleanFaseName(l.fase_obra_nome) || '—',
       categoria: faseToCategoria[l.fase_obra_id] || '(sem categoria)',
       valor: l.valor || 0,
+      quantidade: 0,
     }));
 
   const rows = [...itensRows, ...lansRows];
@@ -91,8 +93,9 @@ export default function RelatorioCustos() {
       if (!porCategoria[categoria].etapas[etapa]) porCategoria[categoria].etapas[etapa] = { key: etapa, label: etapa, valor: 0, insumos: {} };
       porCategoria[categoria].etapas[etapa].valor += r.valor;
       if (!porCategoria[categoria].etapas[etapa].insumos[insumoKey])
-        porCategoria[categoria].etapas[etapa].insumos[insumoKey] = { key: insumoKey, label: insumoLabel, valor: 0, detalhamento_id: r.detalhamento_id };
+        porCategoria[categoria].etapas[etapa].insumos[insumoKey] = { key: insumoKey, label: insumoLabel, valor: 0, detalhamento_id: r.detalhamento_id, quantidade: 0 };
       porCategoria[categoria].etapas[etapa].insumos[insumoKey].valor += r.valor;
+      porCategoria[categoria].etapas[etapa].insumos[insumoKey].quantidade += (r.quantidade || 0);
     });
     return Object.values(porCategoria).map(cat => ({
       ...cat,
