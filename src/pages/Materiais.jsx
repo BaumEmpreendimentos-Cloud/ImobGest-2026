@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, Package, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, Search, Layers } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import MoneyInput from '@/components/ui/money-input';
@@ -34,6 +34,7 @@ export default function Materiais() {
   const [filtroFase, setFiltroFase] = useState('todas');
   const [filtroDetalhamento, setFiltroDetalhamento] = useState('todos');
   const [histDialog, setHistDialog] = useState({ open: false, material: null });
+  const [unifyDialog, setUnifyDialog] = useState({ open: false, preview: null, running: false });
 
   const loadData = async () => {
     setLoading(true);
@@ -87,6 +88,82 @@ export default function Materiais() {
     loadData();
   };
 
+  const previewUnify = async () => {
+    setUnifyDialog({ open: true, preview: null, running: true });
+    try {
+      const [mats, hists] = await Promise.all([
+        base44.entities.Material.list('-created_date', 1000),
+        base44.entities.HistoricoPrecoMaterial.list('-created_date', 5000),
+      ]);
+      const grupos = {};
+      mats.forEach(m => {
+        if (!m.detalhamento_id) return;
+        const key = `${m.detalhamento_id}|||${m.empresa_id || ''}`;
+        if (!grupos[key]) grupos[key] = [];
+        grupos[key].push(m);
+      });
+      let duplicados = 0;
+      let gruposComDup = 0;
+      Object.values(grupos).forEach(g => {
+        if (g.length > 1) { gruposComDup++; duplicados += g.length - 1; }
+      });
+      setUnifyDialog({ open: true, preview: { total: mats.length, gruposComDup, duplicados }, running: false });
+    } catch (e) {
+      console.error(e);
+      setUnifyDialog({ open: true, preview: { error: e.message }, running: false });
+    }
+  };
+
+  const runUnify = async () => {
+    setUnifyDialog(s => ({ ...s, running: true }));
+    try {
+      const [mats, hists] = await Promise.all([
+        base44.entities.Material.list('-created_date', 1000),
+        base44.entities.HistoricoPrecoMaterial.list('-created_date', 5000),
+      ]);
+      const grupos = {};
+      mats.forEach(m => {
+        if (!m.detalhamento_id) return;
+        const key = `${m.detalhamento_id}|||${m.empresa_id || ''}`;
+        if (!grupos[key]) grupos[key] = [];
+        grupos[key].push(m);
+      });
+      const ops = [];
+      let excluidos = 0, histReatrib = 0;
+      for (const grupo of Object.values(grupos)) {
+        if (grupo.length <= 1) continue;
+        const sobrevivente = grupo.reduce((best, m) => {
+          const bd = best.ultima_data_compra || '';
+          const md = m.ultima_data_compra || '';
+          return md > bd ? m : best;
+        });
+        const detNome = sobrevivente.detalhamento_nome || grupo[0].detalhamento_nome || '';
+        if (detNome && sobrevivente.nome !== detNome) {
+          ops.push(base44.entities.Material.update(sobrevivente.id, { nome: detNome }));
+        }
+        for (const dup of grupo.filter(m => m.id !== sobrevivente.id)) {
+          const hd = hists.filter(h => h.material_id === dup.id);
+          for (const h of hd) {
+            ops.push(base44.entities.HistoricoPrecoMaterial.update(h.id, { material_id: sobrevivente.id }));
+            histReatrib++;
+          }
+          ops.push(base44.entities.Material.delete(dup.id));
+          excluidos++;
+        }
+      }
+      for (let i = 0; i < ops.length; i += 10) {
+        await Promise.all(ops.slice(i, i + 10));
+      }
+      setUnifyDialog({ open: false, preview: null, running: false });
+      loadData();
+      alert(`Unificação concluída: ${excluidos} duplicado(s) removido(s), ${histReatrib} histórico(s) reatribuído(s).`);
+    } catch (e) {
+      console.error(e);
+      setUnifyDialog(s => ({ ...s, running: false }));
+      alert('Erro ao unificar: ' + (e.message || ''));
+    }
+  };
+
   const filtered = items.filter(m => {
     const matchSearch = !search ||
       m.nome?.toLowerCase().includes(search.toLowerCase()) ||
@@ -107,6 +184,9 @@ export default function Materiais() {
         </div>
         <div className="flex gap-2">
           <PrintButton contentRef={contentRef} title="Materiais / Insumos" />
+          <Button variant="outline" onClick={previewUnify} className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <Layers className="w-4 h-4 mr-1" /> Unificar Materiais
+          </Button>
           <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             <Plus className="w-4 h-4 mr-1" /> Novo Material
           </Button>
@@ -145,12 +225,9 @@ export default function Materiais() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                  <th className="text-left px-4 py-3 font-medium">Material / Insumo</th>
-                  <th className="text-left px-4 py-3 font-medium">Detalhamento</th>
+                  <th className="text-left px-4 py-3 font-medium">Insumo</th>
                   <th className="text-left px-4 py-3 font-medium">Etapa</th>
-                  <th className="text-left px-4 py-3 font-medium">Un.</th>
-                  <th className="text-right px-4 py-3 font-medium">Vlr. Unit. (Última)</th>
-                  <th className="text-left px-4 py-3 font-medium">Última Compra</th>
+                  <th className="text-right px-4 py-3 font-medium">Valor Última Compra</th>
                   <th className="text-left px-4 py-3 font-medium">Fornecedor</th>
                   <th className="text-right px-4 py-3 font-medium">Ações</th>
                 </tr>
@@ -160,19 +237,16 @@ export default function Materiais() {
                   <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/50 cursor-pointer" onClick={() => setHistDialog({ open: true, material: m })}>
                     <td className="px-4 py-3 font-medium text-slate-800">
                       <div className="flex items-center gap-1.5">
-                        <span>{m.nome}</span>
+                        <span>{m.detalhamento_nome || m.nome}</span>
                         {m.valor_unitario_ultima_compra != null && (
                           <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-orange-50 text-[#E07B39] border border-orange-200 font-medium">Histórico</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{m.detalhamento_nome || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{m.fase_obra_nome || '—'}</td>
-                    <td className="px-4 py-3 text-slate-500">{m.unidade || '—'}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-slate-800 font-medium">
                       {m.valor_unitario_ultima_compra != null ? formatCurrency(m.valor_unitario_ultima_compra) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{m.ultima_data_compra ? formatDate(m.ultima_data_compra) : '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{m.ultimo_fornecedor_nome || '—'}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
@@ -239,6 +313,42 @@ export default function Materiais() {
         onOpenChange={(v) => setHistDialog(prev => ({ ...prev, open: v }))}
         material={histDialog.material}
       />
+
+      <Dialog open={unifyDialog.open} onOpenChange={(v) => !unifyDialog.running && setUnifyDialog(s => ({ ...s, open: v }))}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Layers className="w-5 h-5 text-[#1B3A5C]" /> Unificar Materiais</DialogTitle></DialogHeader>
+          {unifyDialog.running && !unifyDialog.preview ? (
+            <div className="flex items-center justify-center py-8"><div className="w-6 h-6 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>
+          ) : unifyDialog.preview?.error ? (
+            <p className="text-sm text-red-600">Erro: {unifyDialog.preview.error}</p>
+          ) : unifyDialog.preview ? (
+            <div className="space-y-3 py-2">
+              <p className="text-sm text-slate-600">
+                Serão unificados materiais duplicados que compartilham o mesmo <strong>detalhamento (insumo)</strong>.
+                O registro com data de compra mais recente será mantido e o histórico de preços será reagrupado.
+              </p>
+              <div className="bg-slate-50 rounded-lg border border-slate-200 p-3 space-y-1.5 text-sm">
+                <div className="flex justify-between"><span className="text-slate-500">Total de materiais:</span><span className="font-medium text-slate-800">{unifyDialog.preview.total}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Grupos com duplicados:</span><span className="font-medium text-slate-800">{unifyDialog.preview.gruposComDup}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Duplicados a remover:</span><span className="font-medium text-red-600">{unifyDialog.preview.duplicados}</span></div>
+              </div>
+              {unifyDialog.preview.duplicados === 0 ? (
+                <p className="text-sm text-green-600 text-center py-2">Nenhum duplicado encontrado. Os materiais já estão unificados.</p>
+              ) : null}
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUnifyDialog(s => ({ ...s, open: false }))} disabled={unifyDialog.running}>Cancelar</Button>
+            <Button
+              onClick={runUnify}
+              disabled={unifyDialog.running || !unifyDialog.preview || unifyDialog.preview?.duplicados === 0}
+              className="bg-[#E07B39] hover:bg-[#c96a2e] text-white"
+            >
+              {unifyDialog.running ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" /> Unificando...</> : 'Confirmar Unificação'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

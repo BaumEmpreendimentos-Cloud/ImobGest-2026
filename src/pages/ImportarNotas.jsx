@@ -222,16 +222,16 @@ export default function ImportarNotas() {
         totalItens += itensData.length;
 
         // 3. Atualizar lista de materiais com o valor unitário da última compra
+        //    Busca apenas por detalhamento_id + empresa (unifica por insumo, não por descrição da nota)
         for (const item of itensData) {
-          if (!item.detalhamento_id || !item.item_descricao || item.valor_unitario == null) continue;
+          if (!item.detalhamento_id || item.valor_unitario == null) continue;
           const filtroMat = {
             empresa_id: empresaId || undefined,
             detalhamento_id: item.detalhamento_id,
-            nome: item.item_descricao,
           };
           const existentes = await base44.entities.Material.filter(filtroMat);
           const dadosMat = {
-            nome: item.item_descricao,
+            nome: item.detalhamento_nome || undefined,
             detalhamento_id: item.detalhamento_id,
             detalhamento_nome: item.detalhamento_nome || undefined,
             fase_obra_id: item.fase_obra_id || undefined,
@@ -250,12 +250,12 @@ export default function ImportarNotas() {
             const novoMat = await base44.entities.Material.create({ ...filtroMat, ...dadosMat });
             materialId = novoMat.id;
           }
-          // Registra no histórico de preços
+          // Registra no histórico de preços (mantém a descrição original do item da nota)
           if (materialId && item.valor_unitario != null) {
             await base44.entities.HistoricoPrecoMaterial.create({
               empresa_id: empresaId || undefined,
               material_id: materialId,
-              material_nome: item.item_descricao,
+              material_nome: item.detalhamento_nome || undefined,
               detalhamento_id: item.detalhamento_id,
               detalhamento_nome: item.detalhamento_nome || undefined,
               fase_obra_id: item.fase_obra_id || undefined,
