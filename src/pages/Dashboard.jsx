@@ -1,30 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Building2, DollarSign, TrendingDown, Receipt, ArrowRight, AlertCircle } from 'lucide-react';
+import { Building2, TrendingDown, TrendingUp, Wallet, Receipt } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
+import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
+import KpiCard from '@/components/dashboard/KpiCard';
+import ResumoFinanceiroChart from '@/components/dashboard/ResumoFinanceiroChart';
+import ProjetosAndamentoTable from '@/components/dashboard/ProjetosAndamentoTable';
+
+const now = new Date();
+const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [empreendimentos, setEmpreendimentos] = useState([]);
-  const [unidades, setUnidades] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
   const [parcelas, setParcelas] = useState([]);
+  const [capitalReal, setCapitalReal] = useState([]);
+
+  const [empreendimentoSel, setEmpreendimentoSel] = useState('all');
+  const [mesSelecionado, setMesSelecionado] = useState(currentMonthKey);
 
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
     try {
-      const [emps, unis, lans, pars] = await Promise.all([
+      const [emps, lans, pars, caps] = await Promise.all([
         base44.entities.Empreendimento.list('-created_date', 50),
-        base44.entities.Unidade.list('-created_date', 200),
         base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Parcela.list('-created_date', 3000),
+        base44.entities.CapitalReal.list('-data_referencia', 50),
       ]);
       setEmpreendimentos(emps);
-      setUnidades(unis);
       setLancamentos(lans);
       setParcelas(pars);
+      setCapitalReal(caps);
     } catch (e) {
       console.error(e);
     }
@@ -32,47 +42,82 @@ export default function Dashboard() {
   };
 
   useEffect(() => { loadData(); }, []);
-
   usePullToRefresh(() => loadData(true));
 
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
+  // Filtro por empreendimento
+  const lancFiltrados = useMemo(
+    () => (empreendimentoSel === 'all' ? lancamentos : lancamentos.filter((l) => l.empreendimento_id === empreendimentoSel)),
+    [lancamentos, empreendimentoSel]
+  );
+  const parcFiltradas = useMemo(
+    () => (empreendimentoSel === 'all' ? parcelas : parcelas.filter((p) => p.empreendimento_id === empreendimentoSel)),
+    [parcelas, empreendimentoSel]
+  );
 
-  const receitaMes = lancamentos
-    .filter(l => l.tipo === 'receita' && l.status === 'pago' && l.data_pagamento)
-    .filter(l => {
-      const d = new Date(l.data_pagamento);
-      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-    })
-    .reduce((sum, l) => sum + (l.valor || 0), 0);
+  // Helpers de soma por mês
+  const somaMes = (lista, tipo, key) => {
+    const [y, m] = key.split('-').map(Number);
+    return lista
+      .filter((l) => l.tipo === tipo && l.status === 'pago' && l.data_pagamento)
+      .filter((l) => {
+        const d = new Date(l.data_pagamento.length === 10 ? l.data_pagamento + 'T00:00:00' : l.data_pagamento);
+        return d.getMonth() + 1 === m && d.getFullYear() === y;
+      })
+      .reduce((s, l) => s + (l.valor || 0), 0);
+  };
 
-  const despesaMes = lancamentos
-    .filter(l => l.tipo === 'despesa' && l.status === 'pago' && l.data_pagamento)
-    .filter(l => {
-      const d = new Date(l.data_pagamento);
-      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-    })
-    .reduce((sum, l) => sum + (l.valor || 0), 0);
+  const mesAnteriorKey = useMemo(() => {
+    const [y, m] = mesSelecionado.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }, [mesSelecionado]);
 
-  const unidadesVendidas = unidades.filter(u => u.status === 'vendido').length;
-  const unidadesDisponiveis = unidades.filter(u => u.status === 'disponivel').length;
+  // KPIs
+  const projetosAtivos = empreendimentos.filter((e) => e.status === 'em_obra').length;
 
-  const proximosVencimentos = parcelas
-    .filter(p => p.status === 'pendente' && p.data_vencimento)
-    .filter(p => {
-      const d = new Date(p.data_vencimento);
-      const diff = (d - now) / (1000 * 60 * 60 * 24);
-      return diff >= -30 && diff <= 30;
-    })
-    .sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento))
-    .slice(0, 8);
+  const custoMes = somaMes(lancFiltrados, 'despesa', mesSelecionado);
+  const custoAnt = somaMes(lancFiltrados, 'despesa', mesAnteriorKey);
+  const trendCusto = custoAnt > 0 ? ((custoMes - custoAnt) / custoAnt) * 100 : null;
+
+  const faturadoMes = somaMes(lancFiltrados, 'receita', mesSelecionado);
+  const faturadoAnt = somaMes(lancFiltrados, 'receita', mesAnteriorKey);
+  const trendFaturado = faturadoAnt > 0 ? ((faturadoMes - faturadoAnt) / faturadoAnt) * 100 : null;
+
+  const saldoCaixa = useMemo(() => {
+    if (capitalReal.length === 0) return null;
+    const maisRecente = capitalReal[0];
+    return (maisRecente.saldo_conta || 0) + (maisRecente.saldo_renda_fixa || 0) + (maisRecente.saldo_renda_variavel || 0);
+  }, [capitalReal]);
+
+  const aReceber = useMemo(() => {
+    const [y, m] = mesSelecionado.split('-').map(Number);
+    return parcFiltradas
+      .filter((p) => p.status === 'pendente' && p.data_vencimento)
+      .filter((p) => {
+        const d = new Date(p.data_vencimento.length === 10 ? p.data_vencimento + 'T00:00:00' : p.data_vencimento);
+        return d.getMonth() + 1 === m && d.getFullYear() === y;
+      })
+      .reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
+  }, [parcFiltradas, mesSelecionado]);
+
+  const aReceberAnt = useMemo(() => {
+    const [y, m] = mesAnteriorKey.split('-').map(Number);
+    return parcFiltradas
+      .filter((p) => p.status === 'pendente' && p.data_vencimento)
+      .filter((p) => {
+        const d = new Date(p.data_vencimento.length === 10 ? p.data_vencimento + 'T00:00:00' : p.data_vencimento);
+        return d.getMonth() + 1 === m && d.getFullYear() === y;
+      })
+      .reduce((s, p) => s + (p.valor_atualizado || p.valor_original || 0), 0);
+  }, [parcFiltradas, mesAnteriorKey]);
+  const trendAReceber = aReceberAnt > 0 ? ((aReceber - aReceberAnt) / aReceberAnt) * 100 : null;
 
   const kpis = [
-    { label: 'Unidades Vendidas', value: unidadesVendidas, sub: `${unidadesDisponiveis} disponíveis`, icon: Building2, color: 'text-red-600', bg: 'bg-red-50' },
-    { label: 'Receita do Mês', value: formatCurrency(receitaMes), sub: 'Pagamentos recebidos', icon: DollarSign, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Despesas do Mês', value: formatCurrency(despesaMes), sub: 'Pagamentos realizados', icon: TrendingDown, color: 'text-orange-600', bg: 'bg-orange-50' },
-    { label: 'Vencimentos Próximos', value: proximosVencimentos.length, sub: 'Parcelas pendentes', icon: Receipt, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { label: 'Projetos ativos', value: projetosAtivos, sub: 'Em obra agora', icon: Building2, iconColor: 'text-blue-600', iconBg: 'bg-blue-50' },
+    { label: 'Custo total', value: formatCurrency(custoMes), sub: 'Despesas pagas no mês', icon: TrendingDown, iconColor: 'text-orange-600', iconBg: 'bg-orange-50', trend: trendCusto },
+    { label: 'Total faturado', value: formatCurrency(faturadoMes), sub: 'Receitas pagas no mês', icon: TrendingUp, iconColor: 'text-green-600', iconBg: 'bg-green-50', trend: trendFaturado },
+    { label: 'Saldo em caixa', value: saldoCaixa != null ? formatCurrency(saldoCaixa) : '—', sub: 'Capital mais recente', icon: Wallet, iconColor: 'text-indigo-600', iconBg: 'bg-indigo-50' },
+    { label: 'A receber', value: formatCurrency(aReceber), sub: 'Parcelas a vencer no mês', icon: Receipt, iconColor: 'text-amber-600', iconBg: 'bg-amber-50', trend: trendAReceber },
   ];
 
   if (loading) {
@@ -85,88 +130,48 @@ export default function Dashboard() {
 
   return (
     <div className="p-6 lg:p-8 max-w-7xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
-        <p className="text-slate-500 text-sm mt-1">Visão geral da operação</p>
+      {/* Cabeçalho */}
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+        <div>
+          <p className="text-xs text-slate-400 uppercase tracking-wide">Visão geral</p>
+          <h1 className="text-2xl font-bold text-slate-800 mt-0.5">Dashboard</h1>
+          <p className="text-slate-500 text-sm mt-1">Acompanhe o desempenho das suas obras</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+          <select
+            value={empreendimentoSel}
+            onChange={(e) => setEmpreendimentoSel(e.target.value)}
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-ring max-w-[220px]"
+          >
+            <option value="all">Todos os projetos</option>
+            {empreendimentos.map((emp) => (
+              <option key={emp.id} value={emp.id}>{emp.nome}</option>
+            ))}
+          </select>
+          <div className="w-[160px]">
+            <MonthPicker value={mesSelecionado} onChange={setMesSelecionado} />
+          </div>
+        </div>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div key={kpi.label} className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between mb-3">
-                <div className={`w-10 h-10 rounded-lg ${kpi.bg} flex items-center justify-center`}>
-                  <Icon className={`w-5 h-5 ${kpi.color}`} />
-                </div>
-              </div>
-              <p className="text-2xl font-bold text-slate-800">{kpi.value}</p>
-              <p className="text-sm text-slate-500 mt-0.5">{kpi.label}</p>
-              <p className="text-xs text-slate-400 mt-1">{kpi.sub}</p>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        {kpis.map((kpi) => (
+          <KpiCard key={kpi.label} {...kpi} />
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Empreendimentos */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-700">Projetos</h2>
-            <Link to="/empreendimentos" className="text-xs text-[#E07B39] hover:underline flex items-center gap-1">
-              Ver todos <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="divide-y divide-slate-50">
-            {empreendimentos.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-400">Nenhum projeto cadastrado</div>
-            ) : empreendimentos.slice(0, 5).map((emp) => (
-              <Link key={emp.id} to={`/empreendimentos/${emp.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50 transition-colors">
-                <div>
-                  <p className="text-sm font-medium text-slate-700">{emp.nome}</p>
-                  <p className="text-xs text-slate-400">{emp.cidade || '—'} / {emp.estado || '—'}</p>
-                </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[emp.status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                  {statusLabels[emp.status] || emp.status}
-                </span>
-              </Link>
-            ))}
-          </div>
+      {/* Gráfico + Tabela */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <ResumoFinanceiroChart
+            lancamentos={lancamentos}
+            mesSelecionado={mesSelecionado}
+            empreendimentoId={empreendimentoSel === 'all' ? null : empreendimentoSel}
+          />
         </div>
-
-        {/* Próximos Vencimentos */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-700">Próximos Vencimentos</h2>
-            <Link to="/parcelas" className="text-xs text-[#E07B39] hover:underline flex items-center gap-1">
-              Ver todas <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="divide-y divide-slate-50">
-            {proximosVencimentos.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-400">Nenhum vencimento próximo</div>
-            ) : proximosVencimentos.map((par) => {
-              const overdue = new Date(par.data_vencimento) < now;
-              return (
-                <div key={par.id} className="flex items-center justify-between px-5 py-3">
-                  <div className="flex items-center gap-3">
-                    {overdue && <AlertCircle className="w-4 h-4 text-red-500" />}
-                    <div>
-                      <p className="text-sm font-medium text-slate-700">Parcela #{par.numero_parcela}</p>
-                      <p className="text-xs text-slate-400">Venc: {formatDate(par.data_vencimento)}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-slate-700">{formatCurrency(par.valor_atualizado || par.valor_original)}</p>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${overdue ? statusColors.atrasada : statusColors.pendente}`}>
-                      {overdue ? 'Atrasada' : 'Pendente'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+        <div className="lg:col-span-1">
+          <ProjetosAndamentoTable empreendimentos={empreendimentos} loading={loading} />
         </div>
       </div>
     </div>
