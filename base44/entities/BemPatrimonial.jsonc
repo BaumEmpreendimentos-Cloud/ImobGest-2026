@@ -54,6 +54,20 @@
       "type": "boolean",
       "default": true,
       "title": "Ativo"
+    },
+    "vendido": {
+      "type": "boolean",
+      "default": false,
+      "title": "Vendido"
+    },
+    "mes_venda": {
+      "type": "string",
+      "title": "M\u00eas da Venda (YYYY-MM)"
+    },
+    "valor_venda": {
+      "type": "number",
+      "title": "Valor da Venda",
+      "default": 0
     }
   },
   "required": [

@@ -1,19 +1,33 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { ArrowLeft, Plus, CalendarClock, Eye, EyeOff, Loader2, Landmark } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  currentMonthKey, nextMonthKey, monthLabel, liquidezPessoa, TIPO_LABELS, PESSOA_LABELS,
+  currentMonthKey, nextMonthKey, monthRange, liquidezPessoa,
+  bemAtivoNaTela, TIPO_LABELS, PESSOA_LABELS,
 } from '@/lib/patrimonial';
 import BemPatrimonialFormDialog from '@/components/patrimonial/BemPatrimonialFormDialog';
 import BemCard from '@/components/patrimonial/BemCard';
+import BensMatrixTable from '@/components/patrimonial/BensMatrixTable';
+import EvolucaoTodosBensChart from '@/components/patrimonial/EvolucaoTodosBensChart';
+import VenderBemDialog from '@/components/patrimonial/VenderBemDialog';
 
 const TIPOS_ORDEM = ['imovel', 'movel', 'liquidez'];
+const PERIODOS = [
+  { value: 6, label: 'Últimos 6 meses' },
+  { value: 12, label: 'Últimos 12 meses' },
+  { value: 24, label: 'Últimos 24 meses' },
+  { value: 36, label: 'Últimos 36 meses' },
+];
 
 export default function GestaoPatrimonial() {
   const navigate = useNavigate();
@@ -31,6 +45,12 @@ export default function GestaoPatrimonial() {
   const [ocultar, setOcultar] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editBem, setEditBem] = useState(null);
+  const [venderOpen, setVenderOpen] = useState(false);
+  const [bemVender, setBemVender] = useState(null);
+  const [bemExcluir, setBemExcluir] = useState(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [periodo, setPeriodo] = useState(6);
+  const syncedRef = useRef(false);
 
   const carregar = async () => {
     setLoading(true);
@@ -43,22 +63,77 @@ export default function GestaoPatrimonial() {
       setBens(bs || []);
       setHistoricos(hs || []);
       setCapitais(caps || []);
+      return { bens: bs || [], historicos: hs || [], capitais: caps || [] };
     } catch (e) {
       console.error(e);
+      return { bens: [], historicos: [], capitais: [] };
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { carregar(); }, []);
+  // Sincroniza bens de liquidez com a Gestão de Capital ao abrir a tela (item 6)
+  const sincronizarLiquidez = async (data) => {
+    if (syncedRef.current) return;
+    syncedRef.current = true;
+    const capital = (data.capitais || [])[0] || null;
+    const ativos = (data.bens || []).filter(
+      (b) => b.ativo !== false && b.tipo === 'liquidez' && !b.vendido
+    );
+    if (!capital || ativos.length === 0) return;
+    const mesAtual = currentMonthKey();
+    const updates = [];
+    const histToCreate = [];
+    ativos.forEach((bem) => {
+      const novoValor = liquidezPessoa(capital, bem.pessoa);
+      const novoLiquido = novoValor - (bem.dividas_vinculadas || 0);
+      if (novoValor !== (bem.valor_mercado || 0)) {
+        updates.push({ id: bem.id, valor_mercado: novoValor, valor_liquido: novoLiquido });
+      }
+      const temAtual = (data.historicos || []).some(
+        (h) => h.bem_id === bem.id && h.mes_referencia === mesAtual
+      );
+      if (!temAtual) {
+        histToCreate.push({
+          empresa_id: bem.empresa_id || empresaId || undefined,
+          bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
+          mes_referencia: mesAtual, valor_mercado: novoValor,
+          dividas_vinculadas: bem.dividas_vinculadas || 0,
+          valor_liquido: novoLiquido, origem: 'liquidez',
+        });
+      }
+    });
+    try {
+      if (updates.length) await base44.entities.BemPatrimonial.bulkUpdate(updates);
+      if (histToCreate.length) await base44.entities.HistoricoBem.bulkCreate(histToCreate);
+      if (updates.length || histToCreate.length) {
+        toast({ description: `Liquidez sincronizada com a Gestão de Capital (${updates.length} bens atualizados).` });
+        await carregar();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      const data = await carregar();
+      sincronizarLiquidez(data);
+    })();
+  }, []);
 
   const ultimoCapital = capitais[0] || null;
+  const mesAtual = currentMonthKey();
+  const meses = useMemo(() => monthRange(periodo, mesAtual), [periodo, mesAtual]);
+
+  // Bens ativos na tela (exclui vendidos cujo mês da venda já passou)
+  const bensAtivos = useMemo(() => bens.filter((b) => bemAtivoNaTela(b, mesAtual)), [bens, mesAtual]);
 
   const bensFiltrados = useMemo(() => {
-    let list = bens.filter((b) => b.ativo !== false);
+    let list = bensAtivos;
     if (pessoaFiltro !== 'todas') list = list.filter((b) => b.pessoa === pessoaFiltro);
     return list;
-  }, [bens, pessoaFiltro]);
+  }, [bensAtivos, pessoaFiltro]);
 
   const bensPorTipo = useMemo(() => {
     const map = {};
@@ -69,14 +144,21 @@ export default function GestaoPatrimonial() {
     return map;
   }, [bensFiltrados]);
 
-  // Totais por pessoa (para o painel)
+  // Bens para a matriz e gráfico: todos não excluídos (vendidos aparecem até o mês da venda)
+  const bensParaMatriz = useMemo(() => {
+    let list = bens.filter((b) => b.ativo !== false);
+    if (pessoaFiltro !== 'todas') list = list.filter((b) => b.pessoa === pessoaFiltro);
+    return list;
+  }, [bens, pessoaFiltro]);
+
+  // Totais por pessoa (card list ativa)
   const totais = useMemo(() => {
     const acc = { fisica: 0, juridica: 0 };
-    bens.filter((b) => b.ativo !== false).forEach((b) => {
+    bensAtivos.forEach((b) => {
       acc[b.pessoa] = (acc[b.pessoa] || 0) + (b.valor_liquido || 0);
     });
     return acc;
-  }, [bens]);
+  }, [bensAtivos]);
 
   const money = (v) => (ocultar ? '••••••' : formatCurrency(v || 0));
 
@@ -84,8 +166,7 @@ export default function GestaoPatrimonial() {
   const handleApuracao = async () => {
     setApurando(true);
     try {
-      const mesAtual = currentMonthKey();
-      const ativos = bens.filter((b) => b.ativo !== false);
+      const ativos = bens.filter((b) => b.ativo !== false && !b.vendido);
       const toCreate = [];
 
       ativos.forEach((bem) => {
@@ -95,17 +176,18 @@ export default function GestaoPatrimonial() {
         const ultimo = histDoBem[histDoBem.length - 1];
 
         if (bem.tipo === 'liquidez') {
-          // Liquidez: usa o valor atual da Gestão de Capital para o mês corrente
           const valorMercado = liquidezPessoa(ultimoCapital, bem.pessoa);
           const dividas = bem.dividas_vinculadas || 0;
-          toCreate.push({
-            empresa_id: bem.empresa_id || empresaId || undefined,
-            bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
-            mes_referencia: mesAtual, valor_mercado: valorMercado,
-            dividas_vinculadas: dividas, valor_liquido: valorMercado - dividas, origem: 'liquidez',
-          });
+          const temAtual = histDoBem.some((h) => h.mes_referencia === mesAtual);
+          if (!temAtual) {
+            toCreate.push({
+              empresa_id: bem.empresa_id || empresaId || undefined,
+              bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
+              mes_referencia: mesAtual, valor_mercado: valorMercado,
+              dividas_vinculadas: dividas, valor_liquido: valorMercado - dividas, origem: 'liquidez',
+            });
+          }
         } else {
-          // Móvel/Imóvel: replica o último valor até o mês corrente
           const base = ultimo || { valor_mercado: bem.valor_mercado, dividas_vinculadas: bem.dividas_vinculadas, valor_liquido: bem.valor_liquido };
           let cursor = ultimo ? nextMonthKey(ultimo.mes_referencia) : bem.mes_referencia;
           while (cursor && cursor <= mesAtual) {
@@ -125,7 +207,6 @@ export default function GestaoPatrimonial() {
         toast({ description: 'Nenhum registro a apurar. Tudo já está atualizado.' });
       } else {
         await base44.entities.HistoricoBem.bulkCreate(toCreate);
-        // Atualiza mes_referencia dos bens móveis/imóveis para o mês corrente
         const updates = ativos
           .filter((b) => b.tipo !== 'liquidez' && b.mes_referencia !== mesAtual)
           .map((b) => ({ id: b.id, mes_referencia: mesAtual }));
@@ -138,6 +219,27 @@ export default function GestaoPatrimonial() {
       toast({ variant: 'destructive', description: 'Erro na apuração: ' + (e.message || e) });
     } finally {
       setApurando(false);
+    }
+  };
+
+  const handleExcluir = async () => {
+    if (!bemExcluir) return;
+    setExcluindo(true);
+    try {
+      // Exclui históricos vinculados e o bem
+      const histDoBem = historicos.filter((h) => h.bem_id === bemExcluir.id);
+      if (histDoBem.length) {
+        await base44.entities.HistoricoBem.deleteMany({ bem_id: bemExcluir.id });
+      }
+      await base44.entities.BemPatrimonial.delete(bemExcluir.id);
+      toast({ description: 'Bem excluído com sucesso.' });
+      setBemExcluir(null);
+      await carregar();
+    } catch (e) {
+      console.error(e);
+      toast({ variant: 'destructive', description: 'Erro ao excluir: ' + (e.message || e) });
+    } finally {
+      setExcluindo(false);
     }
   };
 
@@ -203,8 +305,8 @@ export default function GestaoPatrimonial() {
         </div>
       </div>
 
-      {/* Filtro */}
-      <div className="flex items-center justify-between mb-4">
+      {/* Filtros */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="w-48">
           <Select value={pessoaFiltro} onValueChange={setPessoaFiltro}>
             <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
@@ -215,6 +317,19 @@ export default function GestaoPatrimonial() {
             </SelectContent>
           </Select>
         </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-500">Período:</span>
+          <div className="w-44">
+            <Select value={String(periodo)} onValueChange={(v) => setPeriodo(Number(v))}>
+              <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PERIODOS.map((p) => (
+                  <SelectItem key={p.value} value={String(p.value)}>{p.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
 
       {loading ? (
@@ -223,41 +338,52 @@ export default function GestaoPatrimonial() {
         </div>
       ) : (
         <div className="space-y-6">
-          {TIPOS_ORDEM.map((tipo) => {
-            const lista = bensPorTipo[tipo] || [];
-            if (lista.length === 0) return null;
-            const totalTipo = lista.reduce((s, b) => s + (b.valor_liquido || 0), 0);
-            return (
-              <div key={tipo} className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    Bens {TIPO_LABELS[tipo]}s
-                    {tipo === 'liquidez' && <span className="text-xs font-normal text-slate-400 ml-2">(origem: Gestão de Capital)</span>}
-                  </h3>
-                  <span className="text-sm font-bold text-slate-800 tabular-nums">{money(totalTipo)}</span>
+          {/* Lista de bens (cards) */}
+          <div className="space-y-6">
+            {TIPOS_ORDEM.map((tipo) => {
+              const lista = bensPorTipo[tipo] || [];
+              if (lista.length === 0) return null;
+              const totalTipo = lista.reduce((s, b) => s + (b.valor_liquido || 0), 0);
+              return (
+                <div key={tipo} className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-slate-700">
+                      Bens {TIPO_LABELS[tipo]}s
+                      {tipo === 'liquidez' && <span className="text-xs font-normal text-slate-400 ml-2">(origem: Gestão de Capital)</span>}
+                    </h3>
+                    <span className="text-sm font-bold text-slate-800 tabular-nums">{money(totalTipo)}</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {lista.map((bem) => (
+                      <BemCard
+                        key={bem.id}
+                        bem={bem}
+                        historicos={historicos}
+                        ocultar={ocultar}
+                        onEdit={(b) => { setEditBem(b); setFormOpen(true); }}
+                        onDelete={(b) => setBemExcluir(b)}
+                        onVender={(b) => { setBemVender(b); setVenderOpen(true); }}
+                        podeGerenciar={podeGerenciar}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {lista.map((bem) => (
-                    <BemCard
-                      key={bem.id}
-                      bem={bem}
-                      historicos={historicos}
-                      ocultar={ocultar}
-                      onEdit={(b) => { setEditBem(b); setFormOpen(true); }}
-                      podeGerenciar={podeGerenciar}
-                    />
-                  ))}
-                </div>
+              );
+            })}
+            {bensFiltrados.length === 0 && (
+              <div className="text-center py-16">
+                <Landmark className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-400 text-sm">Nenhum bem cadastrado{pessoaFiltro !== 'todas' ? ` para ${PESSOA_LABELS[pessoaFiltro]}` : ''}.</p>
+                <p className="text-slate-400 text-xs mt-1">Clique em "Incluir Bem" para começar.</p>
               </div>
-            );
-          })}
-          {bensFiltrados.length === 0 && (
-            <div className="text-center py-16">
-              <Landmark className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-400 text-sm">Nenhum bem cadastrado{pessoaFiltro !== 'todas' ? ` para ${PESSOA_LABELS[pessoaFiltro]}` : ''}.</p>
-              <p className="text-slate-400 text-xs mt-1">Clique em "Incluir Bem" para começar.</p>
-            </div>
-          )}
+            )}
+          </div>
+
+          {/* Tabelas-matriz (PF/PJ) por mês */}
+          <BensMatrixTable bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
+
+          {/* Gráfico de evolução de todos os bens */}
+          <EvolucaoTodosBensChart bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
         </div>
       )}
 
@@ -269,6 +395,37 @@ export default function GestaoPatrimonial() {
         editBem={editBem}
         capitais={capitais}
       />
+
+      <VenderBemDialog
+        open={venderOpen}
+        onOpenChange={(v) => { setVenderOpen(v); if (!v) setBemVender(null); }}
+        onSaved={carregar}
+        bem={bemVender}
+        empresaId={empresaId}
+      />
+
+      <AlertDialog open={!!bemExcluir} onOpenChange={(v) => { if (!v) setBemExcluir(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir bem</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o bem "{bemExcluir?.nome}"? Esta ação removerá também todo o
+              histórico de evolução vinculado e não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleExcluir(); }}
+              disabled={excluindo}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {excluindo ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -74,6 +74,19 @@ export default function BemPatrimonialFormDialog({ open, onOpenChange, onSaved, 
       let bem;
       if (editBem) {
         bem = await base44.entities.BemPatrimonial.update(editBem.id, payload);
+        // Se a pessoa foi alterada, atualiza o histórico vinculado
+        if (editBem.pessoa && editBem.pessoa !== form.pessoa) {
+          try {
+            const histDoBem = await base44.entities.HistoricoBem.filter({ bem_id: editBem.id }, '-mes_referencia', 500);
+            if (histDoBem && histDoBem.length) {
+              await base44.entities.HistoricoBem.bulkUpdate(
+                histDoBem.map((h) => ({ id: h.id, pessoa: form.pessoa }))
+              );
+            }
+          } catch (err) {
+            console.error('Erro ao atualizar pessoa no histórico:', err);
+          }
+        }
       } else {
         bem = await base44.entities.BemPatrimonial.create(payload);
       }
@@ -110,7 +123,7 @@ export default function BemPatrimonialFormDialog({ open, onOpenChange, onSaved, 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Pessoa *</Label>
-              <Select value={form.pessoa} onValueChange={(v) => setForm((f) => ({ ...f, pessoa: v }))} disabled={!!editBem}>
+              <Select value={form.pessoa} onValueChange={(v) => setForm((f) => ({ ...f, pessoa: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(PESSOA_LABELS).map(([k, v]) => (
