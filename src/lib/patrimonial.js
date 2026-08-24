@@ -76,8 +76,8 @@ export function valorBemNoMes(bem, historicos, mesKey) {
   if (!bem) return null;
   // Bem vendido: só apresenta até o mês da venda
   if (bem.vendido && bem.mes_venda && mesKey > bem.mes_venda) return null;
-  // Bem ainda não existia neste mês
-  if (bem.mes_referencia && mesKey < bem.mes_referencia) return null;
+  // Procura histórico no mês ou no mais próximo anterior ao mês consultado;
+  // se não houver, propaga o valor atual do bem retroativamente.
   const histDoBem = (historicos || [])
     .filter((h) => h.bem_id === bem.id && (h.mes_referencia || '') <= mesKey)
     .sort((a, b) => (b.mes_referencia || '').localeCompare(a.mes_referencia || ''));

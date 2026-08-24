@@ -419,8 +419,8 @@ export default function GestaoPatrimonial() {
           {/* Tabelas-matriz (PF/PJ) por mês */}
           <BensMatrixTable bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
 
-          {/* Gráfico de evolução de todos os bens (do mês de aquisição mais antigo ao atual) */}
-          <EvolucaoTodosBensChart bens={bensParaMatriz} historicos={historicos} ocultar={ocultar} />
+          {/* Gráfico de evolução de todos os bens (mesmo período das tabelas) */}
+          <EvolucaoTodosBensChart bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
         </div>
       )}
 

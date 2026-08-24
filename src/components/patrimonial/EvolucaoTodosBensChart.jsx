@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/format';
-import { monthLabel, monthRangeBetween, valorBemNoMes, currentMonthKey } from '@/lib/patrimonial';
+import { monthLabel, valorBemNoMes } from '@/lib/patrimonial';
 
 const CORES = [
   '#E07B39', '#1B3A5C', '#10b981', '#6366f1', '#eab308',
@@ -9,14 +9,7 @@ const CORES = [
   '#84cc16', '#f43f5e', '#06b6d4', '#a855f7',
 ];
 
-export default function EvolucaoTodosBensChart({ bens, historicos, ocultar }) {
-  // O gráfico cobre desde o mês de aquisição mais antigo até o mês corrente,
-  // garantindo que bens antigos (ex.: adquiridos em 03/2024) apareçam desde a origem.
-  const meses = useMemo(() => {
-    const inicios = bens.map((b) => b.mes_referencia).filter(Boolean).sort();
-    const inicio = inicios[0] || currentMonthKey();
-    return monthRangeBetween(inicio, currentMonthKey());
-  }, [bens]);
+export default function EvolucaoTodosBensChart({ bens, historicos, meses, ocultar }) {
 
   const data = useMemo(() => {
     return meses.map((m) => {
