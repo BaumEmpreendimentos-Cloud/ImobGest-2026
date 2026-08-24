@@ -23,6 +23,7 @@ const navGroups = [
       { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
       { label: 'Estoque', path: '/estoque', icon: Boxes },
+      { label: 'Orçamentos', path: '/orcamento-projeto', icon: Calculator },
       { label: 'Comunicação', path: '/comunicacao', icon: MessageSquare },
     ]
   },
@@ -52,7 +53,6 @@ const navGroups = [
       { label: 'Índices', path: '/indices', icon: TrendingUp },
       { label: 'Agenda', path: '/agenda', icon: Calendar },
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
-      { label: 'Orçamento de Projeto', path: '/orcamento-projeto', icon: Calculator },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
     ]
