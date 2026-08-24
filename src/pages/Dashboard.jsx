@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Building2, TrendingDown, TrendingUp, Wallet, Receipt } from 'lucide-react';
+import { Building2, TrendingDown, TrendingUp, Wallet, Receipt, Eye, EyeOff } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { monthLabel, toMonthKey } from '@/lib/fluxoCaixa';
@@ -21,6 +21,7 @@ export default function Dashboard() {
 
   const [empreendimentoSel, setEmpreendimentoSel] = useState('all');
   const [mesSelecionado, setMesSelecionado] = useState(currentMonthKey);
+  const [ocultarValores, setOcultarValores] = useState(false);
 
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
@@ -151,13 +152,22 @@ export default function Dashboard() {
           <div className="w-[160px]">
             <MonthPicker value={mesSelecionado} onChange={setMesSelecionado} />
           </div>
+          <button
+            type="button"
+            onClick={() => setOcultarValores((v) => !v)}
+            className="h-9 w-9 inline-flex items-center justify-center rounded-md border border-input bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            title={ocultarValores ? 'Mostrar valores' : 'Ocultar valores'}
+            aria-label={ocultarValores ? 'Mostrar valores' : 'Ocultar valores'}
+          >
+            {ocultarValores ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         {kpis.map((kpi) => (
-          <KpiCard key={kpi.label} {...kpi} />
+          <KpiCard key={kpi.label} {...kpi} hidden={ocultarValores} />
         ))}
       </div>
 
@@ -168,6 +178,7 @@ export default function Dashboard() {
             lancamentos={lancamentos}
             mesSelecionado={mesSelecionado}
             empreendimentoId={empreendimentoSel === 'all' ? null : empreendimentoSel}
+            hidden={ocultarValores}
           />
         </div>
         <div className="lg:col-span-1">

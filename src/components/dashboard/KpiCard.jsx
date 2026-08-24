@@ -2,9 +2,10 @@ import React from 'react';
 import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function KpiCard({ label, value, sub, icon: Icon, iconColor, iconBg, trend, loading }) {
+export default function KpiCard({ label, value, sub, icon: Icon, iconColor, iconBg, trend, loading, hidden }) {
   const hasTrend = trend != null && !isNaN(trend);
   const up = hasTrend && trend >= 0;
+  const displayValue = hidden ? '•••••' : value;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow">
@@ -25,7 +26,7 @@ export default function KpiCard({ label, value, sub, icon: Icon, iconColor, icon
         )}
       </div>
       <p className="text-2xl font-bold text-slate-800 truncate">
-        {loading ? <span className="inline-block w-20 h-6 bg-slate-100 rounded animate-pulse" /> : value}
+        {loading ? <span className="inline-block w-20 h-6 bg-slate-100 rounded animate-pulse" /> : displayValue}
       </p>
       <p className="text-sm text-slate-600 mt-0.5 font-medium">{label}</p>
       {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}

@@ -5,7 +5,7 @@ import {
 import { formatCurrency } from '@/lib/format';
 import { monthLabel, toMonthKey, buildMonthRange } from '@/lib/fluxoCaixa';
 
-export default function ResumoFinanceiroChart({ lancamentos, mesSelecionado, empreendimentoId }) {
+export default function ResumoFinanceiroChart({ lancamentos, mesSelecionado, empreendimentoId, hidden }) {
   const data = useMemo(() => {
     const [y, m] = mesSelecionado.split('-').map(Number);
     const end = new Date(y, m - 1, 1);
@@ -53,16 +53,18 @@ export default function ResumoFinanceiroChart({ lancamentos, mesSelecionado, emp
               axisLine={false}
               tickLine={false}
               width={70}
-              tickFormatter={(v) => {
+              tickFormatter={(v) => hidden ? '•••' : (() => {
                 if (v >= 1000000) return `R$ ${(v / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}M`;
                 if (v >= 1000) return `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}k`;
                 return `R$ ${v}`;
-              }}
+              })()}
             />
+            {!hidden && (
             <Tooltip
               formatter={(v) => formatCurrency(v)}
               contentStyle={{ borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '12px' }}
             />
+            )}
             <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} iconType="line" />
             <Line type="monotone" dataKey="Custo" name="Custo real" stroke="#E07B39" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
             <Line type="monotone" dataKey="Receita" name="Receita faturada" stroke="#1B3A5C" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
