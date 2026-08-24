@@ -3,7 +3,7 @@
 const TODAS_AS_PAGINAS = [
   '/', '/dashboard', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
-  '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/importar-lancamentos', '/importar-notas',
+  '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/gestao-patrimonial', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital',
   '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos',
   '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
@@ -63,6 +63,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/financeiro', label: 'Lançamentos' },
   { path: '/fluxo-caixa', label: 'Fluxo de Caixa' },
   { path: '/gestao-capital', label: 'Gestão de Capital' },
+  { path: '/gestao-patrimonial', label: 'Gestão Patrimonial' },
   { path: '/importar-lancamentos', label: 'Importar Lançamentos' },
   { path: '/importacoes', label: 'Importações' },
   { path: '/importar-notas', label: 'Importar NF-e' },

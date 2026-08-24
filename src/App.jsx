@@ -21,6 +21,7 @@ import Parcelas from './pages/Parcelas';
 import Financeiro from './pages/Financeiro';
 import FluxoCaixa from './pages/FluxoCaixa';
 import GestaoCapital from './pages/GestaoCapital';
+import GestaoPatrimonial from './pages/GestaoPatrimonial';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
 import Relatorios from './pages/Relatorios';
@@ -117,6 +118,7 @@ const AuthenticatedApp = () => {
         <Route path="/financeiro" element={<Financeiro />} />
         <Route path="/fluxo-caixa" element={<FluxoCaixa />} />
         <Route path="/gestao-capital" element={<GestaoCapital />} />
+        <Route path="/gestao-patrimonial" element={<GestaoPatrimonial />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/relatorios" element={<Relatorios />} />

@@ -5,8 +5,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import MoneyInput from '@/components/ui/money-input';
-import { Loader2 } from 'lucide-react';
+import { Loader2, User, Building } from 'lucide-react';
+import { formatCurrency } from '@/lib/format';
 
 function todayISO() {
   const d = new Date();
@@ -20,6 +22,13 @@ const emptyForm = {
   saldo_conta: 0,
   saldo_renda_fixa: 0,
   saldo_renda_variavel: 0,
+  saldo_conta_pf: 0,
+  saldo_conta_pj: 0,
+  saldo_renda_fixa_pf: 0,
+  saldo_renda_fixa_pj: 0,
+  saldo_renda_variavel_pf: 0,
+  saldo_renda_variavel_pj: 0,
+  detalhado_pessoa: false,
   comentario: '',
 };
 
@@ -35,6 +44,13 @@ export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresa
           saldo_conta: editRecord.saldo_conta || 0,
           saldo_renda_fixa: editRecord.saldo_renda_fixa || 0,
           saldo_renda_variavel: editRecord.saldo_renda_variavel || 0,
+          saldo_conta_pf: editRecord.saldo_conta_pf || 0,
+          saldo_conta_pj: editRecord.saldo_conta_pj || 0,
+          saldo_renda_fixa_pf: editRecord.saldo_renda_fixa_pf || 0,
+          saldo_renda_fixa_pj: editRecord.saldo_renda_fixa_pj || 0,
+          saldo_renda_variavel_pf: editRecord.saldo_renda_variavel_pf || 0,
+          saldo_renda_variavel_pj: editRecord.saldo_renda_variavel_pj || 0,
+          detalhado_pessoa: editRecord.detalhado_pessoa || false,
           comentario: editRecord.comentario || '',
         });
       } else {
@@ -42,6 +58,15 @@ export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresa
       }
     }
   }, [open, editRecord]);
+
+  // Quando detalhado, recalcula os totais a partir de PF/PJ
+  const setSplit = (campo, pessoa, valor) => {
+    setForm((f) => {
+      const next = { ...f, [`saldo_${campo}_${pessoa}`]: valor };
+      next[`saldo_${campo}`] = (next[`saldo_${campo}_pf`] || 0) + (next[`saldo_${campo}_pj`] || 0);
+      return next;
+    });
+  };
 
   const handleSave = async () => {
     if (!form.data_referencia) return;
@@ -84,18 +109,53 @@ export default function CapitalFormDialog({ open, onOpenChange, onSaved, empresa
               onChange={(e) => setForm((f) => ({ ...f, data_referencia: e.target.value }))}
             />
           </div>
-          <div>
-            <Label>Saldo em Conta (R$) *</Label>
-            <MoneyInput value={form.saldo_conta} onChange={(v) => setForm((f) => ({ ...f, saldo_conta: v }))} />
+          <div className="flex items-center justify-between bg-slate-50 rounded-md p-3">
+            <div>
+              <p className="text-sm font-medium text-slate-700">Detalhar por Pessoa</p>
+              <p className="text-[11px] text-slate-400">Individualizar valores por Pessoa Física/Jurídica (integração patrimonial)</p>
+            </div>
+            <Switch checked={form.detalhado_pessoa} onCheckedChange={(v) => setForm((f) => ({ ...f, detalhado_pessoa: v }))} />
           </div>
-          <div>
-            <Label>Saldo em Aplicações de Renda Fixa (R$) *</Label>
-            <MoneyInput value={form.saldo_renda_fixa} onChange={(v) => setForm((f) => ({ ...f, saldo_renda_fixa: v }))} />
-          </div>
-          <div>
-            <Label>Saldo em Aplicações de Renda Variável (R$) *</Label>
-            <MoneyInput value={form.saldo_renda_variavel} onChange={(v) => setForm((f) => ({ ...f, saldo_renda_variavel: v }))} />
-          </div>
+
+          {form.detalhado_pessoa ? (
+            <div className="space-y-4 border border-slate-200 rounded-md p-3 bg-slate-50/50">
+              {[
+                { key: 'conta', label: 'Saldo em Conta' },
+                { key: 'renda_fixa', label: 'Renda Fixa' },
+                { key: 'renda_variavel', label: 'Renda Variável' },
+              ].map((cat) => (
+                <div key={cat.key}>
+                  <p className="text-xs font-semibold text-slate-600 mb-1.5">{cat.label} (R$)</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-slate-400 flex items-center gap-1 mb-0.5"><User className="w-3 h-3" /> Física</label>
+                      <MoneyInput value={form[`saldo_${cat.key}_pf`]} onChange={(v) => setSplit(cat.key, 'pf', v)} />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 flex items-center gap-1 mb-0.5"><Building className="w-3 h-3" /> Jurídica</label>
+                      <MoneyInput value={form[`saldo_${cat.key}_pj`]} onChange={(v) => setSplit(cat.key, 'pj', v)} />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1 text-right">Total: {formatCurrency(form[`saldo_${cat.key}`] || 0)}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div>
+                <Label>Saldo em Conta (R$) *</Label>
+                <MoneyInput value={form.saldo_conta} onChange={(v) => setForm((f) => ({ ...f, saldo_conta: v }))} />
+              </div>
+              <div>
+                <Label>Saldo em Aplicações de Renda Fixa (R$) *</Label>
+                <MoneyInput value={form.saldo_renda_fixa} onChange={(v) => setForm((f) => ({ ...f, saldo_renda_fixa: v }))} />
+              </div>
+              <div>
+                <Label>Saldo em Aplicações de Renda Variável (R$) *</Label>
+                <MoneyInput value={form.saldo_renda_variavel} onChange={(v) => setForm((f) => ({ ...f, saldo_renda_variavel: v }))} />
+              </div>
+            </>
+          )}
           <div>
             <Label>Comentário</Label>
             <Textarea

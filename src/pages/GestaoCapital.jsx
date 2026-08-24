@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil, PieChart } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import CapitalFormDialog from '@/components/gestaoCapital/CapitalFormDialog';
 import ComentarioFormDialog from '@/components/gestaoCapital/ComentarioFormDialog';
 import EvolucaoCapitalChart from '@/components/gestaoCapital/EvolucaoCapitalChart';
@@ -12,6 +13,7 @@ import PrintButton from '@/components/PrintButton';
 
 export default function GestaoCapital() {
   const contentRef = useRef(null);
+  const navigate = useNavigate();
   const { user } = useAuth();
   const podeGerenciar = user?.role === 'admin' || user?.role === 'gestor';
   const empresaId = user?.empresa_id;
@@ -118,6 +120,11 @@ export default function GestaoCapital() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          {podeGerenciar && (
+            <Button onClick={() => navigate('/gestao-patrimonial')} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+              <PieChart className="w-4 h-4 mr-1" /> Gestão Patrimonial
+            </Button>
+          )}
           <PrintButton contentRef={contentRef} title="Gestão de Capital" />
           <Button onClick={() => setOcultarValores((v) => !v)} variant="outline" size="sm" className="border-slate-300 text-slate-500 hover:bg-slate-100">
             {ocultarValores ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}

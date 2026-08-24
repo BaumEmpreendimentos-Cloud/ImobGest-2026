@@ -26,6 +26,41 @@
       "title": "Saldo em Aplica\u00e7\u00f5es de Renda Vari\u00e1vel",
       "default": 0
     },
+    "saldo_conta_pf": {
+      "type": "number",
+      "title": "Saldo em Conta - Pessoa F\u00edsica",
+      "default": 0
+    },
+    "saldo_conta_pj": {
+      "type": "number",
+      "title": "Saldo em Conta - Pessoa Jur\u00eddica",
+      "default": 0
+    },
+    "saldo_renda_fixa_pf": {
+      "type": "number",
+      "title": "Renda Fixa - Pessoa F\u00edsica",
+      "default": 0
+    },
+    "saldo_renda_fixa_pj": {
+      "type": "number",
+      "title": "Renda Fixa - Pessoa Jur\u00eddica",
+      "default": 0
+    },
+    "saldo_renda_variavel_pf": {
+      "type": "number",
+      "title": "Renda Vari\u00e1vel - Pessoa F\u00edsica",
+      "default": 0
+    },
+    "saldo_renda_variavel_pj": {
+      "type": "number",
+      "title": "Renda Vari\u00e1vel - Pessoa Jur\u00eddica",
+      "default": 0
+    },
+    "detalhado_pessoa": {
+      "type": "boolean",
+      "default": false,
+      "title": "Detalhado por Pessoa"
+    },
     "comentario": {
       "type": "string",
       "title": "Coment\u00e1rio"

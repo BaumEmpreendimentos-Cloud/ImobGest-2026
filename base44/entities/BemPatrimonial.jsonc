@@ -1,0 +1,143 @@
+{
+  "name": "BemPatrimonial",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "pessoa": {
+      "type": "string",
+      "enum": [
+        "fisica",
+        "juridica"
+      ],
+      "title": "Pessoa"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "movel",
+        "imovel",
+        "liquidez"
+      ],
+      "title": "Tipo"
+    },
+    "nome": {
+      "type": "string",
+      "title": "Bem"
+    },
+    "mes_referencia": {
+      "type": "string",
+      "title": "M\u00eas de Refer\u00eancia (YYYY-MM)"
+    },
+    "valor_mercado": {
+      "type": "number",
+      "title": "Valor de Mercado",
+      "default": 0
+    },
+    "dividas_vinculadas": {
+      "type": "number",
+      "title": "D\u00edvidas Vinculadas",
+      "default": 0
+    },
+    "valor_liquido": {
+      "type": "number",
+      "title": "Valor L\u00edquido",
+      "default": 0
+    },
+    "comentarios": {
+      "type": "string",
+      "title": "Coment\u00e1rios"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativo"
+    }
+  },
+  "required": [
+    "pessoa",
+    "tipo",
+    "nome",
+    "mes_referencia"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

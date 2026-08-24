@@ -1,0 +1,146 @@
+{
+  "name": "HistoricoBem",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "bem_id": {
+      "type": "string",
+      "title": "Bem"
+    },
+    "pessoa": {
+      "type": "string",
+      "enum": [
+        "fisica",
+        "juridica"
+      ],
+      "title": "Pessoa"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "movel",
+        "imovel",
+        "liquidez"
+      ],
+      "title": "Tipo"
+    },
+    "bem_nome": {
+      "type": "string",
+      "title": "Nome do Bem"
+    },
+    "mes_referencia": {
+      "type": "string",
+      "title": "M\u00eas de Refer\u00eancia (YYYY-MM)"
+    },
+    "valor_mercado": {
+      "type": "number",
+      "title": "Valor de Mercado",
+      "default": 0
+    },
+    "dividas_vinculadas": {
+      "type": "number",
+      "title": "D\u00edvidas Vinculadas",
+      "default": 0
+    },
+    "valor_liquido": {
+      "type": "number",
+      "title": "Valor L\u00edquido",
+      "default": 0
+    },
+    "origem": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "apuracao",
+        "liquidez"
+      ],
+      "default": "manual",
+      "title": "Origem"
+    }
+  },
+  "required": [
+    "bem_id",
+    "mes_referencia"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.empresa_id": null
+            }
+          ]
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    }
+  }
+}

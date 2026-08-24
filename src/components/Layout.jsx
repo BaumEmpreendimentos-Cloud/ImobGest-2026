@@ -12,7 +12,7 @@ import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
   BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package, Calculator,
-  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare
+  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare, PieChart
 } from 'lucide-react';
 import NotificacaoBadge from './comunicacao/NotificacaoBadge';
 
@@ -42,6 +42,7 @@ const navGroups = [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
       { label: 'Gestão de Capital', path: '/gestao-capital', icon: Landmark },
+      { label: 'Gestão Patrimonial', path: '/gestao-patrimonial', icon: PieChart },
       { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
       { label: 'Relatório de Custos', path: '/relatorio-custos', icon: BarChart3 },
     ]
