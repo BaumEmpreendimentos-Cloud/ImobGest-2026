@@ -72,42 +72,77 @@ export default function GestaoPatrimonial() {
     }
   };
 
-  // Sincroniza bens de liquidez com a Gestão de Capital ao abrir a tela (item 6)
+  // Sincroniza bens de liquidez com TODOS os lançamentos da Gestão de Capital,
+  // criando/atualizando histórico mês a mês para cada capital registrado.
   const sincronizarLiquidez = async (data) => {
     if (syncedRef.current) return;
     syncedRef.current = true;
-    const capital = (data.capitais || [])[0] || null;
+    const caps = (data.capitais || [])
+      .filter((c) => c.data_referencia)
+      .sort((a, b) => (a.data_referencia || '').localeCompare(b.data_referencia || ''));
     const ativos = (data.bens || []).filter(
       (b) => b.ativo !== false && b.tipo === 'liquidez' && !b.vendido
     );
-    if (!capital || ativos.length === 0) return;
+    if (caps.length === 0 || ativos.length === 0) return;
+
+    // Capital mais recente para atualizar o valor corrente do bem
+    const capitalRecente = caps[caps.length - 1];
     const mesAtual = currentMonthKey();
-    const updates = [];
-    const histToCreate = [];
-    ativos.forEach((bem) => {
-      const novoValor = liquidezPessoa(capital, bem.pessoa);
-      const novoLiquido = novoValor - (bem.dividas_vinculadas || 0);
-      if (novoValor !== (bem.valor_mercado || 0)) {
-        updates.push({ id: bem.id, valor_mercado: novoValor, valor_liquido: novoLiquido });
-      }
-      const temAtual = (data.historicos || []).some(
-        (h) => h.bem_id === bem.id && h.mes_referencia === mesAtual
-      );
-      if (!temAtual) {
-        histToCreate.push({
-          empresa_id: bem.empresa_id || empresaId || undefined,
-          bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
-          mes_referencia: mesAtual, valor_mercado: novoValor,
-          dividas_vinculadas: bem.dividas_vinculadas || 0,
-          valor_liquido: novoLiquido, origem: 'liquidez',
-        });
+
+    // Mapa mes -> capital (YYYY-MM a partir de data_referencia)
+    const capsPorMes = {};
+    caps.forEach((c) => {
+      const mes = String(c.data_referencia).slice(0, 7);
+      // Mantém o mais recente dentro do mesmo mês
+      if (!capsPorMes[mes] || (c.data_referencia || '') > (capsPorMes[mes].data_referencia || '')) {
+        capsPorMes[mes] = c;
       }
     });
+
+    const histToCreate = [];
+    const histToUpdate = [];
+    const bemUpdates = [];
+
+    ativos.forEach((bem) => {
+      Object.entries(capsPorMes).forEach(([mes, capital]) => {
+        if (bem.mes_referencia && mes < bem.mes_referencia) return;
+        if (bem.vendido && bem.mes_venda && mes > bem.mes_venda) return;
+        const novoValor = liquidezPessoa(capital, bem.pessoa);
+        const novoLiquido = novoValor - (bem.dividas_vinculadas || 0);
+        const existente = (data.historicos || []).find(
+          (h) => h.bem_id === bem.id && h.mes_referencia === mes
+        );
+        if (existente) {
+          if (existente.origem === 'liquidez' && existente.valor_liquido !== novoLiquido) {
+            histToUpdate.push({ id: existente.id, valor_mercado: novoValor, valor_liquido: novoLiquido });
+          }
+        } else {
+          histToCreate.push({
+            empresa_id: bem.empresa_id || empresaId || undefined,
+            bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
+            mes_referencia: mes, valor_mercado: novoValor,
+            dividas_vinculadas: bem.dividas_vinculadas || 0,
+            valor_liquido: novoLiquido, origem: 'liquidez',
+          });
+        }
+      });
+
+      // Atualiza valor corrente do bem com o capital mais recente
+      const valorRecente = liquidezPessoa(capitalRecente, bem.pessoa);
+      const liquidoRecente = valorRecente - (bem.dividas_vinculadas || 0);
+      if (valorRecente !== (bem.valor_mercado || 0)) {
+        bemUpdates.push({ id: bem.id, valor_mercado: valorRecente, valor_liquido: liquidoRecente });
+      }
+    });
+
     try {
-      if (updates.length) await base44.entities.BemPatrimonial.bulkUpdate(updates);
       if (histToCreate.length) await base44.entities.HistoricoBem.bulkCreate(histToCreate);
-      if (updates.length || histToCreate.length) {
-        toast({ description: `Liquidez sincronizada com a Gestão de Capital (${updates.length} bens atualizados).` });
+      if (histToUpdate.length) await base44.entities.HistoricoBem.bulkUpdate(histToUpdate);
+      if (bemUpdates.length) await base44.entities.BemPatrimonial.bulkUpdate(bemUpdates);
+      if (histToCreate.length || histToUpdate.length || bemUpdates.length) {
+        toast({
+          description: `Liquidez sincronizada com a Gestão de Capital: ${histToCreate.length} registros criados, ${histToUpdate.length} atualizados.`,
+        });
         await carregar();
       }
     } catch (e) {
@@ -178,14 +213,16 @@ export default function GestaoPatrimonial() {
         if (bem.tipo === 'liquidez') {
           const valorMercado = liquidezPessoa(ultimoCapital, bem.pessoa);
           const dividas = bem.dividas_vinculadas || 0;
-          const temAtual = histDoBem.some((h) => h.mes_referencia === mesAtual);
-          if (!temAtual) {
+          // Preenche do mês seguinte ao último histórico até o mês corrente
+          let cursor = ultimo ? nextMonthKey(ultimo.mes_referencia) : (bem.mes_referencia || mesAtual);
+          while (cursor && cursor <= mesAtual) {
             toCreate.push({
               empresa_id: bem.empresa_id || empresaId || undefined,
               bem_id: bem.id, pessoa: bem.pessoa, tipo: bem.tipo, bem_nome: bem.nome,
-              mes_referencia: mesAtual, valor_mercado: valorMercado,
+              mes_referencia: cursor, valor_mercado: valorMercado,
               dividas_vinculadas: dividas, valor_liquido: valorMercado - dividas, origem: 'liquidez',
             });
+            cursor = nextMonthKey(cursor);
           }
         } else {
           const base = ultimo || { valor_mercado: bem.valor_mercado, dividas_vinculadas: bem.dividas_vinculadas, valor_liquido: bem.valor_liquido };
@@ -382,8 +419,8 @@ export default function GestaoPatrimonial() {
           {/* Tabelas-matriz (PF/PJ) por mês */}
           <BensMatrixTable bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
 
-          {/* Gráfico de evolução de todos os bens */}
-          <EvolucaoTodosBensChart bens={bensParaMatriz} historicos={historicos} meses={meses} ocultar={ocultar} />
+          {/* Gráfico de evolução de todos os bens (do mês de aquisição mais antigo ao atual) */}
+          <EvolucaoTodosBensChart bens={bensParaMatriz} historicos={historicos} ocultar={ocultar} />
         </div>
       )}
 

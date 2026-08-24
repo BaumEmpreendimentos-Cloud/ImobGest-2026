@@ -56,6 +56,20 @@ export function liquidezPessoa(capital, pessoa) {
        + Number(capital.saldo_renda_variavel || 0);
 }
 
+// Gera todos os meses entre startKey e endKey (inclusive).
+export function monthRangeBetween(startKey, endKey) {
+  if (!startKey || !endKey || startKey > endKey) return [];
+  const months = [];
+  let [y, m] = startKey.split('-').map(Number);
+  const [ey, em] = endKey.split('-').map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    months.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return months;
+}
+
 // Resolve o valor líquido de um bem em um mês específico a partir do histórico.
 // Retorna null quando o bem ainda não existia ou já havia sido vendido.
 export function valorBemNoMes(bem, historicos, mesKey) {

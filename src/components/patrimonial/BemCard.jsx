@@ -60,7 +60,7 @@ export default function BemCard({ bem, historicos, ocultar, onEdit, onDelete, on
         <p className="text-[10px] text-slate-400 mb-1 flex items-center gap-1">
           <TrendingUp className="w-3 h-3" /> Evolução ({histDoBem.length} meses)
         </p>
-        <EvolucaoBemChart historicos={histDoBem} ocultar={ocultar} />
+        <EvolucaoBemChart bem={bem} historicos={historicos} ocultar={ocultar} />
       </div>
     </div>
   );
