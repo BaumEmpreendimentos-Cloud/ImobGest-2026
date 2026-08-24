@@ -1,7 +1,7 @@
 // Controle de acesso multi-empresa: perfis hierárquicos + páginas liberadas
 
 const TODAS_AS_PAGINAS = [
-  '/', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
+  '/', '/dashboard', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital',
@@ -15,7 +15,7 @@ const TODAS_AS_PAGINAS = [
 const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados' && p !== '/gestao-assinaturas');
 
 const PAGES_USUARIO = [
-  '/', '/empreendimentos', '/empreendimentos/:id', '/estoque',
+  '/', '/dashboard', '/empreendimentos', '/empreendimentos/:id', '/estoque',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto',
@@ -24,11 +24,11 @@ const PAGES_USUARIO = [
 
 // corretor: núcleo comercial
 const PAGES_CORRETOR = [
-  '/', '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato', '/compradores', '/comunicacao'
+  '/', '/dashboard', '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato', '/compradores', '/comunicacao'
 ];
 
 const PAGES_FINANCEIRO = [
-  '/', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
+  '/', '/dashboard', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda',
   '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/materiais', '/comunicacao'
 ];
@@ -112,10 +112,8 @@ export function getAccessiblePaths(user) {
 // e corretores (sem acesso ao financeiro) caem no Estoque.
 export function getHomePage(user) {
   const role = user?.role || 'usuario';
-  if (role === 'admin') return '/dashboard';
-  if (role === 'gestor') return '/relatorios';
   if (role === 'corretor') return '/estoque';
-  return '/financeiro';
+  return '/dashboard';
 }
 
 export function isNavItemVisible(user, path) {
