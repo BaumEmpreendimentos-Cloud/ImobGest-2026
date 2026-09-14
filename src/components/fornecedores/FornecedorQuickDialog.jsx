@@ -9,8 +9,16 @@ import { Loader2 } from 'lucide-react';
 
 const emptyForm = {
   nome: '', cnpj: '', email: '', telefone: '', categoria_servico: 'construcao',
+  regime_tributario: 'simples_nacional_normal', gera_credito_fiscal: false,
   endereco: '', cidade: '', estado: '', contato_responsavel: ''
 };
+
+const REGIMES = [
+  { value: 'simples_nacional_normal', label: 'Simples Nacional Normal', geraCredito: false },
+  { value: 'simples_nacional_regular', label: 'Simples Nacional Regular', geraCredito: true },
+  { value: 'simples_nacional_hibrido', label: 'Simples Nacional Híbrido', geraCredito: true },
+  { value: 'cbs_ibs', label: 'CBS/IBS', geraCredito: true },
+];
 
 export default function FornecedorQuickDialog({ open, onOpenChange, onSaved, empresas = [], empresaId = null }) {
   const [form, setForm] = useState(emptyForm);
@@ -66,6 +74,33 @@ export default function FornecedorQuickDialog({ open, onOpenChange, onSaved, emp
                 <SelectItem value="outros">Outros</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="col-span-2">
+            <Label>Regime Tributário</Label>
+            <Select
+              value={form.regime_tributario}
+              onValueChange={v => {
+                const regime = REGIMES.find(r => r.value === v);
+                setForm(f => ({ ...f, regime_tributario: v, gera_credito_fiscal: regime?.geraCredito || false }));
+              }}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {REGIMES.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="col-span-2 flex items-center gap-2 bg-slate-50 rounded-md px-3 py-2.5 border border-slate-200">
+            <input
+              type="checkbox"
+              id="gera-credito-quick"
+              checked={!!form.gera_credito_fiscal}
+              onChange={e => setForm(f => ({ ...f, gera_credito_fiscal: e.target.checked }))}
+              className="w-4 h-4 rounded border-slate-300 text-[#E07B39] focus:ring-[#E07B39]"
+            />
+            <label htmlFor="gera-credito-quick" className="text-sm text-slate-700 cursor-pointer">
+              Gera crédito fiscal {form.gera_credito_fiscal && <span className="text-green-600 font-medium">(gera crédito)</span>}
+            </label>
           </div>
           <div><Label>Telefone</Label><Input value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} /></div>
           <div><Label>E-mail</Label><Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>

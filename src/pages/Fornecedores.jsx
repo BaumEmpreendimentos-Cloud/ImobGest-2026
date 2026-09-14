@@ -5,12 +5,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, HardHat, Phone, Mail } from 'lucide-react';
+import { Plus, Pencil, Trash2, HardHat, Phone, Mail, GitMerge, Receipt } from 'lucide-react';
 import { statusLabels } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
+import MergeFornecedoresDialog from '@/components/fornecedores/MergeFornecedoresDialog';
+
+const REGIME_LABELS = {
+  simples_nacional_normal: 'Simples Nacional Normal',
+  simples_nacional_regular: 'Simples Nacional Regular',
+  simples_nacional_hibrido: 'Simples Nacional Híbrido',
+  cbs_ibs: 'CBS/IBS',
+};
 
 const emptyForm = {
   nome: '', cnpj: '', email: '', telefone: '', categoria_servico: 'construcao',
+  regime_tributario: 'simples_nacional_normal', gera_credito_fiscal: false,
   endereco: '', cidade: '', estado: '', contato_responsavel: ''
 };
 
@@ -24,6 +33,7 @@ export default function Fornecedores() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
+  const [mergeOpen, setMergeOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -74,9 +84,14 @@ export default function Fornecedores() {
           <h1 className="text-2xl font-bold text-slate-800">Fornecedores</h1>
           <p className="text-slate-500 text-sm mt-1">Cadastro de fornecedores e prestadores de serviço</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Fornecedor
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setMergeOpen(true)} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <GitMerge className="w-4 h-4 mr-1" /> Mesclar
+          </Button>
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Fornecedor
+          </Button>
+        </div>
       </div>
 
       <Input placeholder="Buscar por nome ou CNPJ..." value={search} onChange={e => setSearch(e.target.value)} className="max-w-xs mb-4" />
@@ -106,6 +121,18 @@ export default function Fornecedores() {
                 </div>
               </div>
               <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium mb-2">{statusLabels[f.categoria_servico]}</span>
+              {f.regime_tributario && (
+                <div className="flex items-center gap-1.5 mb-2">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">{REGIME_LABELS[f.regime_tributario] || f.regime_tributario}</span>
+                  {f.gera_credito_fiscal ? (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-50 text-green-600 border border-green-200 flex items-center gap-0.5">
+                      <Receipt className="w-2.5 h-2.5" /> Gera crédito
+                    </span>
+                  ) : (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-50 text-slate-400 border border-slate-200">Sem crédito</span>
+                  )}
+                </div>
+              )}
               <div className="space-y-1 text-xs text-slate-500">
                 {f.telefone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {f.telefone}</div>}
                 {f.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" /> {f.email}</div>}
@@ -150,6 +177,36 @@ export default function Fornecedores() {
             <div><Label>Telefone</Label><Input value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} /></div>
             <div><Label>E-mail</Label><Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>
             <div className="col-span-2"><Label>Endereço</Label><Input value={form.endereco} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} /></div>
+            <div className="col-span-2">
+              <Label>Regime Tributário</Label>
+              <Select
+                value={form.regime_tributario}
+                onValueChange={v => {
+                  const gera = ['simples_nacional_regular', 'simples_nacional_hibrido', 'cbs_ibs'].includes(v);
+                  setForm(f => ({ ...f, regime_tributario: v, gera_credito_fiscal: gera }));
+                }}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="simples_nacional_normal">Simples Nacional Normal</SelectItem>
+                  <SelectItem value="simples_nacional_regular">Simples Nacional Regular</SelectItem>
+                  <SelectItem value="simples_nacional_hibrido">Simples Nacional Híbrido</SelectItem>
+                  <SelectItem value="cbs_ibs">CBS/IBS</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2 flex items-center gap-2 bg-slate-50 rounded-md px-3 py-2.5 border border-slate-200">
+              <input
+                type="checkbox"
+                id="gera-credito"
+                checked={!!form.gera_credito_fiscal}
+                onChange={e => setForm(f => ({ ...f, gera_credito_fiscal: e.target.checked }))}
+                className="w-4 h-4 rounded border-slate-300 text-[#E07B39] focus:ring-[#E07B39]"
+              />
+              <label htmlFor="gera-credito" className="text-sm text-slate-700 cursor-pointer">
+                Gera crédito fiscal {form.gera_credito_fiscal && <span className="text-green-600 font-medium">(gera crédito)</span>}
+              </label>
+            </div>
             <div><Label>Cidade</Label><Input value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} /></div>
             <div><Label>Estado</Label><Input value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))} /></div>
             <div className="col-span-2"><Label>Responsável de Contato</Label><Input value={form.contato_responsavel} onChange={e => setForm(f => ({ ...f, contato_responsavel: e.target.value }))} /></div>
@@ -160,6 +217,13 @@ export default function Fornecedores() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <MergeFornecedoresDialog
+        open={mergeOpen}
+        onOpenChange={setMergeOpen}
+        fornecedores={filtered}
+        onMerged={loadData}
+      />
     </div>
   );
 }
