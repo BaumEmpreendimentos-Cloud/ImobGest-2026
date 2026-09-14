@@ -58,7 +58,8 @@ export default function EtapaOrcamentoRow({
   const previewGasto = selectedDet ? (getGastoInsumo?.({ detalhamento_id: selectedDet.id, detalhamento_nome: selectedDet.nome }) || 0) : 0;
   const previewSaldo = previewPrevisto - previewGasto;
 
-  const insumoOptions = [...detalhamentos]
+  const insumoOptions = (Array.isArray(detalhamentos) ? detalhamentos : [])
+    .slice()
     .sort((a, b) => (a.nome || '').localeCompare((b.nome || '')))
     .map(d => ({ value: d.id, label: titleCase(d.nome) }));
 

@@ -132,10 +132,11 @@ export default function OrcamentoProjeto() {
 
   const getValorPrevisto = (etapa) => {
     const insumos = insumosPorEtapa[etapa.id] || [];
-    const gasto = getGastoEtapa(etapa);
+    const gasto = getGastoEtapa(etapa) || 0;
     // Previsto = gasto já realizado + saldo a pagar de cada insumo (valor_total - gasto do insumo)
-    const saldoInsumos = insumos.reduce((s, i) => {
-      const gastoInsumo = getGastoInsumo(i);
+    const saldoInsumos = (insumos || []).reduce((s, i) => {
+      if (!i) return s;
+      const gastoInsumo = getGastoInsumo(i) || 0;
       return s + Math.max(0, (i.valor_total || 0) - gastoInsumo);
     }, 0);
     return gasto + saldoInsumos;
