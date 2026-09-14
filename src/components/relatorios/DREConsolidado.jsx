@@ -58,12 +58,10 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       }, {})
     ).map(([categoria, valor]) => ({ categoria, valor }))
      .sort((a, b) => b.valor - a.valor);
-    // Mão de Obra paga: categoria mão de obra + etapa mão de obra + insumo alvenaria
+    // Mão de Obra paga: lançamentos pagos cuja categoria OU etapa seja "mão de obra"
     const maoObraPago = empLans.filter(l =>
       l.tipo === 'despesa' && l.status === 'pago' &&
-      catMaoObraMatch(l.categoria) &&
-      l.fase_obra_id && faseMaoObraIds.has(l.fase_obra_id) &&
-      l.detalhamento_id && insumoAlvenariaIds.has(l.detalhamento_id)
+      (catMaoObraMatch(l.categoria) || (l.fase_obra_id && faseMaoObraIds.has(l.fase_obra_id)))
     ).reduce((s, l) => s + (l.valor || 0), 0);
     const custosObraRealizado = realizadoPorCategoria.reduce((s, c) => s + c.valor, 0);
 
@@ -190,7 +188,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <DRELine label="Material (Previsto)" value={dre.custoMaterialPrevisto} expense />
                       <DRELine label="Mão de Obra (Prevista)" value={dre.custoMaoObraPrevisto} expense />
                       <DRELine label="Total Previsto" value={dre.custosObra} bold expense />
-                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 mt-2">Realizado (Lançado)</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 mt-2">Realizado (Pago)</p>
+                      <DRELine label="Mão de Obra (Paga)" value={dre.maoObraPago} expense />
+                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 mt-2">Realizado por Categoria</p>
                       {dre.realizadoPorCategoria.map(c => (
                         <DRELine key={c.categoria} label={titleCase(c.categoria)} value={c.valor} expense />
                       ))}

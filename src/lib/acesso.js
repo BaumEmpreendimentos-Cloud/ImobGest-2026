@@ -51,7 +51,7 @@ export const ROLE_LABELS = {
 
 // Lista de páginas para o seletor de "páginas extras" na tela de Usuários
 export const PAGINAS_DISPONIVEIS = [
-  { path: '/', label: 'Dashboard' },
+  { path: '/', label: 'Relatórios / DRE' },
   { path: '/empreendimentos', label: 'Projetos' },
   { path: '/novo-empreendimento', label: 'Novo Projeto' },
   { path: '/estoque', label: 'Estoque' },

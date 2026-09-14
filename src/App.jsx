@@ -121,7 +121,7 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-patrimonial" element={<GestaoPatrimonial />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
-        <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/relatorios" element={<Navigate to="/dashboard" replace />} />
         <Route path="/custos-materiais/:empreendimentoId" element={<CustosMateriaisFornecedor />} />
         <Route path="/relatorio-custos" element={<RelatorioCustos />} />
         <Route path="/importar-notas" element={<ImportarNotas />} />

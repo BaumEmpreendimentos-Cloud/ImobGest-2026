@@ -120,6 +120,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
       if (cronograma.length > 0) {
         await base44.entities.CronogramaObra.bulkCreate(
           cronograma.map(c => ({
+            empresa_id: empreendimento.empresa_id,
             empreendimento_id: empreendimento.id,
             mes_numero: c.mes_numero,
             mes_referencia: c.mes_referencia,
