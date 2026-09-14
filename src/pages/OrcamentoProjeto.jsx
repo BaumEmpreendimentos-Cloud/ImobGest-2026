@@ -132,9 +132,9 @@ export default function OrcamentoProjeto() {
 
   const getValorPrevisto = (etapa) => {
     const insumos = insumosPorEtapa[etapa.id] || [];
-    if (insumos.length > 0) return insumos.reduce((s, i) => s + (i.valor_total || 0), 0);
-    if (etapa.tipo_valor === 'percentual') return ((etapa.percentual || 0) * orcamentoTotalObra) / 100;
-    return etapa.valor_manual || 0;
+    const somaInsumos = insumos.reduce((s, i) => s + (i.valor_total || 0), 0);
+    // Previsto = já gasto + despesas previstas nos insumos
+    return getGastoEtapa(etapa) + somaInsumos;
   };
 
   const addEtapa = async () => {
@@ -152,8 +152,6 @@ export default function OrcamentoProjeto() {
         fase_obra_codigo: fase.codigo,
         categoria: fase.categoria || '',
         tipo_valor: 'valor',
-        percentual: 0,
-        valor_manual: 0,
         ordem: orcamentoEtapas.length,
       });
       setOrcamentoEtapas(prev => [...prev, nova]);
@@ -325,9 +323,8 @@ export default function OrcamentoProjeto() {
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <div className="min-w-[850px]">
-                  <div className="grid grid-cols-[2fr_160px_130px_130px_130px_90px] gap-2 px-4 py-2 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                  <div className="grid grid-cols-[3fr_140px_140px_140px_80px] gap-2 px-4 py-2 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                     <span>Etapa</span>
-                    <span className="text-center">Percentual / Valor</span>
                     <span className="text-right">Previsto</span>
                     <span className="text-right">Gasto</span>
                     <span className="text-right">Saldo</span>
@@ -350,9 +347,8 @@ export default function OrcamentoProjeto() {
                       onDeleteInsumo={removeInsumo}
                     />
                   ))}
-                  <div className="grid grid-cols-[2fr_160px_130px_130px_130px_90px] gap-2 px-4 py-2.5 bg-slate-50 font-medium border-t">
+                  <div className="grid grid-cols-[3fr_140px_140px_140px_80px] gap-2 px-4 py-2.5 bg-slate-50 font-medium border-t">
                     <span className="text-sm text-slate-700">Total</span>
-                    <span></span>
                     <span className="text-right text-sm text-[#1B3A5C] tabular-nums">{formatCurrency(totalPrevisto)}</span>
                     <span className="text-right text-sm text-red-600 tabular-nums">{formatCurrency(totalGasto)}</span>
                     <span className={`text-right text-sm font-medium tabular-nums rounded px-1 py-0.5 ${totalSaldo >= 0 ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'}`}>

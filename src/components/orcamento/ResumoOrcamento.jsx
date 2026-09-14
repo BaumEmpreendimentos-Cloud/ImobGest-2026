@@ -20,7 +20,7 @@ export default function ResumoOrcamento({ totalPrevisto, totalPago, saldoOrcado,
         ))}
       </div>
       <p className="text-[11px] text-slate-400 px-1">
-        ℹ️ Etapas com saldo negativo (gasto superior ao previsto) são zeradas no total, pois o valor excedente já foi contabilizado no Total Já Pago — sem esse ajuste, o valor seria duplicado no projeto.
+        ℹ️ O valor previsto de cada etapa soma o já gasto mais as despesas previstas nos insumos. O saldo mostra quanto ainda resta para gastar dentro do planejado.
       </p>
     </div>
   );
