@@ -425,17 +425,6 @@ export default function Financeiro() {
     return 'pendente';
   };
 
-  const filtered = filterEmp === '' ? [] : items.filter(l =>
-    (filterTipo === 'all' || l.tipo === filterTipo) &&
-    (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
-    (filterCategoria === 'all' || l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria))) &&
-    (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
-    (filterFase === 'all' || l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase))) &&
-    (filterForn === 'all' || l.fornecedor_id === filterForn) &&
-    (filterInsumo === 'all' || l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo))) &&
-    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
-  );
-
   // Mapas de notas fiscais -> itens (categoria, insumo, fase) para filtros cascata
   const notaMaps = useMemo(() => {
     const categorias = {};
@@ -455,6 +444,17 @@ export default function Financeiro() {
     });
     return { categorias, insumos, fases };
   }, [itensNota, fasesObra]);
+
+  const filtered = filterEmp === '' ? [] : items.filter(l =>
+    (filterTipo === 'all' || l.tipo === filterTipo) &&
+    (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
+    (filterCategoria === 'all' || l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria))) &&
+    (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
+    (filterFase === 'all' || l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase))) &&
+    (filterForn === 'all' || l.fornecedor_id === filterForn) &&
+    (filterInsumo === 'all' || l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo))) &&
+    (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
+  );
 
   const categoriaDisplay = (l) => {
     if (l.categoria) return statusLabels[l.categoria] || l.categoria;
