@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import MoneyInput from '@/components/ui/money-input';
@@ -12,31 +11,17 @@ const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
 
 export default function EtapaOrcamentoRow({
   etapa, insumos, valorPrevisto, valorGasto,
-  detalhamentos, getGastoInsumo, onUpdate, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
+  detalhamentos, getGastoInsumo, onDelete, onAddInsumo, onUpdateInsumo, onDeleteInsumo,
   onCreateDetalhamento,
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [percentual, setPercentual] = useState(etapa.percentual || 0);
-  const [valorManual, setValorManual] = useState(etapa.valor_manual || 0);
   const [addingInsumo, setAddingInsumo] = useState(false);
   const [newInsumo, setNewInsumo] = useState({ detalhamento_id: '', quantidade: '', valor_unitario: 0 });
   const [creatingNew, setCreatingNew] = useState(false);
   const [newInsumoName, setNewInsumoName] = useState('');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    setPercentual(etapa.percentual || 0);
-    setValorManual(etapa.valor_manual || 0);
-  }, [etapa.id]);
-
   const saldo = valorPrevisto - valorGasto;
-
-  const savePercentual = () => {
-    if (percentual !== (etapa.percentual || 0)) onUpdate(etapa.id, { percentual });
-  };
-  const saveValorManual = () => {
-    if (valorManual !== (etapa.valor_manual || 0)) onUpdate(etapa.id, { valor_manual: valorManual });
-  };
 
   const handleAddInsumo = () => {
     if (!newInsumo.detalhamento_id) return;
@@ -79,38 +64,12 @@ export default function EtapaOrcamentoRow({
 
   return (
     <div className="border-t border-slate-100">
-      <div className="grid grid-cols-[2fr_160px_130px_130px_130px_90px] gap-2 px-4 py-2.5 items-center hover:bg-slate-50">
+      <div className="grid grid-cols-[3fr_140px_140px_140px_80px] gap-2 px-4 py-2.5 items-center hover:bg-slate-50">
         <div className="flex items-center gap-2 min-w-0">
           <button onClick={() => setExpanded(!expanded)} className="text-slate-400 hover:text-slate-600 flex-shrink-0">
             {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
           <span className="text-sm font-medium text-slate-700 truncate">{titleCase(etapa.fase_obra_nome)}</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Select value={etapa.tipo_valor} onValueChange={v => onUpdate(etapa.id, { tipo_valor: v })}>
-            <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="percentual">%</SelectItem>
-              <SelectItem value="valor">R$</SelectItem>
-            </SelectContent>
-          </Select>
-          {etapa.tipo_valor === 'percentual' ? (
-            <Input
-              type="number"
-              step="any"
-              value={percentual}
-              onChange={e => setPercentual(parseFloat(e.target.value) || 0)}
-              onBlur={savePercentual}
-              className="h-7 w-16 text-xs text-right"
-            />
-          ) : (
-            <MoneyInput
-              value={valorManual}
-              onChange={setValorManual}
-              onBlur={saveValorManual}
-              className="h-7 w-20 text-xs text-right"
-            />
-          )}
         </div>
         <span className="text-right text-sm text-slate-700 tabular-nums">{formatCurrency(valorPrevisto)}</span>
         <span className="text-right text-sm text-red-600 tabular-nums">{formatCurrency(valorGasto)}</span>
