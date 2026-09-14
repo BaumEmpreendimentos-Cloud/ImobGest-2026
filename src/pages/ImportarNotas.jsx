@@ -66,7 +66,7 @@ export default function ImportarNotas() {
       try {
         const text = await file.text();
         const notaData = parseNFeXML(text);
-        setNotas(prev => [...prev, { id: `${Date.now()}-${file.name}-${Math.random()}`, fileName: file.name, nota: notaData, error: null }]);
+        setNotas(prev => [...prev, { id: `${Date.now()}-${file.name}-${Math.random()}`, fileName: file.name, nota: notaData, xmlContent: text, error: null }]);
       } catch (err) {
         setNotas(prev => [...prev, { id: `${Date.now()}-${file.name}-${Math.random()}`, fileName: file.name, nota: null, error: err.message }]);
       }
@@ -197,6 +197,9 @@ export default function ImportarNotas() {
       const isParcelado = condicaoPagamento === 'parcelado' && Number(numParcelas) > 1;
       const numParc = isParcelado ? Number(numParcelas) : 1;
 
+      let totalCreditosICMS = 0;
+      let notasSemCredito = 0;
+
       for (const n of validNotas) {
         const f = n.nota;
         const forn = fornecedoresMap[f.fornecedor.cnpj] || {};
@@ -204,6 +207,26 @@ export default function ImportarNotas() {
         const descBase = `${nfLabel} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
         const valorParcela = isParcelado ? Math.round((f.valorTotal / numParc) * 100) / 100 : f.valorTotal;
         const baseDate = f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : (dataPagamento ? new Date(dataPagamento + 'T00:00:00') : new Date());
+
+        // Upload do arquivo XML para armazenamento privado
+        let xmlFileUri = null;
+        if (n.xmlContent) {
+          try {
+            const xmlBlob = new File([n.xmlContent], n.fileName || `${nfLabel}.xml`, { type: 'text/xml' });
+            const uploadRes = await base44.integrations.Core.UploadPrivateFile({ file: xmlBlob });
+            xmlFileUri = uploadRes?.file_uri || null;
+          } catch (uploadErr) {
+            console.error('Erro ao salvar XML:', uploadErr);
+          }
+        }
+
+        // Crédito tributário ICMS
+        const valorCreditoICMS = f.valorCreditoICMS || 0;
+        if (valorCreditoICMS > 0) {
+          totalCreditosICMS += valorCreditoICMS;
+        } else {
+          notasSemCredito++;
+        }
 
         let firstLancamentoId = null;
 
@@ -228,6 +251,8 @@ export default function ImportarNotas() {
             numero_nota: nfLabel,
             status: 'pendente',
             fornecedor_id: forn.id || undefined,
+            valor_credito_icms: i === 0 ? valorCreditoICMS : 0,
+            xml_file_uri: i === 0 ? xmlFileUri || undefined : undefined,
           });
           totalDespesas++;
           if (i === 0) firstLancamentoId = lancamento.id;
@@ -318,6 +343,8 @@ export default function ImportarNotas() {
         despesas: totalDespesas,
         itens: totalItens,
         fornecedores: Object.keys(fornecedoresMap).length,
+        creditosICMS: totalCreditosICMS,
+        notasSemCredito,
       });
       setNotas([]);
       setEmpreendimentoId('');
@@ -327,8 +354,8 @@ export default function ImportarNotas() {
       setNumParcelas('1');
       toast({
         title: `${totalDespesas} despesa(s) e ${totalItens} item(ns) criados!`,
-        description: `${Object.keys(fornecedoresMap).length} fornecedor(es) vinculado(s).`,
-        duration: 2000,
+        description: `${Object.keys(fornecedoresMap).length} fornecedor(es) · Crédito ICMS: ${formatCurrency(totalCreditosICMS)}${notasSemCredito > 0 ? ` · ${notasSemCredito} nota(s) sem crédito` : ''}`,
+        duration: 4000,
       });
     } catch (err) {
       toast({
@@ -493,9 +520,18 @@ export default function ImportarNotas() {
         <Card className="p-4 border-green-200 bg-green-50">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
-            <div className="text-sm">
+            <div className="text-sm space-y-0.5">
               <p className="font-semibold text-green-800">{importResult.despesas} despesa(s) e {importResult.itens} item(ns) criados!</p>
               <p className="text-green-700 text-xs">{importResult.fornecedores} fornecedor(es) vinculado(s) automaticamente.</p>
+              {importResult.creditosICMS > 0 && (
+                <p className="text-green-700 text-xs">Crédito tributário ICMS total: <span className="font-semibold">{formatCurrency(importResult.creditosICMS)}</span></p>
+              )}
+              {importResult.notasSemCredito > 0 && (
+                <p className="text-amber-700 text-xs flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  {importResult.notasSemCredito} nota(s) não gerou(geraram) crédito tributário para a empresa.
+                </p>
+              )}
             </div>
           </div>
         </Card>

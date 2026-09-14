@@ -55,6 +55,7 @@ const navGroups = [
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
+      { label: 'Notas Fiscais', path: '/notas-fiscais', icon: FileText },
     ]
   },
   {
