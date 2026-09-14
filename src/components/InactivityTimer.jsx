@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 
-const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutos de inatividade
+const TIMEOUT_MS = 10 * 60 * 1000; // 10 minutos de inatividade
 const EVENTS = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart', 'wheel'];
 
 export default function InactivityTimer() {
