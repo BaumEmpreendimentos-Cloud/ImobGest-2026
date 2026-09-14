@@ -4,7 +4,7 @@ const TODAS_AS_PAGINAS = [
   '/', '/dashboard', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
   '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/gestao-patrimonial', '/importar-lancamentos', '/importar-notas',
-  '/importacoes', '/importar-capital',
+  '/importacoes', '/importar-capital', '/notas-fiscais',
   '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos',
   '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
@@ -19,7 +19,7 @@ const PAGES_USUARIO = [
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto',
-  '/fornecedores', '/importar-fornecedores', '/importacoes', '/indices', '/agenda', '/materiais', '/comunicacao'
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/indices', '/agenda', '/materiais', '/comunicacao'
 ];
 
 // corretor: núcleo comercial
@@ -29,7 +29,7 @@ const PAGES_CORRETOR = [
 
 const PAGES_FINANCEIRO = [
   '/', '/dashboard', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
-  '/fornecedores', '/importar-fornecedores', '/importacoes', '/agenda',
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/agenda',
   '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/materiais', '/comunicacao'
 ];
 
@@ -51,7 +51,7 @@ export const ROLE_LABELS = {
 
 // Lista de páginas para o seletor de "páginas extras" na tela de Usuários
 export const PAGINAS_DISPONIVEIS = [
-  { path: '/', label: 'Dashboard' },
+  { path: '/', label: 'Relatórios / DRE' },
   { path: '/empreendimentos', label: 'Projetos' },
   { path: '/novo-empreendimento', label: 'Novo Projeto' },
   { path: '/estoque', label: 'Estoque' },
@@ -62,10 +62,11 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/compradores', label: 'Compradores' },
   { path: '/financeiro', label: 'Lançamentos' },
   { path: '/fluxo-caixa', label: 'Fluxo de Caixa' },
-  { path: '/gestao-capital', label: 'Gestão de Capital' },
+  { path: '/gestao-capital', label: 'Gestão Financeira' },
   { path: '/gestao-patrimonial', label: 'Gestão Patrimonial' },
   { path: '/importar-lancamentos', label: 'Importar Lançamentos' },
   { path: '/importacoes', label: 'Importações' },
+  { path: '/notas-fiscais', label: 'Notas Fiscais' },
   { path: '/importar-notas', label: 'Importar NF-e' },
   { path: '/fases-obra', label: 'Etapas da Obra' },
   { path: '/orcamento-projeto', label: 'Orçamento de Projeto' },

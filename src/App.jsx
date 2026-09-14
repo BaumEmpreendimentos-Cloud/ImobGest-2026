@@ -31,6 +31,7 @@ import ImportarNotas from './pages/ImportarNotas';
 import ImportarLancamentos from './pages/ImportarLancamentos';
 import ImportarFornecedores from './pages/ImportarFornecedores';
 import Importacoes from './pages/Importacoes';
+import NotasFiscais from './pages/NotasFiscais';
 import ImportarCapital from './pages/ImportarCapital';
 import FasesObra from './pages/FasesObra';
 import Materiais from './pages/Materiais';
@@ -121,13 +122,14 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-patrimonial" element={<GestaoPatrimonial />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
-        <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/relatorios" element={<Navigate to="/dashboard" replace />} />
         <Route path="/custos-materiais/:empreendimentoId" element={<CustosMateriaisFornecedor />} />
         <Route path="/relatorio-custos" element={<RelatorioCustos />} />
         <Route path="/importar-notas" element={<ImportarNotas />} />
         <Route path="/importar-lancamentos" element={<ImportarLancamentos />} />
         <Route path="/importar-fornecedores" element={<ImportarFornecedores />} />
         <Route path="/importacoes" element={<Importacoes />} />
+        <Route path="/notas-fiscais" element={<NotasFiscais />} />
         <Route path="/importar-capital" element={<ImportarCapital />} />
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/materiais" element={<Materiais />} />

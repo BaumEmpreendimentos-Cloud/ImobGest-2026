@@ -38,6 +38,22 @@
       "default": "construcao",
       "title": "Categoria de Servi\u00e7o"
     },
+    "regime_tributario": {
+      "type": "string",
+      "enum": [
+        "simples_nacional_normal",
+        "simples_nacional_regular",
+        "simples_nacional_hibrido",
+        "cbs_ibs"
+      ],
+      "default": "simples_nacional_normal",
+      "title": "Regime Tribut\u00e1rio"
+    },
+    "gera_credito_fiscal": {
+      "type": "boolean",
+      "default": false,
+      "title": "Gera Cr\u00e9dito Fiscal"
+    },
     "endereco": {
       "type": "string",
       "title": "Endere\u00e7o"

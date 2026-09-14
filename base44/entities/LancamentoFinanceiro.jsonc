@@ -152,6 +152,15 @@
     "valor_unitario": {
       "type": "number",
       "title": "Valor Unit\u00e1rio"
+    },
+    "valor_credito_icms": {
+      "type": "number",
+      "default": 0,
+      "title": "Cr\u00e9dito Tribut\u00e1rio (ICMS)"
+    },
+    "xml_file_uri": {
+      "type": "string",
+      "title": "Arquivo XML da NF-e"
     }
   },
   "required": [

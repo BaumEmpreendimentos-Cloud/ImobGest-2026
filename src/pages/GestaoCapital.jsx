@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil, PieChart } from 'lucide-react';
+import { Landmark, Wallet, TrendingUp, TrendingDown, LineChart, MessageSquarePlus, RefreshCw, History, MessageCircle, Eye, EyeOff, Pencil, PieChart, ArrowLeftRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CapitalFormDialog from '@/components/gestaoCapital/CapitalFormDialog';
 import ComentarioFormDialog from '@/components/gestaoCapital/ComentarioFormDialog';
@@ -115,17 +115,20 @@ export default function GestaoCapital() {
             <Landmark className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Gestão de Capital</h1>
+            <h1 className="text-2xl font-bold text-slate-800">Gestão Financeira</h1>
             <p className="text-slate-500 text-sm">Situação real do capital da empresa</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          <Button onClick={() => navigate('/fluxo-caixa')} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <ArrowLeftRight className="w-4 h-4 mr-1" /> Fluxo de Caixa
+          </Button>
           {podeGerenciar && (
             <Button onClick={() => navigate('/gestao-patrimonial')} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
               <PieChart className="w-4 h-4 mr-1" /> Gestão Patrimonial
             </Button>
           )}
-          <PrintButton contentRef={contentRef} title="Gestão de Capital" />
+          <PrintButton contentRef={contentRef} title="Gestão Financeira" />
           <Button onClick={() => setOcultarValores((v) => !v)} variant="outline" size="sm" className="border-slate-300 text-slate-500 hover:bg-slate-100">
             {ocultarValores ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
             {ocultarValores ? 'Mostrar valores' : 'Ocultar valores'}

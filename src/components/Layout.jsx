@@ -20,7 +20,7 @@ const navGroups = [
   {
     label: 'Principal',
     items: [
-      { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+      { label: 'Relatórios / DRE', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Projetos', path: '/empreendimentos', icon: Building2 },
       { label: 'Estoque', path: '/estoque', icon: Boxes },
       { label: 'Orçamentos', path: '/orcamento-projeto', icon: Calculator },
@@ -41,9 +41,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
-      { label: 'Gestão de Capital', path: '/gestao-capital', icon: Landmark },
-      { label: 'Gestão Patrimonial', path: '/gestao-patrimonial', icon: PieChart },
-      { label: 'Relatórios / DRE', path: '/relatorios', icon: BarChart3 },
+      { label: 'Gestão Financeira', path: '/gestao-capital', icon: Landmark },
       { label: 'Relatório de Custos', path: '/relatorio-custos', icon: BarChart3 },
     ]
   },
@@ -56,6 +54,7 @@ const navGroups = [
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
+      { label: 'Notas Fiscais', path: '/notas-fiscais', icon: FileText },
     ]
   },
   {

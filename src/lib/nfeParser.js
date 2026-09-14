@@ -75,6 +75,10 @@ export function parseNFeXML(xmlString) {
   // Total
   const valorTotal = parseFloat(getText(doc, 'vNF')) || 0;
 
+  // Crédito tributário ICMS (vICMS do total ICMSTot)
+  const icmsTot = doc.getElementsByTagName('ICMSTot')[0];
+  const valorCreditoICMS = icmsTot ? (parseFloat(getText(icmsTot, 'vICMS')) || 0) : 0;
+
   // Data de emissão (YYYY-MM-DD)
   let dataEmissao = '';
   if (dhEmi) {
@@ -97,5 +101,6 @@ export function parseNFeXML(xmlString) {
     },
     itens,
     valorTotal,
+    valorCreditoICMS,
   };
 }

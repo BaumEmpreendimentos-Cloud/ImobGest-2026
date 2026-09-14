@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -75,7 +75,7 @@ export default function Financeiro() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filterTipo, setFilterTipo] = useState('all');
-  const [filterEmp, setFilterEmp] = useState('all');
+  const [filterEmp, setFilterEmp] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterMes, setFilterMes] = useState('');
   const [filterForn, setFilterForn] = useState('all');
@@ -89,13 +89,14 @@ export default function Financeiro() {
   const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
   const [categorias, setCategorias] = useState([]);
+  const [itensNota, setItensNota] = useState([]);
   const [transferOpen, setTransferOpen] = useState(false);
 
 
   const loadData = async (silent) => {
     if (!silent) setLoading(true);
     try {
-      const [lans, emps, fors, comps, fases, dets, cats, empsLista] = await Promise.all([
+      const [lans, emps, fors, comps, fases, dets, cats, empsLista, itensNf] = await Promise.all([
         base44.entities.LancamentoFinanceiro.list('-created_date', 5000),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Fornecedor.list('-created_date', 200),
@@ -104,6 +105,7 @@ export default function Financeiro() {
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
         base44.entities.CategoriaLancamento.list('ordem', 200),
         base44.entities.Empresa.list('-created_date', 200),
+        base44.entities.ItemNota.list('-created_date', 5000),
       ]);
       setItems(lans);
       setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
@@ -113,6 +115,7 @@ export default function Financeiro() {
       setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       setCategorias(cats);
       setEmpresas(empsLista);
+      setItensNota(itensNf);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -422,16 +425,44 @@ export default function Financeiro() {
     return 'pendente';
   };
 
-  const filtered = items.filter(l =>
+  const filtered = filterEmp === '' ? [] : items.filter(l =>
     (filterTipo === 'all' || l.tipo === filterTipo) &&
     (filterEmp === 'all' || l.empreendimento_id === filterEmp) &&
-    (filterCategoria === 'all' || l.categoria === filterCategoria) &&
+    (filterCategoria === 'all' || l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria))) &&
     (filterStatus === 'all' || derivedStatus(l) === filterStatus) &&
-    (filterFase === 'all' || l.fase_obra_id === filterFase) &&
+    (filterFase === 'all' || l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase))) &&
     (filterForn === 'all' || l.fornecedor_id === filterForn) &&
-    (filterInsumo === 'all' || l.detalhamento_id === filterInsumo) &&
+    (filterInsumo === 'all' || l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo))) &&
     (!filterMes || (l.data_vencimento && l.data_vencimento.startsWith(filterMes)))
   );
+
+  // Mapas de notas fiscais -> itens (categoria, insumo, fase) para filtros cascata
+  const notaMaps = useMemo(() => {
+    const categorias = {};
+    const insumos = {};
+    const fases = {};
+    itensNota.forEach(item => {
+      if (!item.numero_nota) return;
+      if (!categorias[item.numero_nota]) categorias[item.numero_nota] = new Set();
+      if (!insumos[item.numero_nota]) insumos[item.numero_nota] = new Set();
+      if (!fases[item.numero_nota]) fases[item.numero_nota] = new Set();
+      if (item.fase_obra_id) {
+        fases[item.numero_nota].add(item.fase_obra_id);
+        const fase = fasesObra.find(f => f.id === item.fase_obra_id);
+        if (fase?.categoria) categorias[item.numero_nota].add(fase.categoria);
+      }
+      if (item.detalhamento_id) insumos[item.numero_nota].add(item.detalhamento_id);
+    });
+    return { categorias, insumos, fases };
+  }, [itensNota, fasesObra]);
+
+  const categoriaDisplay = (l) => {
+    if (l.categoria) return statusLabels[l.categoria] || l.categoria;
+    if (l.numero_nota && notaMaps.categorias[l.numero_nota]?.size) {
+      return Array.from(notaMaps.categorias[l.numero_nota]).map(c => statusLabels[c] || c).join(', ');
+    }
+    return '';
+  };
 
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
@@ -442,32 +473,57 @@ export default function Financeiro() {
   const categoriasDisponiveis = (() => {
     const fromEntity = categorias.filter(c => c.ativo !== false).map(c => c.nome);
     const fromItems = Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
-    return Array.from(new Set([...fromEntity, ...fromItems]))
+    const fromNotas = Array.from(new Set(
+      itensNota.flatMap(item => {
+        const fase = fasesObra.find(f => f.id === item.fase_obra_id);
+        return fase?.categoria ? [fase.categoria] : [];
+      })
+    ));
+    return Array.from(new Set([...fromEntity, ...fromItems, ...fromNotas]))
       .sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
   })();
   const fasesDisponiveis = (() => {
     let pool = items;
     if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
-    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
     const ids = new Set(pool.map(l => l.fase_obra_id).filter(Boolean));
+    // Adiciona fases dos itens de nota que correspondem à categoria filtrada
+    if (filterCategoria !== 'all') {
+      itensNota.forEach(item => {
+        const fase = fasesObra.find(f => f.id === item.fase_obra_id);
+        if (fase?.categoria === filterCategoria) ids.add(item.fase_obra_id);
+      });
+    } else {
+      itensNota.forEach(item => { if (item.fase_obra_id) ids.add(item.fase_obra_id); });
+    }
     return fasesObra.filter(f => ids.has(f.id));
   })();
   const fornecedoresDisponiveis = (() => {
     let pool = items;
     if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
-    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
-    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase);
-    if (filterInsumo !== 'all') pool = pool.filter(l => l.detalhamento_id === filterInsumo);
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
+    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase)));
+    if (filterInsumo !== 'all') pool = pool.filter(l => l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo)));
     const ids = new Set(pool.map(l => l.fornecedor_id).filter(Boolean));
     return fornecedores.filter(f => ids.has(f.id));
   })();
   const insumosDisponiveis = (() => {
     let pool = items;
     if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
-    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria);
-    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase);
-    const ids = Array.from(new Set(pool.map(l => l.detalhamento_id).filter(Boolean)));
-    return ids.map(id => detalhamentos.find(d => d.id === id)).filter(Boolean).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
+    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase)));
+    const ids = new Set(pool.map(l => l.detalhamento_id).filter(Boolean));
+    // Adiciona insumos dos itens de nota que correspondem aos filtros
+    itensNota.forEach(item => {
+      if (!item.detalhamento_id) return;
+      if (filterCategoria !== 'all') {
+        const fase = fasesObra.find(f => f.id === item.fase_obra_id);
+        if (fase?.categoria !== filterCategoria) return;
+      }
+      if (filterFase !== 'all' && item.fase_obra_id !== filterFase) return;
+      ids.add(item.detalhamento_id);
+    });
+    return Array.from(ids).map(id => detalhamentos.find(d => d.id === id)).filter(Boolean).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   })();
 
   const faseName = (l) => (l?.fase_obra_id ? (fasesObra.find(f => f.id === l.fase_obra_id)?.nome) : null) || l?.fase_obra_nome || '';
@@ -502,7 +558,7 @@ export default function Financeiro() {
         case 'nota': av = a.numero_nota || ''; bv = b.numero_nota || ''; break;
         case 'fornecedor': av = fornName(a.fornecedor_id).toLowerCase(); bv = fornName(b.fornecedor_id).toLowerCase(); break;
         case 'projeto': av = empName(a.empreendimento_id).toLowerCase(); bv = empName(b.empreendimento_id).toLowerCase(); break;
-        case 'categoria': av = (statusLabels[a.categoria] || a.categoria || '').toLowerCase(); bv = (statusLabels[b.categoria] || b.categoria || '').toLowerCase(); break;
+        case 'categoria': av = (categoriaDisplay(a) || '').toLowerCase(); bv = (categoriaDisplay(b) || '').toLowerCase(); break;
         case 'insumo': av = insumoName(a).toLowerCase(); bv = insumoName(b).toLowerCase(); break;
         case 'etapa': av = faseName(a).toLowerCase(); bv = faseName(b).toLowerCase(); break;
         case 'vencimento': av = a.data_vencimento || ''; bv = b.data_vencimento || ''; break;
@@ -679,7 +735,7 @@ export default function Financeiro() {
                 </td>}
                 {colVis('fornecedor') && <td className="px-3 py-2 text-slate-500 truncate">{fornName(l.fornecedor_id)}</td>}
                 {colVis('projeto') && <td className="px-3 py-2 text-slate-500 truncate">{empName(l.empreendimento_id)}</td>}
-                {colVis('categoria') && <td className="px-3 py-2 text-slate-500 truncate">{statusLabels[l.categoria] || l.categoria}</td>}
+                {colVis('categoria') && <td className="px-3 py-2 text-slate-500 truncate">{categoriaDisplay(l)}</td>}
                 {colVis('insumo') && <td className="px-3 py-2 text-slate-500 truncate">{insumoName(l) || <span className="text-slate-300">—</span>}</td>}
                 {colVis('etapa') && <td className="px-3 py-2 text-slate-500 truncate">{faseName(l) || <span className="text-slate-300">—</span>}</td>}
                 {colVis('vencimento') && <td className="px-3 py-2 text-slate-500">{formatDate(l.data_vencimento)}</td>}
@@ -702,14 +758,24 @@ export default function Financeiro() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={colCount} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
+            {filterEmp === '' && <tr><td colSpan={colCount} className="py-12 text-center text-slate-400">
+              <FilterX className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              Selecione um projeto para visualizar os lançamentos.
+            </td></tr>}
+            {filterEmp !== '' && filtered.length === 0 && <tr><td colSpan={colCount} className="py-8 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
 
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
-        {sorted.slice(0, 200).map(l => (
+        {filterEmp === '' && (
+          <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+            <FilterX className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+            <p className="text-slate-400">Selecione um projeto para visualizar os lançamentos.</p>
+          </div>
+        )}
+        {filterEmp !== '' && sorted.slice(0, 200).map(l => (
           <div key={l.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -722,7 +788,7 @@ export default function Financeiro() {
                   )}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5 truncate">
-                  {statusLabels[l.categoria] || l.categoria}{insumoName(l) ? ` · ${insumoName(l)}` : ''} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
+                  {categoriaDisplay(l)}{insumoName(l) ? ` · ${insumoName(l)}` : ''} · {fornName(l.fornecedor_id)}{l.empreendimento_id ? ` · ${empName(l.empreendimento_id)}` : ''}
                 </p>
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap ${statusColors[derivedStatus(l)]}`}>{statusLabels[derivedStatus(l)]}</span>
@@ -742,7 +808,7 @@ export default function Financeiro() {
             </div>
           </div>
         ))}
-        {filtered.length === 0 && <p className="text-center text-slate-400 py-8">Nenhum lançamento encontrado.</p>}
+        {filterEmp !== '' && filtered.length === 0 && <p className="text-center text-slate-400 py-8">Nenhum lançamento encontrado.</p>}
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
