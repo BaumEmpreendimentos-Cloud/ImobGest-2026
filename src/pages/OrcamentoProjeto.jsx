@@ -133,8 +133,10 @@ export default function OrcamentoProjeto() {
   const getValorPrevisto = (etapa) => {
     const insumos = insumosPorEtapa[etapa.id] || [];
     const somaInsumos = insumos.reduce((s, i) => s + (i.valor_total || 0), 0);
-    // Previsto = já gasto + despesas previstas nos insumos
-    return getGastoEtapa(etapa) + somaInsumos;
+    const gasto = getGastoEtapa(etapa);
+    // Previsto = total orçado nos insumos; se já foi gasto mais do que o orçado,
+    // assume o gasto como previsto (despesa não planejada).
+    return Math.max(somaInsumos, gasto);
   };
 
   const addEtapa = async () => {
