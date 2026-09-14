@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Trash2, FileText, Calendar, Truck, Plus } from 'lucide-react';
+import { Trash2, FileText, Calendar, Truck, Plus, AlertTriangle, Receipt } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
@@ -26,9 +26,22 @@ export default function NotaPreviewCard({ nota, notaId, onRemove, fasesObra, onI
             <span>{formatDate(nota.dataEmissao)}</span>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Valor Total</p>
-          <p className="font-bold text-sm text-[#1B3A5C]">{formatCurrency(nota.valorTotal)}</p>
+        <div className="text-right space-y-1">
+          <div>
+            <p className="text-xs text-muted-foreground">Valor Total</p>
+            <p className="font-bold text-sm text-[#1B3A5C]">{formatCurrency(nota.valorTotal)}</p>
+          </div>
+          {nota.valorCreditoICMS > 0 ? (
+            <div className="flex items-center gap-1 justify-end">
+              <Receipt className="w-3 h-3 text-green-600" />
+              <span className="text-xs text-green-600 font-medium">Crédito ICMS: {formatCurrency(nota.valorCreditoICMS)}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 justify-end">
+              <AlertTriangle className="w-3 h-3 text-amber-500" />
+              <span className="text-xs text-amber-600 font-medium">Sem crédito tributário</span>
+            </div>
+          )}
         </div>
       </div>
 
