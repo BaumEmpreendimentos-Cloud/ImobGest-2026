@@ -41,8 +41,7 @@ const navGroups = [
     items: [
       { label: 'Lançamentos', path: '/financeiro', icon: Wallet },
       { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: LineChart },
-      { label: 'Gestão de Capital', path: '/gestao-capital', icon: Landmark },
-      { label: 'Gestão Patrimonial', path: '/gestao-patrimonial', icon: PieChart },
+      { label: 'Gestão Financeira', path: '/gestao-capital', icon: Landmark },
       { label: 'Relatório de Custos', path: '/relatorio-custos', icon: BarChart3 },
     ]
   },

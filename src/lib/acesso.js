@@ -62,7 +62,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/compradores', label: 'Compradores' },
   { path: '/financeiro', label: 'Lançamentos' },
   { path: '/fluxo-caixa', label: 'Fluxo de Caixa' },
-  { path: '/gestao-capital', label: 'Gestão de Capital' },
+  { path: '/gestao-capital', label: 'Gestão Financeira' },
   { path: '/gestao-patrimonial', label: 'Gestão Patrimonial' },
   { path: '/importar-lancamentos', label: 'Importar Lançamentos' },
   { path: '/importacoes', label: 'Importações' },

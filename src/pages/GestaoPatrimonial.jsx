@@ -51,22 +51,27 @@ export default function GestaoPatrimonial() {
   const [excluindo, setExcluindo] = useState(false);
   const [periodo, setPeriodo] = useState(6);
   const syncedRef = useRef(false);
+  const syncedEstoqueRef = useRef(false);
 
   const carregar = async () => {
     setLoading(true);
     try {
-      const [bs, hs, caps] = await Promise.all([
+      const [bs, hs, caps, unis, emps, conts, pars] = await Promise.all([
         base44.entities.BemPatrimonial.list('-updated_date', 500),
         base44.entities.HistoricoBem.list('-mes_referencia', 5000),
         base44.entities.CapitalReal.list('-data_referencia', 500),
+        base44.entities.Unidade.list('-created_date', 1000),
+        base44.entities.Empreendimento.list('-created_date', 200),
+        base44.entities.Contrato.list('-updated_date', 500),
+        base44.entities.Parcela.list('-updated_date', 2000),
       ]);
       setBens(bs || []);
       setHistoricos(hs || []);
       setCapitais(caps || []);
-      return { bens: bs || [], historicos: hs || [], capitais: caps || [] };
+      return { bens: bs || [], historicos: hs || [], capitais: caps || [], unidades: unis || [], empreendimentos: emps || [], contratos: conts || [], parcelas: pars || [] };
     } catch (e) {
       console.error(e);
-      return { bens: [], historicos: [], capitais: [] };
+      return { bens: [], historicos: [], capitais: [], unidades: [], empreendimentos: [], contratos: [], parcelas: [] };
     } finally {
       setLoading(false);
     }
@@ -75,15 +80,15 @@ export default function GestaoPatrimonial() {
   // Sincroniza bens de liquidez com TODOS os lançamentos da Gestão de Capital,
   // criando/atualizando histórico mês a mês para cada capital registrado.
   const sincronizarLiquidez = async (data) => {
-    if (syncedRef.current) return;
+    if (syncedRef.current) return false;
     syncedRef.current = true;
     const caps = (data.capitais || [])
       .filter((c) => c.data_referencia)
       .sort((a, b) => (a.data_referencia || '').localeCompare(b.data_referencia || ''));
     const ativos = (data.bens || []).filter(
-      (b) => b.ativo !== false && b.tipo === 'liquidez' && !b.vendido
+      (b) => b.ativo !== false && b.tipo === 'liquidez' && !b.vendido && !(b.comentarios || '').includes('[AUTO-CONTRATOS]')
     );
-    if (caps.length === 0 || ativos.length === 0) return;
+    if (caps.length === 0 || ativos.length === 0) return false;
 
     // Capital mais recente para atualizar o valor corrente do bem
     const capitalRecente = caps[caps.length - 1];
@@ -141,19 +146,119 @@ export default function GestaoPatrimonial() {
       if (bemUpdates.length) await base44.entities.BemPatrimonial.bulkUpdate(bemUpdates);
       if (histToCreate.length || histToUpdate.length || bemUpdates.length) {
         toast({
-          description: `Liquidez sincronizada com a Gestão de Capital: ${histToCreate.length} registros criados, ${histToUpdate.length} atualizados.`,
+          description: `Liquidez sincronizada com a Gestão Financeira: ${histToCreate.length} registros criados, ${histToUpdate.length} atualizados.`,
         });
-        await carregar();
       }
+      return histToCreate.length > 0 || histToUpdate.length > 0 || bemUpdates.length > 0;
     } catch (e) {
       console.error(e);
+      return false;
+    }
+  };
+
+  // Sincroniza bens PJ a partir do Estoque (imóveis não vendidos) e dos
+  // valores a receber de contratos efetivados (ativos/quitados - parcelas pagas).
+  const sincronizarEstoqueContratos = async (data) => {
+    if (syncedEstoqueRef.current) return false;
+    syncedEstoqueRef.current = true;
+    const unis = data.unidades || [];
+    const emps = data.empreendimentos || [];
+    const conts = data.contratos || [];
+    const pars = data.parcelas || [];
+    const bensExistentes = data.bens || [];
+    const mesAtual = currentMonthKey();
+    const empName = (eid) => emps.find((e) => e.id === eid)?.nome || 'Sem projeto';
+
+    const toCreate = [];
+    const toUpdate = [];
+    const toDelete = [];
+
+    // 1. Imóveis do estoque (PJ, tipo imovel) — apenas unidades não vendidas
+    const unisNaoVendidas = unis.filter((u) => u.status !== 'vendido');
+    const bensAutoEstoque = bensExistentes.filter((b) => (b.comentarios || '').includes('[AUTO-ESTOQUE:'));
+    const bemByUnidade = {};
+    bensAutoEstoque.forEach((b) => {
+      const match = (b.comentarios || '').match(/\[AUTO-ESTOQUE:([^\]]+)\]/);
+      if (match) bemByUnidade[match[1]] = b;
+    });
+
+    unisNaoVendidas.forEach((u) => {
+      const valor = u.valor_tabela || 0;
+      const nome = `Imóvel ${empName(u.empreendimento_id)} - ${u.numero || ''}`.trim();
+      const existente = bemByUnidade[u.id];
+      if (existente) {
+        if (existente.valor_mercado !== valor || existente.nome !== nome) {
+          toUpdate.push({ id: existente.id, valor_mercado: valor, valor_liquido: valor, nome });
+        }
+      } else {
+        toCreate.push({
+          empresa_id: u.empresa_id || empresaId || undefined,
+          pessoa: 'juridica', tipo: 'imovel', nome,
+          mes_referencia: mesAtual, valor_mercado: valor,
+          dividas_vinculadas: 0, valor_liquido: valor,
+          ativo: true, comentarios: `[AUTO-ESTOQUE:${u.id}]`,
+        });
+      }
+    });
+
+    // Bens de unidades que foram vendidas ou removidas do estoque
+    const unisIds = new Set(unisNaoVendidas.map((u) => u.id));
+    bensAutoEstoque.forEach((b) => {
+      const match = (b.comentarios || '').match(/\[AUTO-ESTOQUE:([^\]]+)\]/);
+      if (match && !unisIds.has(match[1])) toDelete.push(b);
+    });
+
+    // 2. Valores a receber de contratos efetivados (PJ, tipo liquidez)
+    const efetivados = conts.filter((c) => c.status === 'ativo' || c.status === 'quitado');
+    const totalContratos = efetivados.reduce((s, c) => s + (c.valor_total || 0), 0);
+    const idsEfetivados = new Set(efetivados.map((c) => c.id));
+    const recebido = pars
+      .filter((p) => idsEfetivados.has(p.contrato_id) && p.status === 'paga')
+      .reduce((s, p) => s + (p.valor_pago || p.valor_atualizado || p.valor_original || 0), 0);
+    const aReceber = Math.max(0, totalContratos - recebido);
+
+    const bemContratos = bensExistentes.find((b) => (b.comentarios || '').includes('[AUTO-CONTRATOS]'));
+    if (bemContratos) {
+      if (bemContratos.valor_mercado !== aReceber) {
+        toUpdate.push({ id: bemContratos.id, valor_mercado: aReceber, valor_liquido: aReceber });
+      }
+    } else if (aReceber > 0) {
+      toCreate.push({
+        empresa_id: empresaId || undefined,
+        pessoa: 'juridica', tipo: 'liquidez', nome: 'Valores a Receber - Contratos',
+        mes_referencia: mesAtual, valor_mercado: aReceber,
+        dividas_vinculadas: 0, valor_liquido: aReceber,
+        ativo: true, comentarios: '[AUTO-CONTRATOS]',
+      });
+    }
+
+    try {
+      if (toCreate.length) await base44.entities.BemPatrimonial.bulkCreate(toCreate);
+      if (toUpdate.length) await base44.entities.BemPatrimonial.bulkUpdate(toUpdate);
+      for (const b of toDelete) {
+        await base44.entities.HistoricoBem.deleteMany({ bem_id: b.id }).catch(() => {});
+        await base44.entities.BemPatrimonial.delete(b.id).catch(() => {});
+      }
+      if (toCreate.length || toUpdate.length || toDelete.length) {
+        toast({
+          description: `Estoque e contratos sincronizados: ${toCreate.length} bens criados, ${toUpdate.length} atualizados, ${toDelete.length} removidos.`,
+        });
+      }
+      return toCreate.length > 0 || toUpdate.length > 0 || toDelete.length > 0;
+    } catch (e) {
+      console.error(e);
+      return false;
     }
   };
 
   useEffect(() => {
     (async () => {
       const data = await carregar();
-      sincronizarLiquidez(data);
+      const changed1 = await sincronizarEstoqueContratos(data);
+      const changed2 = await sincronizarLiquidez(data);
+      if (changed1 || changed2) {
+        await carregar();
+      }
     })();
   }, []);
 
@@ -298,7 +403,7 @@ export default function GestaoPatrimonial() {
           <button
             onClick={() => navigate('/gestao-capital')}
             className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
-            title="Voltar para Gestão de Capital"
+            title="Voltar para Gestão Financeira"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -386,7 +491,8 @@ export default function GestaoPatrimonial() {
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-slate-700">
                       Bens {TIPO_LABELS[tipo]}s
-                      {tipo === 'liquidez' && <span className="text-xs font-normal text-slate-400 ml-2">(origem: Gestão de Capital)</span>}
+                      {tipo === 'liquidez' && <span className="text-xs font-normal text-slate-400 ml-2">(origem: Gestão Financeira e Contratos)</span>}
+                      {tipo === 'imovel' && <span className="text-xs font-normal text-slate-400 ml-2">(origem: Estoque e manual)</span>}
                     </h3>
                     <span className="text-sm font-bold text-slate-800 tabular-nums">{money(totalTipo)}</span>
                   </div>
