@@ -869,7 +869,7 @@ export default function Financeiro() {
               <div className="flex gap-1">
                 <SearchableSelect
                    id="lanc-insumo"
-                   nextFocusId={form.categoria === 'material' ? 'lanc-quantidade' : (form.tipo === 'despesa' ? 'lanc-fornecedor' : 'lanc-comprador')}
+                   nextFocusId="lanc-quantidade"
                    value={form.detalhamento_id || 'none'}
                    onValueChange={v => {
                      const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
@@ -903,24 +903,32 @@ export default function Financeiro() {
                 </Button>
               </div>
             </div>
-            {form.categoria === 'material' && (
-              <>
-                <div>
-                  <Label>Quantidade <span className="text-red-500">*</span></Label>
-                  <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} disabled={editing && !!form.numero_nota} onChange={e => {
-                    const q = e.target.value;
+            <>
+              <div>
+                <Label>Quantidade {form.categoria === 'material' && <span className="text-red-500">*</span>}</Label>
+                <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} disabled={editing && !!form.numero_nota} onChange={e => {
+                  const q = e.target.value;
+                  if (form.categoria === 'material') {
                     setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
-                  }} />
-                </div>
-                <div>
-                  <Label>Valor Unitário <span className="text-red-500">*</span></Label>
-                  <MoneyInput value={form.valor_unitario} disabled={editing && !!form.numero_nota} onChange={v => setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }))} />
-                </div>
-                {editing && !!form.numero_nota && (
-                  <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
-                )}
-              </>
-            )}
+                  } else {
+                    setForm(f => ({ ...f, quantidade: q }));
+                  }
+                }} />
+              </div>
+              <div>
+                <Label>Valor Unitário {form.categoria === 'material' && <span className="text-red-500">*</span>}</Label>
+                <MoneyInput value={form.valor_unitario} disabled={editing && !!form.numero_nota} onChange={v => {
+                  if (form.categoria === 'material') {
+                    setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }));
+                  } else {
+                    setForm(f => ({ ...f, valor_unitario: v }));
+                  }
+                }} />
+              </div>
+              {editing && !!form.numero_nota && (
+                <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
+              )}
+            </>
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fornecedor</Label>
