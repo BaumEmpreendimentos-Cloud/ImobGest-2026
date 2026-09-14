@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, ArrowRightLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, ArrowRightLeft, Download } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -24,6 +24,7 @@ import { getEmpresaId } from '@/lib/empresaContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import PrintButton from '@/components/PrintButton';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
+import { exportLancamentosCSV } from '@/lib/exportLancamentos';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
@@ -535,6 +536,15 @@ export default function Financeiro() {
     setFilterFase('all'); setFilterForn('all'); setFilterStatus('all'); setFilterMes('');
   };
 
+  const handleExportCSV = () => {
+    if (!sorted.length) return;
+    exportLancamentosCSV(sorted, {
+      empName, fornName, categoriaDisplay, insumoName, faseName, derivedStatus,
+      contas: CONTAS,
+      currentEmpLabel: () => filterEmp !== 'all' ? empName(filterEmp) : '',
+    });
+  };
+
   const totalReceitas = filtered.filter(l => l.tipo === 'receita').reduce((s, l) => s + (l.valor || 0), 0);
   const totalDespesas = filtered.filter(l => l.tipo === 'despesa').reduce((s, l) => s + (l.valor || 0), 0);
   const saldo = totalReceitas - totalDespesas;
@@ -583,6 +593,9 @@ export default function Financeiro() {
         </div>
         <div className="flex gap-2">
           <PrintButton contentRef={contentRef} title="Lançamentos Financeiros" />
+          <Button onClick={handleExportCSV} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white" disabled={!sorted.length}>
+            <Download className="w-4 h-4 mr-1" /> Exportar Excel
+          </Button>
           <Link to="/importar-notas">
             <Button variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
               <FileUp className="w-4 h-4 mr-1" /> Importar NF-e

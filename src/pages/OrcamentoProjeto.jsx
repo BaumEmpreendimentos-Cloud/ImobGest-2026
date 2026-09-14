@@ -86,6 +86,8 @@ export default function OrcamentoProjeto() {
     });
     const addVal = (map, key, v) => { if (key) map[key] = (map[key] || 0) + v; };
     lancamentos.forEach(l => {
+      // VENDAS é despesa de pós-obra: não compõe o orçamento de construção
+      if ((l.categoria || '').toLowerCase() === 'vendas') return;
       const itens = itensByLanc[l.id];
       const isPaid = !!l.data_pagamento;
       if (itens && itens.length > 0) {
