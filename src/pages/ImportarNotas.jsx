@@ -23,6 +23,7 @@ export default function ImportarNotas() {
   const [empreendimentoId, setEmpreendimentoId] = useState('');
   const [notas, setNotas] = useState([]);
   const [dataPagamento, setDataPagamento] = useState('');
+  const [dataVencimento, setDataVencimento] = useState('');
   const [formaPagamento, setFormaPagamento] = useState('');
   const [condicaoPagamento, setCondicaoPagamento] = useState('a_vista');
   const [numParcelas, setNumParcelas] = useState('1');
@@ -163,6 +164,11 @@ export default function ImportarNotas() {
       toast({ title: 'Nenhuma nota válida para importar', variant: 'destructive' });
       return;
     }
+    const isParcelado = condicaoPagamento === 'parcelado' && Number(numParcelas) > 1;
+    if (isParcelado && !dataVencimento) {
+      toast({ title: 'Data de Vencimento é obrigatória para pagamento parcelado', variant: 'destructive' });
+      return;
+    }
 
     setImporting(true);
     setImportResult(null);
@@ -194,7 +200,6 @@ export default function ImportarNotas() {
       // Criar uma despesa por nota + itens detalhados
       let totalDespesas = 0;
       let totalItens = 0;
-      const isParcelado = condicaoPagamento === 'parcelado' && Number(numParcelas) > 1;
       const numParc = isParcelado ? Number(numParcelas) : 1;
 
       let totalCreditosICMS = 0;
@@ -206,7 +211,10 @@ export default function ImportarNotas() {
         const nfLabel = buildNfLabel(f);
         const descBase = `${nfLabel} (${f.itens.length} ${f.itens.length === 1 ? 'item' : 'itens'})`;
         const valorParcela = isParcelado ? Math.round((f.valorTotal / numParc) * 100) / 100 : f.valorTotal;
-        const baseDate = f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : (dataPagamento ? new Date(dataPagamento + 'T00:00:00') : new Date());
+        // Data de vencimento: usa a data preenchida, senão a data de emissão da nota
+        const baseDate = dataVencimento
+          ? new Date(dataVencimento + 'T00:00:00')
+          : (f.dataEmissao ? new Date(f.dataEmissao + 'T00:00:00') : new Date());
 
         // Upload do arquivo XML para armazenamento privado
         let xmlFileUri = null;
@@ -232,7 +240,7 @@ export default function ImportarNotas() {
 
         for (let i = 0; i < numParc; i++) {
           const venc = new Date(baseDate);
-          venc.setMonth(venc.getMonth() + i);
+          venc.setDate(venc.getDate() + i * 30);
           const descricao = descBase;
 
           const lancamento = await base44.entities.LancamentoFinanceiro.create({
@@ -349,6 +357,7 @@ export default function ImportarNotas() {
       setNotas([]);
       setEmpreendimentoId('');
       setDataPagamento('');
+      setDataVencimento('');
       setFormaPagamento('');
       setCondicaoPagamento('a_vista');
       setNumParcelas('1');
@@ -442,7 +451,7 @@ export default function ImportarNotas() {
           </div>
 
           {/* Datas e forma de pagamento */}
-          <div className="grid md:grid-cols-3 gap-4 pt-2 border-t">
+          <div className="grid md:grid-cols-4 gap-4 pt-2 border-t">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold flex items-center gap-1">
                 <Calendar className="w-3 h-3" /> Data da Nota
@@ -453,6 +462,18 @@ export default function ImportarNotas() {
                 className="bg-muted/50 text-muted-foreground"
                 placeholder="-"
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold flex items-center gap-1">
+                <Calendar className="w-3 h-3" /> Data de Vencimento
+                {condicaoPagamento === 'parcelado' && <span className="text-red-500">*</span>}
+              </Label>
+              <Input
+                type="date"
+                value={dataVencimento}
+                onChange={(e) => setDataVencimento(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Em branco = data da nota</p>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold flex items-center gap-1">
