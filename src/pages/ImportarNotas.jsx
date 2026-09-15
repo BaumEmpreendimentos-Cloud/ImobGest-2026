@@ -240,7 +240,7 @@ export default function ImportarNotas() {
 
         for (let i = 0; i < numParc; i++) {
           const venc = new Date(baseDate);
-          venc.setDate(venc.getDate() + i * 30);
+          venc.setMonth(venc.getMonth() + i);
           const descricao = descBase;
 
           const lancamento = await base44.entities.LancamentoFinanceiro.create({
