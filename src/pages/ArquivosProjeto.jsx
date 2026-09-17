@@ -149,61 +149,65 @@ export default function ArquivosProjeto() {
       ) : (
         <div className="space-y-6">
           {Object.entries(arquivosPorEmpreendimento).map(([empId, grupo]) => (
-            <div key={empId} className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
-              <h3 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-[#1B3A5C]" />
-                {grupo.nome}
-                <span className="text-xs font-normal text-slate-400">({grupo.itens.length})</span>
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {grupo.itens.map((arq) => (
-                  <div key={arq.id} className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-sm transition-shadow">
-                    <div className="flex items-start gap-3">
-                      <div className="flex-shrink-0 mt-0.5">
-                        <FileIcon type={arq.file_type} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-800 truncate" title={arq.descricao}>
-                          {arq.descricao}
-                        </p>
-                        <p className="text-xs text-slate-400 truncate mt-0.5" title={arq.file_name}>
-                          {arq.file_name || '—'}
-                        </p>
-                        {arq.comentarios && (
-                          <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">{arq.comentarios}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 mt-3 pt-3 border-t border-slate-100">
-                      <a href={arq.file_url} target="_blank" rel="noopener noreferrer" className="flex-1">
-                        <Button variant="outline" size="sm" className="w-full h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50">
-                          <Eye className="w-3.5 h-3.5 mr-1" /> Visualizar
-                        </Button>
-                      </a>
-                      <a href={arq.file_url} download className="flex-1">
-                        <Button variant="outline" size="sm" className="w-full h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50">
-                          <Download className="w-3.5 h-3.5 mr-1" /> Baixar
-                        </Button>
-                      </a>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-slate-400 hover:text-[#1B3A5C]"
-                        onClick={() => { setEditArquivo(arq); setFormOpen(true); }}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-slate-400 hover:text-red-500"
-                        onClick={() => setExcluirArquivo(arq)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+            <div key={empId} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+                <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-[#1B3A5C]" />
+                  {grupo.nome}
+                  <span className="text-xs font-normal text-slate-400">({grupo.itens.length})</span>
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+                      <th className="px-4 py-2 font-medium w-8"></th>
+                      <th className="px-4 py-2 font-medium">Descrição</th>
+                      <th className="px-4 py-2 font-medium hidden md:table-cell">Comentários</th>
+                      <th className="px-4 py-2 font-medium hidden lg:table-cell w-40">Arquivo</th>
+                      <th className="px-4 py-2 font-medium w-36 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {grupo.itens.map((arq) => (
+                      <tr key={arq.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5"><FileIcon type={arq.file_type} /></td>
+                        <td className="px-4 py-2.5">
+                          <p className="font-medium text-slate-800 truncate max-w-[200px] lg:max-w-xs" title={arq.descricao}>{arq.descricao}</p>
+                          <p className="text-xs text-slate-400 truncate md:hidden" title={arq.file_name}>{arq.file_name || '—'}</p>
+                        </td>
+                        <td className="px-4 py-2.5 hidden md:table-cell">
+                          <p className="text-slate-500 truncate max-w-[240px]" title={arq.comentarios || ''}>{arq.comentarios || '—'}</p>
+                        </td>
+                        <td className="px-4 py-2.5 hidden lg:table-cell">
+                          <p className="text-slate-500 truncate max-w-[140px]" title={arq.file_name}>{arq.file_name || '—'}</p>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center justify-end gap-1">
+                            <a href={arq.file_url} target="_blank" rel="noopener noreferrer" title="Visualizar">
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </a>
+                            <a href={arq.file_url} download title="Baixar">
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                                <Download className="w-4 h-4" />
+                              </Button>
+                            </a>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-[#1B3A5C]" title="Editar"
+                              onClick={() => { setEditArquivo(arq); setFormOpen(true); }}>
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-red-500" title="Excluir"
+                              onClick={() => setExcluirArquivo(arq)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           ))}
