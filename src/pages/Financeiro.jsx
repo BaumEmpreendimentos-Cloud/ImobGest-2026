@@ -130,10 +130,14 @@ export default function Financeiro() {
 
   usePullToRefresh(() => loadData(true));
 
-  // Cascata de filtros: Projeto > Categoria > Etapa > Insumo; Fornecedor reflete upstream.
+  // Cascata de filtros: Projeto > Mês > Tipo > Status > Categoria > Etapa > Insumo > Fornecedor
   useEffect(() => { setFilterCategoria('all'); setFilterInsumo('all'); setFilterFase('all'); setFilterForn('all'); }, [filterEmp]);
-  useEffect(() => { setFilterInsumo('all'); setFilterFase('all'); }, [filterCategoria]);
-  useEffect(() => { setFilterInsumo('all'); }, [filterFase]);
+  useEffect(() => { setFilterCategoria('all'); setFilterInsumo('all'); setFilterFase('all'); setFilterForn('all'); }, [filterMes]);
+  useEffect(() => { setFilterInsumo('all'); setFilterFase('all'); setFilterForn('all'); }, [filterCategoria]);
+  useEffect(() => { setFilterInsumo('all'); setFilterForn('all'); }, [filterFase]);
+  useEffect(() => { setFilterForn('all'); }, [filterInsumo]);
+  useEffect(() => { setFilterForn('all'); }, [filterTipo]);
+  useEffect(() => { setFilterForn('all'); }, [filterStatus]);
 
   const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
@@ -474,53 +478,55 @@ export default function Financeiro() {
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
   const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
 
-  // Categorias: sempre mostra todas as ativas da entidade (+ categorias presentes em lançamentos), ordenadas.
-  // Insumo continua em cascata por projeto + categoria.
+  // Pool base com filtros upstream (cascata completa: projeto, tipo, status e mês)
+  const poolBase = (() => {
+    let pool = items;
+    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    if (filterTipo !== 'all') pool = pool.filter(l => l.tipo === filterTipo);
+    if (filterStatus !== 'all') pool = pool.filter(l => derivedStatus(l) === filterStatus);
+    if (filterMes) pool = pool.filter(l => l.data_vencimento && l.data_vencimento.startsWith(filterMes));
+    return pool;
+  })();
+  // Helper: verifica se um item de nota corresponde aos filtros upstream (projeto + mês)
+  const notaMatch = (item) => {
+    if (filterEmp !== 'all' && item.empreendimento_id !== filterEmp) return false;
+    if (filterMes && (!item.data_emissao || !item.data_emissao.startsWith(filterMes))) return false;
+    return true;
+  };
+  // Categorias em cascata: apenas categorias presentes no pool filtrado
   const categoriasDisponiveis = (() => {
-    const fromEntity = categorias.filter(c => c.ativo !== false).map(c => c.nome);
-    const fromItems = Array.from(new Set(items.map(l => l.categoria).filter(Boolean)));
+    const fromItems = Array.from(new Set(poolBase.map(l => l.categoria).filter(Boolean)));
     const fromNotas = Array.from(new Set(
-      itensNota.flatMap(item => {
+      itensNota.filter(notaMatch).flatMap(item => {
         const fase = fasesObra.find(f => f.id === item.fase_obra_id);
         return fase?.categoria ? [fase.categoria] : [];
       })
     ));
-    return Array.from(new Set([...fromEntity, ...fromItems, ...fromNotas]))
+    // Sem projeto/mês selecionados, inclui também categorias ativas da entidade
+    const fromEntity = (filterEmp === 'all' && !filterMes) ? categorias.filter(c => c.ativo !== false).map(c => c.nome) : [];
+    return Array.from(new Set([...fromItems, ...fromNotas, ...fromEntity]))
       .sort((a, b) => (statusLabels[a] || a).localeCompare(statusLabels[b] || b));
   })();
   const fasesDisponiveis = (() => {
-    let pool = items;
-    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    let pool = poolBase;
     if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
     const ids = new Set(pool.map(l => l.fase_obra_id).filter(Boolean));
-    // Adiciona fases dos itens de nota que correspondem à categoria filtrada
     if (filterCategoria !== 'all') {
-      itensNota.forEach(item => {
+      itensNota.filter(notaMatch).forEach(item => {
         const fase = fasesObra.find(f => f.id === item.fase_obra_id);
         if (fase?.categoria === filterCategoria) ids.add(item.fase_obra_id);
       });
     } else {
-      itensNota.forEach(item => { if (item.fase_obra_id) ids.add(item.fase_obra_id); });
+      itensNota.filter(notaMatch).forEach(item => { if (item.fase_obra_id) ids.add(item.fase_obra_id); });
     }
     return fasesObra.filter(f => ids.has(f.id));
   })();
-  const fornecedoresDisponiveis = (() => {
-    let pool = items;
-    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
-    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
-    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase)));
-    if (filterInsumo !== 'all') pool = pool.filter(l => l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo)));
-    const ids = new Set(pool.map(l => l.fornecedor_id).filter(Boolean));
-    return fornecedores.filter(f => ids.has(f.id));
-  })();
   const insumosDisponiveis = (() => {
-    let pool = items;
-    if (filterEmp !== 'all') pool = pool.filter(l => l.empreendimento_id === filterEmp);
+    let pool = poolBase;
     if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
     if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase)));
     const ids = new Set(pool.map(l => l.detalhamento_id).filter(Boolean));
-    // Adiciona insumos dos itens de nota que correspondem aos filtros
-    itensNota.forEach(item => {
+    itensNota.filter(notaMatch).forEach(item => {
       if (!item.detalhamento_id) return;
       if (filterCategoria !== 'all') {
         const fase = fasesObra.find(f => f.id === item.fase_obra_id);
@@ -530,6 +536,14 @@ export default function Financeiro() {
       ids.add(item.detalhamento_id);
     });
     return Array.from(ids).map(id => detalhamentos.find(d => d.id === id)).filter(Boolean).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  })();
+  const fornecedoresDisponiveis = (() => {
+    let pool = poolBase;
+    if (filterCategoria !== 'all') pool = pool.filter(l => l.categoria === filterCategoria || (l.numero_nota && notaMaps.categorias[l.numero_nota]?.has(filterCategoria)));
+    if (filterFase !== 'all') pool = pool.filter(l => l.fase_obra_id === filterFase || (l.numero_nota && notaMaps.fases[l.numero_nota]?.has(filterFase)));
+    if (filterInsumo !== 'all') pool = pool.filter(l => l.detalhamento_id === filterInsumo || (l.numero_nota && notaMaps.insumos[l.numero_nota]?.has(filterInsumo)));
+    const ids = new Set(pool.map(l => l.fornecedor_id).filter(Boolean));
+    return fornecedores.filter(f => ids.has(f.id));
   })();
 
   const faseName = (l) => (l?.fase_obra_id ? (fasesObra.find(f => f.id === l.fase_obra_id)?.nome) : null) || l?.fase_obra_nome || '';
