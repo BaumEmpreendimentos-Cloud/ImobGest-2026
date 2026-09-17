@@ -4,10 +4,10 @@ import { formatCurrency } from '@/lib/format';
 import { monthLabel, valorBemNoMes } from '@/lib/patrimonial';
 
 const LINHAS = [
-  { key: 'imovel_pf', label: 'Imóveis PF', color: '#1B3A5C' },
-  { key: 'imovel_pj', label: 'Imóveis PJ', color: '#E07B39' },
-  { key: 'liquidez_pf', label: 'Liquidez PF', color: '#10b981' },
-  { key: 'liquidez_pj', label: 'Liquidez PJ', color: '#6366f1' },
+  { key: 'imovel_pf', label: 'Imóveis PF', tipo: 'imovel', pessoa: 'fisica', color: '#1B3A5C' },
+  { key: 'imovel_pj', label: 'Imóveis PJ', tipo: 'imovel', pessoa: 'juridica', color: '#E07B39' },
+  { key: 'liquidez_pf', label: 'Liquidez PF', tipo: 'liquidez', pessoa: 'fisica', color: '#10b981' },
+  { key: 'liquidez_pj', label: 'Liquidez PJ', tipo: 'liquidez', pessoa: 'juridica', color: '#6366f1' },
 ];
 
 export default function EvolucaoTodosBensChart({ bens, historicos, meses, ocultar }) {
@@ -16,9 +16,8 @@ export default function EvolucaoTodosBensChart({ bens, historicos, meses, oculta
     return meses.map((m) => {
       const ponto = { mes: monthLabel(m) };
       LINHAS.forEach((linha) => {
-        const [tipo, pessoa] = linha.key.split('_');
         const total = bens
-          .filter((b) => b.tipo === tipo && b.pessoa === pessoa)
+          .filter((b) => b.tipo === linha.tipo && b.pessoa === linha.pessoa)
           .reduce((s, b) => {
             const v = valorBemNoMes(b, historicos, m);
             return s + (v == null ? 0 : v);
