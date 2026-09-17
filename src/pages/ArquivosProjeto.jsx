@@ -1,0 +1,245 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '@/lib/AuthContext';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { FolderOpen, Plus, Search, Download, Eye, Pencil, Trash2, Loader2, FileText, FileSpreadsheet, FileType } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+import ArquivoProjetoFormDialog from '@/components/arquivos/ArquivoProjetoFormDialog';
+
+function FileIcon({ type }) {
+  const ext = (type || '').toLowerCase();
+  if (['xls', 'xlsx'].includes(ext)) return <FileSpreadsheet className="w-5 h-5 text-green-600" />;
+  if (['doc', 'docx'].includes(ext)) return <FileText className="w-5 h-5 text-blue-600" />;
+  return <FileType className="w-5 h-5 text-red-600" />;
+}
+
+export default function ArquivosProjeto() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const empresaId = user?.empresa_id;
+
+  const [arquivos, setArquivos] = useState([]);
+  const [empreendimentos, setEmpreendimentos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filtroEmpreendimento, setFiltroEmpreendimento] = useState('todos');
+  const [busca, setBusca] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editArquivo, setEditArquivo] = useState(null);
+  const [excluirArquivo, setExcluirArquivo] = useState(null);
+  const [excluindo, setExcluindo] = useState(false);
+
+  const carregar = async () => {
+    setLoading(true);
+    try {
+      const [arqs, emps] = await Promise.all([
+        base44.entities.ArquivoProjeto.list('-updated_date', 500),
+        base44.entities.Empreendimento.list('-created_date', 200),
+      ]);
+      setArquivos(arqs || []);
+      setEmpreendimentos(emps || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { carregar(); }, []);
+
+  const arquivosFiltrados = useMemo(() => {
+    let list = arquivos;
+    if (filtroEmpreendimento !== 'todos') {
+      list = list.filter((a) => a.empreendimento_id === filtroEmpreendimento);
+    }
+    if (busca.trim()) {
+      const q = busca.toLowerCase();
+      list = list.filter((a) =>
+        (a.descricao || '').toLowerCase().includes(q) ||
+        (a.comentarios || '').toLowerCase().includes(q) ||
+        (a.file_name || '').toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [arquivos, filtroEmpreendimento, busca]);
+
+  // Agrupar por empreendimento
+  const arquivosPorEmpreendimento = useMemo(() => {
+    const map = {};
+    arquivosFiltrados.forEach((a) => {
+      const key = a.empreendimento_id || 'sem-projeto';
+      if (!map[key]) map[key] = { nome: a.empreendimento_nome || 'Sem projeto', itens: [] };
+      map[key].itens.push(a);
+    });
+    return map;
+  }, [arquivosFiltrados]);
+
+  const handleExcluir = async () => {
+    if (!excluirArquivo) return;
+    setExcluindo(true);
+    try {
+      await base44.entities.ArquivoProjeto.delete(excluirArquivo.id);
+      toast({ description: 'Arquivo excluído com sucesso.' });
+      setExcluirArquivo(null);
+      await carregar();
+    } catch (e) {
+      toast({ variant: 'destructive', description: 'Erro ao excluir: ' + (e.message || e) });
+    } finally {
+      setExcluindo(false);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto p-4 lg:p-8">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#1B3A5C] flex items-center justify-center">
+            <FolderOpen className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">Arquivos dos Projetos</h1>
+            <p className="text-slate-500 text-sm">Plantas, orçamentos, contratos e documentos vinculados</p>
+          </div>
+        </div>
+        <Button onClick={() => { setEditArquivo(null); setFormOpen(true); }} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+          <Plus className="w-4 h-4 mr-1" /> Adicionar Arquivo
+        </Button>
+      </div>
+
+      {/* Filtros */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="w-full sm:w-64">
+          <Select value={filtroEmpreendimento} onValueChange={setFiltroEmpreendimento}>
+            <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os projetos</SelectItem>
+              {empreendimentos.map((e) => (
+                <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex-1 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por descrição, comentário ou nome do arquivo..."
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" />
+        </div>
+      ) : arquivosFiltrados.length === 0 ? (
+        <div className="text-center py-20">
+          <FolderOpen className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-400 text-sm">Nenhum arquivo encontrado.</p>
+          <p className="text-slate-400 text-xs mt-1">Clique em "Adicionar Arquivo" para começar.</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {Object.entries(arquivosPorEmpreendimento).map(([empId, grupo]) => (
+            <div key={empId} className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-[#1B3A5C]" />
+                {grupo.nome}
+                <span className="text-xs font-normal text-slate-400">({grupo.itens.length})</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {grupo.itens.map((arq) => (
+                  <div key={arq.id} className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-sm transition-shadow">
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <FileIcon type={arq.file_type} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-800 truncate" title={arq.descricao}>
+                          {arq.descricao}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate mt-0.5" title={arq.file_name}>
+                          {arq.file_name || '—'}
+                        </p>
+                        {arq.comentarios && (
+                          <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">{arq.comentarios}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 mt-3 pt-3 border-t border-slate-100">
+                      <a href={arq.file_url} target="_blank" rel="noopener noreferrer" className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50">
+                          <Eye className="w-3.5 h-3.5 mr-1" /> Visualizar
+                        </Button>
+                      </a>
+                      <a href={arq.file_url} download className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50">
+                          <Download className="w-3.5 h-3.5 mr-1" /> Baixar
+                        </Button>
+                      </a>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-slate-400 hover:text-[#1B3A5C]"
+                        onClick={() => { setEditArquivo(arq); setFormOpen(true); }}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-slate-400 hover:text-red-500"
+                        onClick={() => setExcluirArquivo(arq)}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ArquivoProjetoFormDialog
+        open={formOpen}
+        onOpenChange={(v) => { setFormOpen(v); if (!v) setEditArquivo(null); }}
+        onSaved={carregar}
+        empreendimentos={empreendimentos}
+        empresaId={empresaId}
+        editArquivo={editArquivo}
+      />
+
+      <AlertDialog open={!!excluirArquivo} onOpenChange={(v) => { if (!v) setExcluirArquivo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir arquivo</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o arquivo "{excluirArquivo?.descricao}"? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleExcluir(); }}
+              disabled={excluindo}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {excluindo ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

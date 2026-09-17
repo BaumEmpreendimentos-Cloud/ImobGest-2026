@@ -11,7 +11,7 @@ import { Image } from '@/components/ui/image';
 import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
-  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package, Calculator,
+  BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package, Calculator, FolderOpen,
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare, PieChart
 } from 'lucide-react';
 import NotificacaoBadge from './comunicacao/NotificacaoBadge';
@@ -55,6 +55,7 @@ const navGroups = [
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Importações', path: '/importacoes', icon: Upload },
       { label: 'Notas Fiscais', path: '/notas-fiscais', icon: FileText },
+      { label: 'Arquivos dos Projetos', path: '/arquivos-projeto', icon: FolderOpen },
     ]
   },
   {
