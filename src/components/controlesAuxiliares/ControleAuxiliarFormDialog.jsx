@@ -126,7 +126,7 @@ export default function ControleAuxiliarFormDialog({ open, onClose, onSaved, emp
               <Label className="text-sm font-semibold">Valor Orçado</Label>
               <MoneyInput
                 value={form.valor_orcado}
-                onValueChange={(v) => setForm({ ...form, valor_orcado: v })}
+                onChange={(v) => setForm({ ...form, valor_orcado: v })}
               />
             </div>
           </div>
