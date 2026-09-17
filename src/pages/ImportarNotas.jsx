@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 
-export default function ImportarNotas() {
+export default function ImportarNotas({ embedded, onClose, onImported }) {
   const { user } = useAuth();
   const empresaId = user?.empresa_id;
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -366,6 +366,8 @@ export default function ImportarNotas() {
         description: `${Object.keys(fornecedoresMap).length} fornecedor(es) · Crédito ICMS: ${formatCurrency(totalCreditosICMS)}${notasSemCredito > 0 ? ` · ${notasSemCredito} nota(s) sem crédito` : ''}`,
         duration: 4000,
       });
+      if (onImported) onImported();
+      if (onClose) onClose();
     } catch (err) {
       toast({
         title: 'Erro ao importar notas',
@@ -386,14 +388,16 @@ export default function ImportarNotas() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-5">
+    <div className={`space-y-5 ${embedded ? '' : 'p-4 md:p-6 max-w-5xl mx-auto'}`}>
       {/* Header */}
+      {!embedded && (
       <div>
         <h1 className="text-xl md:text-2xl font-bold text-[#1B3A5C]">Importar Notas Fiscais (XML)</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Importe XML de NF-e: cada nota gera uma despesa e salva todos os itens com etapa da obra para relatórios detalhados.
         </p>
       </div>
+      )}
 
       {/* Upload zone */}
       <Card

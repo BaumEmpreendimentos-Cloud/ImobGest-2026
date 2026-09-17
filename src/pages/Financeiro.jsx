@@ -15,6 +15,7 @@ import FaseObraQuickDialog from '@/components/fases/FaseObraQuickDialog';
 import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog';
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
+import ImportarNotasDialog from '@/components/financeiro/ImportarNotasDialog';
 import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -64,6 +65,7 @@ export default function Financeiro() {
   const contentRef = useRef(null);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [importNotasOpen, setImportNotasOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -599,11 +601,9 @@ export default function Financeiro() {
           <Button onClick={handleExportCSV} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white" disabled={!sorted.length}>
             <Download className="w-4 h-4 mr-1" /> Exportar Excel
           </Button>
-          <Link to="/importar-notas">
-            <Button variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
-              <FileUp className="w-4 h-4 mr-1" /> Importar NF-e
-            </Button>
-          </Link>
+          <Button onClick={() => setImportNotasOpen(true)} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
+            <FileUp className="w-4 h-4 mr-1" /> Importar NF-e
+          </Button>
           <Button
             onClick={() => {
               if (!filterEmp || filterEmp === 'all') {
@@ -1103,6 +1103,12 @@ export default function Financeiro() {
         detalhamentos={detalhamentos}
         fasesObra={fasesObra}
         onSaved={() => loadData()}
+      />
+
+      <ImportarNotasDialog
+        open={importNotasOpen}
+        onClose={() => setImportNotasOpen(false)}
+        onImported={() => loadData()}
       />
     </div>
   );
