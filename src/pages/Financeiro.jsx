@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, ArrowRightLeft, Download } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wallet, ArrowUpCircle, ArrowDownCircle, FileText, UserPlus, AlertTriangle, FileUp, X, Columns3, FilterX, ArrowRightLeft, Download, ClipboardList } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import NotaDetalheDialog from '@/components/notas/NotaDetalheDialog';
 import FornecedorQuickDialog from '@/components/fornecedores/FornecedorQuickDialog';
@@ -25,6 +25,7 @@ import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import PrintButton from '@/components/PrintButton';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 import { exportLancamentosCSV } from '@/lib/exportLancamentos';
+import { useToast } from '@/components/ui/use-toast';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
@@ -61,6 +62,8 @@ const emptyForm = {
 
 export default function Financeiro() {
   const contentRef = useRef(null);
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [items, setItems] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -601,6 +604,19 @@ export default function Financeiro() {
               <FileUp className="w-4 h-4 mr-1" /> Importar NF-e
             </Button>
           </Link>
+          <Button
+            onClick={() => {
+              if (!filterEmp || filterEmp === 'all') {
+                toast({ title: 'Selecione um projeto para acessar os controles auxiliares', variant: 'destructive' });
+                return;
+              }
+              navigate(`/controles-auxiliares/${filterEmp}`);
+            }}
+            variant="outline"
+            className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white"
+          >
+            <ClipboardList className="w-4 h-4 mr-1" /> Controles Auxiliares
+          </Button>
           <Button onClick={() => setTransferOpen(true)} variant="outline" className="border-[#1B3A5C] text-[#1B3A5C] hover:bg-[#1B3A5C] hover:text-white">
             <ArrowRightLeft className="w-4 h-4 mr-1" /> Transferência de Insumos
           </Button>
