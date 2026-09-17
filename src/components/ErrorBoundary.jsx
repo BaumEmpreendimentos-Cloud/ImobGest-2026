@@ -9,10 +9,15 @@ export default class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
+    // Ignora warning benigno do ResizeObserver (não é um erro real)
+    if (error?.message?.includes('ResizeObserver loop')) {
+      return {};
+    }
     return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
+    if (error?.message?.includes('ResizeObserver loop')) return;
     console.error('ErrorBoundary:', error, errorInfo);
     this.setState({ errorInfo });
   }
