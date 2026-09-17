@@ -3,10 +3,11 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { formatCurrency } from '@/lib/format';
 import { monthLabel, valorBemNoMes } from '@/lib/patrimonial';
 
-const CORES = [
-  '#E07B39', '#1B3A5C', '#10b981', '#6366f1', '#eab308',
-  '#ec4899', '#14b8a6', '#f97316', '#8b5cf6', '#0ea5e9',
-  '#84cc16', '#f43f5e', '#06b6d4', '#a855f7',
+const LINHAS = [
+  { key: 'imovel_pf', label: 'Imóveis PF', color: '#1B3A5C' },
+  { key: 'imovel_pj', label: 'Imóveis PJ', color: '#E07B39' },
+  { key: 'liquidez_pf', label: 'Liquidez PF', color: '#10b981' },
+  { key: 'liquidez_pj', label: 'Liquidez PJ', color: '#6366f1' },
 ];
 
 export default function EvolucaoTodosBensChart({ bens, historicos, meses, ocultar }) {
@@ -14,9 +15,15 @@ export default function EvolucaoTodosBensChart({ bens, historicos, meses, oculta
   const data = useMemo(() => {
     return meses.map((m) => {
       const ponto = { mes: monthLabel(m) };
-      bens.forEach((bem) => {
-        const v = valorBemNoMes(bem, historicos, m);
-        ponto[bem.nome] = v == null ? null : v;
+      LINHAS.forEach((linha) => {
+        const [tipo, pessoa] = linha.key.split('_');
+        const total = bens
+          .filter((b) => b.tipo === tipo && b.pessoa === pessoa)
+          .reduce((s, b) => {
+            const v = valorBemNoMes(b, historicos, m);
+            return s + (v == null ? 0 : v);
+          }, 0);
+        ponto[linha.key] = total;
       });
       return ponto;
     });
@@ -35,7 +42,7 @@ export default function EvolucaoTodosBensChart({ bens, historicos, meses, oculta
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-4">
-      <h3 className="text-sm font-semibold text-slate-700 mb-3">Evolução de Todos os Bens</h3>
+      <h3 className="text-sm font-semibold text-slate-700 mb-3">Evolução Patrimonial</h3>
       <ResponsiveContainer width="100%" height={360}>
         <LineChart data={data} margin={{ top: 5, right: 16, left: 0, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -45,16 +52,17 @@ export default function EvolucaoTodosBensChart({ bens, historicos, meses, oculta
             formatter={(v) => (v == null ? '—' : fmtTip(v))}
             contentStyle={{ fontSize: 11, borderRadius: 8 }}
           />
-          <Legend wrapperStyle={{ fontSize: 10 }} />
-          {bens.map((bem, i) => (
+          <Legend wrapperStyle={{ fontSize: 11 }} />
+          {LINHAS.map((linha) => (
             <Line
-              key={bem.id}
+              key={linha.key}
               type="monotone"
-              dataKey={bem.nome}
-              stroke={CORES[i % CORES.length]}
+              dataKey={linha.key}
+              name={linha.label}
+              stroke={linha.color}
               strokeWidth={2}
               dot={{ r: 2 }}
-              connectNulls={false}
+              connectNulls
             />
           ))}
         </LineChart>
