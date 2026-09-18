@@ -53,7 +53,7 @@ export default function OrcamentoProjeto() {
         const [etapas, insumos, lans, itens] = await Promise.all([
           base44.entities.OrcamentoEtapa.filter({ empreendimento_id: empreendimentoId }, 'ordem', 200),
           base44.entities.OrcamentoInsumo.filter({ empreendimento_id: empreendimentoId }, '-created_date', 1000),
-          base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId, tipo: 'despesa' }, '-created_date', 5000),
+          base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: empreendimentoId }, '-created_date', 5000),
           base44.entities.ItemNota.filter({ empreendimento_id: empreendimentoId }, '-created_date', 5000),
         ]);
         if (cancelled) return;
@@ -86,13 +86,18 @@ export default function OrcamentoProjeto() {
     });
     const addVal = (map, key, v) => { if (key) map[key] = (map[key] || 0) + v; };
     lancamentos.forEach(l => {
+      const cat = (l.categoria || '').toLowerCase();
       // VENDAS é despesa de pós-obra: não compõe o orçamento de construção
-      if ((l.categoria || '').toLowerCase() === 'vendas') return;
+      if (cat === 'vendas') return;
+      // Receitas de transferência abatem o gasto do projeto de origem; demais receitas são ignoradas
+      const isTransferReceita = l.tipo === 'receita' && cat === 'transferencia';
+      if (l.tipo === 'receita' && !isTransferReceita) return;
+      const sign = isTransferReceita ? -1 : 1;
       const itens = itensByLanc[l.id];
       const isPaid = !!l.data_pagamento;
       if (itens && itens.length > 0) {
         itens.forEach(item => {
-          const v = item.valor_total || 0;
+          const v = (item.valor_total || 0) * sign;
           addVal(faseById, item.fase_obra_id, v);
           addVal(faseByName, (item.fase_obra_nome || '').toLowerCase().trim(), v);
           addVal(insumoById, item.detalhamento_id, v);
@@ -100,7 +105,7 @@ export default function OrcamentoProjeto() {
           if (isPaid) totalPago += v; else totalPendente += v;
         });
       } else {
-        const v = l.valor || 0;
+        const v = (l.valor || 0) * sign;
         addVal(faseById, l.fase_obra_id, v);
         addVal(faseByName, (l.fase_obra_nome || '').toLowerCase().trim(), v);
         addVal(insumoById, l.detalhamento_id, v);
