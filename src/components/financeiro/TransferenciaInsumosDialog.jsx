@@ -10,6 +10,7 @@ import MoneyInput from '@/components/ui/money-input';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 import { formatCurrency } from '@/lib/format';
 import { getEmpresaId } from '@/lib/empresaContext';
+import { ESTOQUE_ID, ESTOQUE_LABEL, ESTOQUE_OPTION } from '@/lib/estoqueConstants';
 
 export default function TransferenciaInsumosDialog({ open, onOpenChange, empreendimentos, detalhamentos, fasesObra, onSaved }) {
   const [origemId, setOrigemId] = useState('');
@@ -58,8 +59,8 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
 
   const detalh = detalhamentoId ? detalhamentos.find(d => d.id === detalhamentoId) : null;
   const fase = detalh?.fase_obra_id ? fasesObra.find(f => f.id === detalh.fase_obra_id) : null;
-  const empOrigem = empreendimentos.find(e => e.id === origemId);
-  const empDestino = empreendimentos.find(e => e.id === destinoId);
+  const empOrigem = origemId === ESTOQUE_ID ? { id: ESTOQUE_ID, nome: ESTOQUE_LABEL } : empreendimentos.find(e => e.id === origemId);
+  const empDestino = destinoId === ESTOQUE_ID ? { id: ESTOQUE_ID, nome: ESTOQUE_LABEL } : empreendimentos.find(e => e.id === destinoId);
 
   const canSave = origemId && destinoId && detalhamentoId && qtd > 0 && valorTotal > 0 && origemId !== destinoId && !saving;
 
@@ -129,27 +130,27 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
             Transferência de Insumos
           </DialogTitle>
           <DialogDescription>
-            Transfira materiais entre projetos. Será criado um lançamento de despesa no projeto de destino e uma receita no projeto de origem.
+            Transfira materiais entre projetos ou entre estoque e projetos. Será criado um lançamento de despesa no destino e uma receita na origem.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Projeto de Origem *</Label>
+              <Label className="text-xs font-semibold">Origem *</Label>
               <SearchableSelect
                 value={origemId}
                 onValueChange={setOrigemId}
-                options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
+                options={[ESTOQUE_OPTION, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
                 placeholder="Selecione..."
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Projeto de Destino *</Label>
+              <Label className="text-xs font-semibold">Destino *</Label>
               <SearchableSelect
                 value={destinoId}
                 onValueChange={setDestinoId}
-                options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
+                options={[ESTOQUE_OPTION, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
                 placeholder="Selecione..."
               />
             </div>

@@ -2,7 +2,7 @@
 
 const TODAS_AS_PAGINAS = [
   '/', '/dashboard', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
-  '/estoque', '/propostas', '/contratos', '/contratos/:id/extrato',
+  '/estoque', '/estoque-materiais', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/gestao-patrimonial', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital', '/notas-fiscais',
   '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/controles-auxiliares/:empreendimentoId',
@@ -15,7 +15,7 @@ const TODAS_AS_PAGINAS = [
 const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados' && p !== '/gestao-assinaturas');
 
 const PAGES_USUARIO = [
-  '/', '/dashboard', '/empreendimentos', '/empreendimentos/:id', '/estoque',
+  '/', '/dashboard', '/empreendimentos', '/empreendimentos/:id', '/estoque', '/estoque-materiais',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId',
@@ -30,7 +30,7 @@ const PAGES_CORRETOR = [
 const PAGES_FINANCEIRO = [
   '/', '/dashboard', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/agenda',
-  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId', '/materiais', '/comunicacao', '/arquivos-projeto'
+  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId', '/materiais', '/estoque-materiais', '/comunicacao', '/arquivos-projeto'
 ];
 
 export const ACESSO_BASE = {
@@ -71,6 +71,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/fases-obra', label: 'Etapas da Obra' },
   { path: '/orcamento-projeto', label: 'Orçamento de Projeto' },
   { path: '/materiais', label: 'Materiais / Insumos' },
+  { path: '/estoque-materiais', label: 'Estoque de Materiais' },
   { path: '/relatorios', label: 'Relatórios / DRE' },
   { path: '/custos-materiais/:empreendimentoId', label: 'Custos por Material/Fornecedor' },
   { path: '/relatorio-custos', label: 'Relatório de Custos' },

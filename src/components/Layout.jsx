@@ -53,6 +53,7 @@ const navGroups = [
       { label: 'Agenda', path: '/agenda', icon: Calendar },
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
       { label: 'Materiais', path: '/materiais', icon: Package },
+      { label: 'Estoque de Materiais', path: '/estoque-materiais', icon: Boxes },
       { label: 'Importações', path: '/importacoes', icon: Upload },
       { label: 'Notas Fiscais', path: '/notas-fiscais', icon: FileText },
       { label: 'Arquivos dos Projetos', path: '/arquivos-projeto', icon: FolderOpen },

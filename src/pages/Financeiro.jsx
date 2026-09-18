@@ -27,6 +27,7 @@ import PrintButton from '@/components/PrintButton';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 import { exportLancamentosCSV } from '@/lib/exportLancamentos';
 import { useToast } from '@/components/ui/use-toast';
+import { ESTOQUE_ID, ESTOQUE_LABEL, ESTOQUE_OPTION } from '@/lib/estoqueConstants';
 
 
 const CONTAS = { caixa: 'Caixa', banco: 'Banco', carteira: 'Carteira', outros: 'Outros' };
@@ -474,7 +475,7 @@ export default function Financeiro() {
     return '';
   };
 
-  const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
+  const empName = (eid) => eid === ESTOQUE_ID ? ESTOQUE_LABEL : (empreendimentos.find(e => e.id === eid)?.nome || '—');
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
   const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
   // Insumos ativos vinculados a etapas ativas (para seleção no formulário)
@@ -669,7 +670,7 @@ export default function Financeiro() {
         <SearchableSelect
           value={filterEmp}
           onValueChange={setFilterEmp}
-          options={[{ value: 'all', label: 'Todos os Projetos' }, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
+          options={[{ value: 'all', label: 'Todos os Projetos' }, ESTOQUE_OPTION, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
           placeholder="Projeto"
           className="w-52"
         />
@@ -881,7 +882,7 @@ export default function Financeiro() {
                     const empSel = empreendimentos.find(e => e.id === v);
                     setForm(f => ({ ...f, empreendimento_id: v, empresa_explicit: empSel?.empresa_id || f.empresa_explicit }));
                   }}
-                  options={empreendimentos.map(e => ({ value: e.id, label: e.nome }))}
+                  options={[ESTOQUE_OPTION, ...empreendimentos.map(e => ({ value: e.id, label: e.nome }))]}
                   placeholder="Selecionar..."
                 />
             </div>

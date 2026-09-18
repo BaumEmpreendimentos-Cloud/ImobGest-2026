@@ -35,6 +35,7 @@ import NotasFiscais from './pages/NotasFiscais';
 import ImportarCapital from './pages/ImportarCapital';
 import FasesObra from './pages/FasesObra';
 import Materiais from './pages/Materiais';
+import EstoqueMateriais from './pages/EstoqueMateriais';
 import Empresas from './pages/Empresas';
 import Usuarios from './pages/Usuarios';
 import Assinatura from './pages/Assinatura';
@@ -135,6 +136,7 @@ const AuthenticatedApp = () => {
         <Route path="/importar-capital" element={<ImportarCapital />} />
         <Route path="/fases-obra" element={<FasesObra />} />
         <Route path="/materiais" element={<Materiais />} />
+        <Route path="/estoque-materiais" element={<EstoqueMateriais />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/usuarios" element={<Usuarios />} />
         <Route path="/assinatura" element={<Assinatura />} />
