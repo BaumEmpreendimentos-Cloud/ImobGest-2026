@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Plus, Building2, MapPin, Calendar } from 'lucide-react';
+import { Plus, Building2, MapPin, Calendar, FolderOpen } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -69,9 +69,16 @@ export default function Empreendimentos() {
                     <p className="text-[10px] text-slate-400">Orçamento Obra</p>
                     <p className="text-sm font-medium text-slate-700">{formatCurrency(item.orcamento_total_obra)}</p>
                   </div>
-                  <Link to={`/empreendimentos/${item.id}`}>
-                    <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Detalhes</Button>
-                  </Link>
+                  <div className="flex items-center gap-1">
+                    <Link to="/arquivos-projeto">
+                      <Button size="sm" variant="ghost" className="text-xs text-slate-500 hover:text-[#1B3A5C]">
+                        <FolderOpen className="w-3.5 h-3.5 mr-1" /> Arquivos
+                      </Button>
+                    </Link>
+                    <Link to={`/empreendimentos/${item.id}`}>
+                      <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Detalhes</Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
