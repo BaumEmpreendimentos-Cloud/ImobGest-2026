@@ -190,9 +190,11 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
               </Label>
               <MoneyInput
                 value={valorUnitario}
-                onValueChange={setValorUnitario}
+                onChange={setValorUnitario}
               />
-              <p className="text-[11px] text-muted-foreground">Último preço de compra</p>
+              <p className="text-[11px] text-muted-foreground">
+                {buscandoPreco ? 'Buscando último preço...' : 'Último preço de compra (editável)'}
+              </p>
             </div>
           </div>
 
