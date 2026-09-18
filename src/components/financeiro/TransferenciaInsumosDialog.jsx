@@ -71,6 +71,8 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
     const empresaId = getEmpresaId() || (empOrigem && empOrigem.empresa_id) || (empDestino && empDestino.empresa_id) || null;
     if (!empresaId) { alert('Não foi possível determinar a empresa.'); return; }
 
+    const transferenciaId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `transf_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
     const detalhNome = detalh ? detalh.nome : '';
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
     const descBase = `Transferência de insumo: ${detalhNome} (${qtd} un)`;
@@ -92,6 +94,7 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
       empresa_id: empresaId,
       quantidade: qtd,
       valor_unitario: Number(valorUnitario) || 0,
+      transferencia_id: transferenciaId,
     };
 
     const lancamentoDebito = {

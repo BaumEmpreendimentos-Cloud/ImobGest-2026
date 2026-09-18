@@ -161,6 +161,10 @@
     "xml_file_uri": {
       "type": "string",
       "title": "Arquivo XML da NF-e"
+    },
+    "transferencia_id": {
+      "type": "string",
+      "title": "ID da Transfer\u00eancia (v\u00ednculo origem/destino)"
     }
   },
   "required": [

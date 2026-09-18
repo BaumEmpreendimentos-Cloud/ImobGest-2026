@@ -93,7 +93,7 @@ export default function Financeiro() {
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const [detalheNota, setDetalheNota] = useState({ open: false, numeroNota: null, fornecedorNome: '' });
-  const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false });
+  const [deleteConf, setDeleteConf] = useState({ open: false, item: null, linked: [], hasNota: false, hasParcelas: false, hasTransferencia: false });
   const [baixa, setBaixa] = useState({ open: false, lancamento: null });
   const [categorias, setCategorias] = useState([]);
   const [itensNota, setItensNota] = useState([]);
@@ -383,10 +383,27 @@ export default function Financeiro() {
     let linked = [];
     let hasNota = false;
     let hasParcelas = false;
+    let hasTransferencia = false;
 
     if (item.numero_nota) {
       hasNota = true;
       linked = items.filter(l => l.numero_nota === item.numero_nota);
+    } else if (item.categoria === 'transferencia') {
+      hasTransferencia = true;
+      if (item.transferencia_id) {
+        linked = items.filter(l => l.transferencia_id === item.transferencia_id);
+      } else {
+        // Fallback para transferências antigas sem vínculo explícito
+        const sibling = items.find(l =>
+          l.id !== item.id &&
+          l.categoria === 'transferencia' &&
+          l.detalhamento_id === item.detalhamento_id &&
+          l.data_vencimento === item.data_vencimento &&
+          Number(l.valor) === Number(item.valor) &&
+          l.tipo !== item.tipo
+        );
+        linked = sibling ? [item, sibling] : [item];
+      }
     } else if (item.parcela_total > 1) {
       hasParcelas = true;
       linked = items.filter(l => l.descricao === item.descricao && l.parcela_total === item.parcela_total && l.condicao_pagamento === 'parcelado');
@@ -394,7 +411,7 @@ export default function Financeiro() {
       linked = [item];
     }
 
-    setDeleteConf({ open: true, item, linked, hasNota, hasParcelas });
+    setDeleteConf({ open: true, item, linked, hasNota, hasParcelas, hasTransferencia });
   };
 
   const confirmDelete = async () => {
@@ -1137,7 +1154,13 @@ export default function Financeiro() {
                 <p>Todas as {deleteConf.linked.length} parcela(s) serão excluídas.</p>
               </div>
             )}
-            {!deleteConf.hasNota && !deleteConf.hasParcelas && (
+            {deleteConf.hasTransferencia && !deleteConf.hasNota && (
+              <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-700 space-y-1">
+                <p className="font-semibold">⚠️ Esta é uma transferência de insumos.</p>
+                <p>Os {deleteConf.linked.length} lançamento(s) vinculados (origem e destino) serão excluídos.</p>
+              </div>
+            )}
+            {!deleteConf.hasNota && !deleteConf.hasParcelas && !deleteConf.hasTransferencia && (
               <p className="text-sm text-slate-500">Esta ação não pode ser desfeita.</p>
             )}
           </div>

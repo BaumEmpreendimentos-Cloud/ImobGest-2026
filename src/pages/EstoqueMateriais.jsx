@@ -2,13 +2,14 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, ArrowRightLeft, Package, Boxes, Plus, ChevronRight } from 'lucide-react';
+import { Search, ArrowRightLeft, Package, Boxes, Plus, ChevronRight, Trash2, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/lib/format';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
 import PrintButton from '@/components/PrintButton';
 import { ESTOQUE_ID } from '@/lib/estoqueConstants';
+import { deleteTransferencia } from '@/lib/transferencia';
 
 export default function EstoqueMateriais() {
   const contentRef = useRef(null);
@@ -20,6 +21,7 @@ export default function EstoqueMateriais() {
   const [busca, setBusca] = useState('');
   const [transferOpen, setTransferOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState(new Set());
+  const [deletingId, setDeletingId] = useState(null);
 
   const toggleExpand = (id) => {
     setExpandedIds(prev => {
@@ -28,6 +30,20 @@ export default function EstoqueMateriais() {
       else next.add(id);
       return next;
     });
+  };
+
+  const handleDeleteTransferencia = async (l) => {
+    if (!window.confirm('Excluir esta transferência? Os lançamentos de origem e destino serão removidos.')) return;
+    setDeletingId(l.id);
+    try {
+      await deleteTransferencia(l);
+      await loadData();
+    } catch (e) {
+      console.error('Erro ao excluir transferência:', e);
+      alert('Erro ao excluir a transferência.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const loadData = async () => {
@@ -240,6 +256,14 @@ export default function EstoqueMateriais() {
                                   <span className="text-slate-500">Unit: {l.valor_unitario ? formatCurrency(l.valor_unitario) : '—'}</span>
                                   <span className="text-slate-700 font-medium">Total: {formatCurrency(l.valor)}</span>
                                   {obs && <span className="text-slate-500 italic w-full">Obs: {obs}</span>}
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteTransferencia(l); }}
+                                    disabled={deletingId === l.id}
+                                    className="ml-auto inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
+                                    title="Excluir transferência"
+                                  >
+                                    {deletingId === l.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                                  </button>
                                 </div>
                               );
                             })}
