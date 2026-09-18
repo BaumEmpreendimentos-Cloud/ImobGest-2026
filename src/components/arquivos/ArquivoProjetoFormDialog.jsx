@@ -46,8 +46,7 @@ export default function ArquivoProjetoFormDialog({ open, onOpenChange, onSaved, 
         toast({ variant: 'destructive', description: `${f.name}: formato não permitido. Aceitos: ${EXTENSOES_PERMITIDAS.join(', ').toUpperCase()}` });
         return;
       }
-      const nomeSemExt = f.name.replace(/\.[^.]+$/, '');
-      valid.push({ file: f, descricao: nomeSemExt });
+      valid.push({ file: f, descricao: '' });
     });
     if (valid.length) setFiles(prev => [...prev, ...valid]);
     e.target.value = '';
@@ -195,6 +194,7 @@ export default function ArquivoProjetoFormDialog({ open, onOpenChange, onSaved, 
               </label>
               {files.length > 0 && (
                 <div className="space-y-2">
+                  <Label className="text-xs text-slate-500">Descrição (opcional — usa o nome do arquivo se vazio)</Label>
                   {files.map((f, idx) => (
                     <div key={idx} className="flex items-center gap-2 border border-slate-200 rounded-md p-2">
                       <FileText className="w-4 h-4 text-slate-400 flex-shrink-0" />
