@@ -111,9 +111,6 @@ export default function ArquivoProjetoFormDialog({ open, onOpenChange, onSaved, 
     }
 
     if (files.length === 0) { toast({ variant: 'destructive', description: 'Selecione ao menos um arquivo.' }); return; }
-    for (const f of files) {
-      if (!f.descricao.trim()) { toast({ variant: 'destructive', description: 'Cada arquivo deve ter uma descrição.' }); return; }
-    }
 
     setSalvando(true);
     let ok = 0;
@@ -125,7 +122,7 @@ export default function ArquivoProjetoFormDialog({ open, onOpenChange, onSaved, 
           empresa_id: empresaId || undefined,
           empreendimento_id: empreendimentoId,
           empreendimento_nome: emp?.nome || '',
-          descricao: f.descricao.trim(),
+          descricao: f.descricao.trim() || f.file.name,
           comentarios: comentarios.trim() || undefined,
           file_url: res.file_url,
           file_name: f.file.name,
