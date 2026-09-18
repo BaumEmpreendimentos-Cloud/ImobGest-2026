@@ -8,7 +8,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { FolderOpen, Plus, Search, Download, Eye, Pencil, Trash2, Loader2, FileText, FileSpreadsheet, FileType } from 'lucide-react';
+import { FolderOpen, Plus, Search, Download, Eye, Pencil, Trash2, Loader2, FileText, FileSpreadsheet, FileType, ChevronDown, ChevronRight } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import ArquivoProjetoFormDialog from '@/components/arquivos/ArquivoProjetoFormDialog';
 
@@ -33,6 +33,7 @@ export default function ArquivosProjeto() {
   const [editArquivo, setEditArquivo] = useState(null);
   const [excluirArquivo, setExcluirArquivo] = useState(null);
   const [excluindo, setExcluindo] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState({});
 
   const carregar = async () => {
     setLoading(true);
@@ -148,15 +149,22 @@ export default function ArquivosProjeto() {
         </div>
       ) : (
         <div className="space-y-6">
-          {Object.entries(arquivosPorEmpreendimento).map(([empId, grupo]) => (
+          {Object.entries(arquivosPorEmpreendimento).map(([empId, grupo]) => {
+            const expandido = !!expandedGroups[empId];
+            return (
             <div key={empId} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-              <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+              <button
+                className="w-full bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2 hover:bg-slate-100 transition-colors text-left"
+                onClick={() => setExpandedGroups(prev => ({ ...prev, [empId]: !prev[empId] }))}
+              >
+                {expandido ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                <FolderOpen className="w-4 h-4 text-[#1B3A5C]" />
                 <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                  <FolderOpen className="w-4 h-4 text-[#1B3A5C]" />
                   {grupo.nome}
                   <span className="text-xs font-normal text-slate-400">({grupo.itens.length})</span>
                 </h3>
-              </div>
+              </button>
+              {expandido && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -209,8 +217,10 @@ export default function ArquivosProjeto() {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
