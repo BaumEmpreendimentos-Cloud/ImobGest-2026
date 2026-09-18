@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -129,6 +129,19 @@ export default function Financeiro() {
 
   useEffect(() => { loadData(); }, []);
 
+  // Abre o diálogo de novo lançamento com projeto pré-selecionado via URL (?novo=1&projeto=estoque)
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('novo') === '1') {
+      const proj = searchParams.get('projeto') || '';
+      setFilterEmp(proj);
+      openCreate(proj);
+      searchParams.delete('novo');
+      searchParams.delete('projeto');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, []);
+
   usePullToRefresh(() => loadData(true));
 
   // Cascata de filtros: Projeto > Mês > Tipo > Status > Categoria > Etapa > Insumo > Fornecedor
@@ -140,7 +153,7 @@ export default function Financeiro() {
   useEffect(() => { setFilterForn('all'); }, [filterTipo]);
   useEffect(() => { setFilterForn('all'); }, [filterStatus]);
 
-  const openCreate = () => { setForm({ ...emptyForm, data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
+  const openCreate = (preEmpreendimentoId) => { setForm({ ...emptyForm, data_vencimento: preEmpreendimentoId || '', data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
     setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '', empresa_explicit: item.empresa_id || '' });
     setEditing(item); setDialogOpen(true);

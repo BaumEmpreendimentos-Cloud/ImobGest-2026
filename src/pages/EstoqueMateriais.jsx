@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, ArrowRightLeft, Package, Boxes } from 'lucide-react';
+import { Search, ArrowRightLeft, Package, Boxes, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/lib/format';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
@@ -118,6 +119,11 @@ export default function EstoqueMateriais() {
         </div>
         <div className="flex gap-2">
           <PrintButton contentRef={contentRef} title="Estoque de Materiais" />
+          <Link to="/financeiro?novo=1&projeto=estoque">
+            <Button className="bg-[#1B3A5C] hover:bg-[#152d47] text-white">
+              <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
+            </Button>
+          </Link>
           <Button onClick={() => setTransferOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             <ArrowRightLeft className="w-4 h-4 mr-1" /> Transferência de Insumos
           </Button>
