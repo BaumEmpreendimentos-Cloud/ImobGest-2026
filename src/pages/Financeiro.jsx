@@ -477,6 +477,8 @@ export default function Financeiro() {
   const empName = (eid) => empreendimentos.find(e => e.id === eid)?.nome || '—';
   const fornName = (fid) => fornecedores.find(f => f.id === fid)?.nome || '—';
   const insumoName = (l) => (l?.detalhamento_id ? (detalhamentos.find(d => d.id === l.detalhamento_id)?.nome) : null) || l?.detalhamento_nome || '';
+  // Insumos ativos vinculados a etapas ativas (para seleção no formulário)
+  const detalhamentosAtivos = detalhamentos.filter(d => d.ativo !== false && fasesObra.some(f => f.id === d.fase_obra_id));
 
   // Pool base com filtros upstream (cascata completa: projeto, tipo, status e mês)
   const poolBase = (() => {
@@ -907,7 +909,7 @@ export default function Financeiro() {
                      const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
                      setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo, fase_obra_id: det?.fase_obra_id || '', categoria: faseDoInsumo?.categoria || 'outros' }));
                    }}
-                   options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
+                   options={[{ value: 'none', label: '—' }, ...detalhamentosAtivos.map(d => ({ value: d.id, label: d.nome }))]}
                    placeholder="Selecionar..."
                  />
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} title="Novo insumo">

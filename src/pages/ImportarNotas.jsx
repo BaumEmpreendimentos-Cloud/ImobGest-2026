@@ -49,8 +49,10 @@ export default function ImportarNotas({ embedded, onClose, onImported }) {
     ])
       .then(([emps, fases, dets]) => {
         setEmpreendimentos([...emps].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-        setFasesObra(filterFasesByEmpresa(fases).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-        setDetalhamentos([...dets].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+        const fasesFiltradas = filterFasesByEmpresa(fases);
+        setFasesObra(fasesFiltradas.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
+        const fasesAtivasIds = new Set(fasesFiltradas.map(f => f.id));
+        setDetalhamentos([...dets].filter(d => d.ativo !== false && fasesAtivasIds.has(d.fase_obra_id)).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
       })
       .catch(() => toast({ title: 'Erro ao carregar dados', variant: 'destructive' }))
       .finally(() => setLoadingEmp(false));
