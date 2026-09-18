@@ -918,10 +918,34 @@ export default function Financeiro() {
                    nextFocusId="lanc-quantidade"
                    value={form.detalhamento_id || 'none'}
                    onValueChange={v => {
-                     const det = detalhamentos.find(d => d.id === (v === 'none' ? '' : v));
+                     const detId = v === 'none' ? '' : v;
+                     const det = detalhamentos.find(d => d.id === detId);
                      const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
                      const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
-                     setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v, tipo: tipoFromInsumo, fase_obra_id: det?.fase_obra_id || '', categoria: faseDoInsumo?.categoria || 'outros' }));
+                     // Quando o projeto é Estoque, busca o último preço pago para o insumo selecionado
+                     let ultimoPreco = null;
+                     if (form.empreendimento_id === ESTOQUE_ID && detId) {
+                       const comPreco = items
+                         .filter(l => l.detalhamento_id === detId && l.valor_unitario)
+                         .sort((a, b) => {
+                           const da = a.data_pagamento || a.data_vencimento || a.created_date || '';
+                           const db = b.data_pagamento || b.data_vencimento || b.created_date || '';
+                           return db.localeCompare(da);
+                         });
+                       if (comPreco.length) ultimoPreco = Number(comPreco[0].valor_unitario);
+                     }
+                     setForm(f => {
+                       const valorUnit = ultimoPreco ?? f.valor_unitario;
+                       return {
+                         ...f,
+                         detalhamento_id: detId,
+                         tipo: tipoFromInsumo,
+                         fase_obra_id: det?.fase_obra_id || '',
+                         categoria: faseDoInsumo?.categoria || 'outros',
+                         valor_unitario: valorUnit,
+                         valor: f.categoria === 'material' ? Math.round(((Number(f.quantidade) || 0) * (Number(valorUnit) || 0)) * 100) / 100 : f.valor,
+                       };
+                     });
                    }}
                    options={[{ value: 'none', label: '—' }, ...detalhamentosAtivos.map(d => ({ value: d.id, label: d.nome }))]}
                    placeholder="Selecionar..."
