@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, ArrowRightLeft, Package, Boxes, Plus } from 'lucide-react';
+import { Search, ArrowRightLeft, Package, Boxes, Plus, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/lib/format';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
@@ -19,6 +19,16 @@ export default function EstoqueMateriais() {
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState('');
   const [transferOpen, setTransferOpen] = useState(false);
+  const [expandedIds, setExpandedIds] = useState(new Set());
+
+  const toggleExpand = (id) => {
+    setExpandedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -56,24 +66,32 @@ export default function EstoqueMateriais() {
           saidas: 0,
           valor_unitario: 0,
           ultima_data: '',
+          lancamentos: [],
         };
       }
       const qtd = Number(l.quantidade) || 0;
+      const vUnit = Number(l.valor_unitario) || 0;
       if (l.tipo === 'despesa') {
         map[key].entradas += qtd;
         // Mantém o último valor unitário de entrada
         const dataRef = l.data_pagamento || l.data_vencimento || '';
         if (dataRef && dataRef >= map[key].ultima_data) {
           map[key].ultima_data = dataRef;
-          if (l.valor_unitario) map[key].valor_unitario = Number(l.valor_unitario) || 0;
+          if (vUnit) map[key].valor_unitario = vUnit;
         }
       } else if (l.tipo === 'receita') {
         map[key].saidas += qtd;
       }
+      map[key].lancamentos.push(l);
     });
     // Calcula saldo e valor total
     return Object.values(map).map(item => ({
       ...item,
+      lancamentos: item.lancamentos.sort((a, b) => {
+        const da = a.data_pagamento || a.data_vencimento || '';
+        const db = b.data_pagamento || b.data_vencimento || '';
+        return db.localeCompare(da);
+      }),
       saldo: item.entradas - item.saidas,
       valor_total: (item.entradas - item.saidas) * item.valor_unitario,
     })).filter(item => item.detalhamento_id); // Só mostra itens com insumo vinculado
@@ -185,17 +203,53 @@ export default function EstoqueMateriais() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {filtered.map((item) => (
-                <tr key={item.detalhamento_id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2.5 font-medium text-slate-700">{item.detalhamento_nome}</td>
-                  <td className="px-4 py-2.5 text-slate-500 hidden md:table-cell">{item.fase_obra_nome || '—'}</td>
-                  <td className="px-4 py-2.5 text-right text-green-600">{item.entradas.toLocaleString('pt-BR')}</td>
-                  <td className="px-4 py-2.5 text-right text-red-600">{item.saidas.toLocaleString('pt-BR')}</td>
-                  <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{item.saldo.toLocaleString('pt-BR')}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-500 hidden md:table-cell">{item.valor_unitario ? formatCurrency(item.valor_unitario) : '—'}</td>
-                  <td className="px-4 py-2.5 text-right font-semibold text-[#1B3A5C]">{formatCurrency(item.valor_total)}</td>
-                </tr>
-              ))}
+              {filtered.map((item) => {
+                const isExpanded = expandedIds.has(item.detalhamento_id);
+                return (
+                  <React.Fragment key={item.detalhamento_id}>
+                    <tr className="hover:bg-slate-50 cursor-pointer" onClick={() => toggleExpand(item.detalhamento_id)}>
+                      <td className="px-4 py-2.5 font-medium text-slate-700">
+                        <div className="flex items-center gap-2">
+                          <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                          {item.detalhamento_nome}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500 hidden md:table-cell">{item.fase_obra_nome || '—'}</td>
+                      <td className="px-4 py-2.5 text-right text-green-600">{item.entradas.toLocaleString('pt-BR')}</td>
+                      <td className="px-4 py-2.5 text-right text-red-600">{item.saidas.toLocaleString('pt-BR')}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{item.saldo.toLocaleString('pt-BR')}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-500 hidden md:table-cell">{item.valor_unitario ? formatCurrency(item.valor_unitario) : '—'}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-[#1B3A5C]">{formatCurrency(item.valor_total)}</td>
+                    </tr>
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-3 bg-slate-50/60">
+                          <div className="space-y-2">
+                            {item.lancamentos.map((l) => {
+                              const isEntrada = l.tipo === 'despesa';
+                              const obs = (l.descricao || '').split(' | Obs: ')[1] || '';
+                              const data = l.data_pagamento || l.data_vencimento || '';
+                              const dataFmt = data ? new Date(data + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
+                              return (
+                                <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs bg-white rounded-lg border border-slate-200 px-3 py-2">
+                                  <span className="font-medium text-slate-600">{dataFmt}</span>
+                                  <span className={`font-semibold ${isEntrada ? 'text-green-600' : 'text-red-600'}`}>
+                                    {isEntrada ? 'Entrada' : 'Saída'}
+                                  </span>
+                                  <span className="text-slate-500">Qtd: {(Number(l.quantidade) || 0).toLocaleString('pt-BR')}</span>
+                                  <span className="text-slate-500">Unit: {l.valor_unitario ? formatCurrency(l.valor_unitario) : '—'}</span>
+                                  <span className="text-slate-700 font-medium">Total: {formatCurrency(l.valor)}</span>
+                                  {obs && <span className="text-slate-500 italic w-full">Obs: {obs}</span>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

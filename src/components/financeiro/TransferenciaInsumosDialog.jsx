@@ -90,6 +90,8 @@ export default function TransferenciaInsumosDialog({ open, onOpenChange, empreen
       condicao_pagamento: 'a_vista',
       conta_origem: 'caixa',
       empresa_id: empresaId,
+      quantidade: qtd,
+      valor_unitario: Number(valorUnitario) || 0,
     };
 
     const lancamentoDebito = {
