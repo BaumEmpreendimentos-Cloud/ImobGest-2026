@@ -15,6 +15,7 @@ import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog'
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
+import { ESTOQUE_OPTION } from '@/lib/estoqueConstants';
 
 export default function ImportarNotas({ embedded, onClose, onImported }) {
   const { user } = useAuth();
@@ -449,6 +450,7 @@ export default function ImportarNotas({ embedded, onClose, onImported }) {
             <Select value={empreendimentoId} onValueChange={handleProjectChange}>
               <SelectTrigger><SelectValue placeholder="Selecione o projeto" /></SelectTrigger>
               <SelectContent>
+                <SelectItem value={ESTOQUE_OPTION.value}>{ESTOQUE_OPTION.label}</SelectItem>
                 {empreendimentos.map((emp) => (
                   <SelectItem key={emp.id} value={emp.id}>{emp.nome}</SelectItem>
                 ))}
