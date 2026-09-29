@@ -14,6 +14,7 @@ import { deleteTransferencia } from '@/lib/transferencia';
 export default function EstoqueMateriais() {
   const contentRef = useRef(null);
   const [lancamentos, setLancamentos] = useState([]);
+  const [itensNota, setItensNota] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
   const [fasesObra, setFasesObra] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
@@ -49,13 +50,15 @@ export default function EstoqueMateriais() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [lans, dets, fases, emps] = await Promise.all([
+      const [lans, itensNf, dets, fases, emps] = await Promise.all([
         base44.entities.LancamentoFinanceiro.filter({ empreendimento_id: ESTOQUE_ID }),
+        base44.entities.ItemNota.filter({ empreendimento_id: ESTOQUE_ID }),
         base44.entities.DetalhamentoFase.list('-created_date', 1000),
         base44.entities.FaseObra.filter({ ativa: true }),
         base44.entities.Empreendimento.list('-created_date', 100),
       ]);
       setLancamentos(lans || []);
+      setItensNota(itensNf || []);
       setDetalhamentos(dets || []);
       setFasesObra(filterFasesByEmpresa(fases || []));
       setEmpreendimentos(emps || []);
@@ -69,8 +72,49 @@ export default function EstoqueMateriais() {
 
   // Agrega lançamentos do estoque por insumo (detalhamento_id)
   const estoque = useMemo(() => {
-    const map = {};
+    // Mapa de itens de nota por lancamento_id (NF-e importada)
+    const itensByLanc = {};
+    (itensNota || []).forEach((item) => {
+      if (!item.lancamento_id) return;
+      if (!itensByLanc[item.lancamento_id]) itensByLanc[item.lancamento_id] = [];
+      itensByLanc[item.lancamento_id].push(item);
+    });
+
+    // Constrói lista plana de movimentações: lançamentos manuais/transferência +
+    // expansão de NF-e (uma movimentação por item da nota)
+    const movements = [];
     (lancamentos || []).forEach((l) => {
+      const itens = itensByLanc[l.id];
+      if (l.detalhamento_id) {
+        // Lançamento manual ou transferência — usa o lançamento diretamente
+        movements.push(l);
+      } else if (itens && itens.length > 0) {
+        // NF-e importada — expande em uma movimentação por item
+        itens.forEach((item) => {
+          movements.push({
+            id: `${l.id}__${item.id}`,
+            tipo: l.tipo,
+            detalhamento_id: item.detalhamento_id || '',
+            detalhamento_nome: item.detalhamento_nome || '',
+            fase_obra_id: item.fase_obra_id || '',
+            fase_obra_nome: item.fase_obra_nome || '',
+            quantidade: item.quantidade,
+            valor_unitario: item.valor_unitario,
+            valor: item.valor_total,
+            data_pagamento: l.data_pagamento,
+            data_vencimento: l.data_vencimento,
+            descricao: l.descricao,
+            numero_nota: l.numero_nota,
+            categoria: l.categoria,
+            transferencia_id: l.transferencia_id,
+          });
+        });
+      }
+      // Lançamentos sem insumo e sem itens (ex.: parcelas não-primárias de NF-e) são ignorados
+    });
+
+    const map = {};
+    movements.forEach((l) => {
       const key = l.detalhamento_id || '_sem_insumo';
       if (!map[key]) {
         map[key] = {
@@ -89,7 +133,6 @@ export default function EstoqueMateriais() {
       const vUnit = Number(l.valor_unitario) || 0;
       if (l.tipo === 'despesa') {
         map[key].entradas += qtd;
-        // Mantém o último valor unitário de entrada
         const dataRef = l.data_pagamento || l.data_vencimento || '';
         if (dataRef && dataRef >= map[key].ultima_data) {
           map[key].ultima_data = dataRef;
@@ -111,7 +154,7 @@ export default function EstoqueMateriais() {
       saldo: item.entradas - item.saidas,
       valor_total: (item.entradas - item.saidas) * item.valor_unitario,
     })).filter(item => item.detalhamento_id); // Só mostra itens com insumo vinculado
-  }, [lancamentos, detalhamentos]);
+  }, [lancamentos, itensNota, detalhamentos]);
 
   const filtered = useMemo(() => {
     if (!busca.trim()) return estoque;
@@ -256,14 +299,16 @@ export default function EstoqueMateriais() {
                                   <span className="text-slate-500">Unit: {l.valor_unitario ? formatCurrency(l.valor_unitario) : '—'}</span>
                                   <span className="text-slate-700 font-medium">Total: {formatCurrency(l.valor)}</span>
                                   {obs && <span className="text-slate-500 italic w-full">Obs: {obs}</span>}
-                                  <button
-                                    onClick={(e) => { e.stopPropagation(); handleDeleteTransferencia(l); }}
-                                    disabled={deletingId === l.id}
-                                    className="ml-auto inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
-                                    title="Excluir transferência"
-                                  >
-                                    {deletingId === l.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                                  </button>
+                                  {l.categoria === 'transferencia' && (
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); handleDeleteTransferencia(l); }}
+                                      disabled={deletingId === l.id}
+                                      className="ml-auto inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
+                                      title="Excluir transferência"
+                                    >
+                                      {deletingId === l.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })}
