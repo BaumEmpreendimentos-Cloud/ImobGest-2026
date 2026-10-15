@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { formatCurrency, formatDate, statusLabels } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
 import { Trash2, Pencil, AlertTriangle } from 'lucide-react';
+import PrintButton from '@/components/PrintButton';
 
 export default function ControleAuxiliarDetailDialog({ open, onClose, controle, onEdit, onDeleted }) {
   const { toast } = useToast();
   const [lancamentos, setLancamentos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [deleteConf, setDeleteConf] = useState(false);
+  const printRef = useRef(null);
 
   useEffect(() => {
     if (!open || !controle) return;
@@ -63,6 +65,7 @@ export default function ControleAuxiliarDetailDialog({ open, onClose, controle, 
             <DialogTitle className="text-xl">{controle.nome}</DialogTitle>
           </DialogHeader>
 
+          <div ref={printRef}>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 py-2">
             <div className="bg-slate-50 rounded-lg border border-slate-200 p-3">
               <p className="text-xs text-slate-500">Orçado</p>
@@ -122,12 +125,18 @@ export default function ControleAuxiliarDetailDialog({ open, onClose, controle, 
               </div>
             )}
           </div>
+          </div>
 
           <DialogFooter className="flex justify-between">
             <Button variant="outline" className="border-red-300 text-red-600 hover:bg-red-50" onClick={() => setDeleteConf(true)}>
               <Trash2 className="w-4 h-4 mr-1" /> Excluir
             </Button>
             <div className="flex gap-2">
+              <PrintButton
+                contentRef={printRef}
+                title={controle.nome}
+                subtitle={`Insumo: ${controle.detalhamento_nome || '-'} · Fornecedor: ${controle.fornecedor_nome || 'Todos'}`}
+              />
               <Button variant="outline" onClick={onClose}>Fechar</Button>
               <Button onClick={() => { onEdit?.(controle); onClose(); }} className="bg-[#1B3A5C] hover:bg-[#152e47] text-white">
                 <Pencil className="w-4 h-4 mr-1" /> Editar
