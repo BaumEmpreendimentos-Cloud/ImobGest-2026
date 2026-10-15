@@ -2,6 +2,7 @@
 
 const TODAS_AS_PAGINAS = [
   '/', '/dashboard', '/empreendimentos', '/novo-empreendimento', '/empreendimentos/:id',
+  '/empreendimentos/:id/aluguel',
   '/estoque', '/estoque-materiais', '/propostas', '/contratos', '/contratos/:id/extrato',
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/gestao-patrimonial', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital', '/notas-fiscais',
@@ -15,7 +16,7 @@ const TODAS_AS_PAGINAS = [
 const PAGES_GESTOR = TODAS_AS_PAGINAS.filter((p) => p !== '/empresas' && p !== '/limpeza-dados' && p !== '/gestao-assinaturas');
 
 const PAGES_USUARIO = [
-  '/', '/dashboard', '/empreendimentos', '/empreendimentos/:id', '/estoque', '/estoque-materiais',
+  '/', '/dashboard', '/empreendimentos', '/empreendimentos/:id', '/empreendimentos/:id/aluguel', '/estoque', '/estoque-materiais',
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId',
