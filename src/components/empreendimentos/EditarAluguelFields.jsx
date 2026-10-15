@@ -25,8 +25,12 @@ export default function EditarAluguelFields({ form, upd }) {
           </Select>
         </div>
         <div>
-          <Label>Preço de Aquisição do Imóvel (R$)</Label>
+          <Label>Preço de Aquisição (R$)</Label>
           <MoneyInput value={form.aluguel_preco_aquisicao} onChange={v => upd('aluguel_preco_aquisicao', v)} />
+        </div>
+        <div>
+          <Label>Valor do Bem / Mercado (R$)</Label>
+          <MoneyInput value={form.aluguel_valor_bem} onChange={v => upd('aluguel_valor_bem', v)} />
         </div>
         <div><Label>ITBI + Cartório/Escritura (R$)</Label><MoneyInput value={form.aluguel_custo_itbi_cartorio} onChange={v => upd('aluguel_custo_itbi_cartorio', v)} /></div>
         <div><Label>Reformas, Pinturas e Mobília (R$)</Label><MoneyInput value={form.aluguel_custo_reforma_mobilia} onChange={v => upd('aluguel_custo_reforma_mobilia', v)} /></div>

@@ -67,21 +67,10 @@ export default function ProjetoAluguelDetail() {
   const [saldoDevedor, setSaldoDevedor] = useState('');
   const [salvandoSaldo, setSalvandoSaldo] = useState(false);
 
-  const capitalInicial = useMemo(() => {
-    return (Number(projeto.aluguel_preco_aquisicao) || 0)
-      + (Number(projeto.aluguel_custo_itbi_cartorio) || 0)
-      + (Number(projeto.aluguel_custo_reforma_mobilia) || 0)
-      + (Number(projeto.aluguel_custo_corretagem) || 0);
+  // Valor do bem (mercado) — campo separado do capital inicial
+  const valorBem = useMemo(() => {
+    return Number(projeto.aluguel_valor_bem) || Number(projeto.aluguel_preco_aquisicao) || 0;
   }, [projeto]);
-
-  const totais = useMemo(() => {
-    let receitas = 0, despesas = 0;
-    (lancamentos || []).forEach(l => {
-      if (l.natureza === 'receita') receitas += Number(l.valor) || 0;
-      else despesas += Number(l.valor) || 0;
-    });
-    return { receitas, despesas, resultado: receitas - despesas };
-  }, [lancamentos]);
 
   // Agregação por mês
   const porMes = useMemo(() => {
@@ -94,6 +83,32 @@ export default function ProjetoAluguelDetail() {
       else map[mk].despesas += Number(l.valor) || 0;
     });
     return Object.values(map).sort((a, b) => a.mes.localeCompare(b.mes));
+  }, [lancamentos]);
+
+  // Capital inicial = apenas valores pagos do CAIXA (exclui financiamento)
+  // + diferenças mensais negativas (deficits cobertos pelo bolso do investidor)
+  const capitalInicial = useMemo(() => {
+    const valorFinanciado = (projeto.aluguel_financiado ? (Number(projeto.aluguel_valor_financiado) || 0) : 0);
+    const caixaInvestido = (Number(projeto.aluguel_preco_aquisicao) || 0)
+      - valorFinanciado
+      + (Number(projeto.aluguel_custo_itbi_cartorio) || 0)
+      + (Number(projeto.aluguel_custo_reforma_mobilia) || 0)
+      + (Number(projeto.aluguel_custo_corretagem) || 0);
+    // Soma das diferenças mensais negativas (meses em que despesas > receitas)
+    const deficits = porMes.reduce((soma, row) => {
+      const resultado = row.receitas - row.despesas;
+      return soma + (resultado < 0 ? Math.abs(resultado) : 0);
+    }, 0);
+    return caixaInvestido + deficits;
+  }, [projeto, porMes]);
+
+  const totais = useMemo(() => {
+    let receitas = 0, despesas = 0;
+    (lancamentos || []).forEach(l => {
+      if (l.natureza === 'receita') receitas += Number(l.valor) || 0;
+      else despesas += Number(l.valor) || 0;
+    });
+    return { receitas, despesas, resultado: receitas - despesas };
   }, [lancamentos]);
 
   // Receita líquida anual (realizada nos últimos 12 meses ou projetada)
@@ -167,13 +182,15 @@ export default function ProjetoAluguelDetail() {
     setSalvandoSaldo(true);
     try {
       await base44.entities.Empreendimento.update(id, { aluguel_saldo_devedor_atual: valor });
-      // Sincroniza com o BemPatrimonial vinculado (campo dividas_vinculadas)
+      // Sincroniza com o BemPatrimonial vinculado (dividas + valor_mercado do bem)
       if (projeto.aluguel_bem_patrimonial_id) {
         const bem = await base44.entities.BemPatrimonial.get(projeto.aluguel_bem_patrimonial_id).catch(() => null);
         if (bem) {
+          const vmBem = Number(projeto.aluguel_valor_bem) || bem.valor_mercado || 0;
           await base44.entities.BemPatrimonial.update(bem.id, {
+            valor_mercado: vmBem,
             dividas_vinculadas: valor,
-            valor_liquido: (bem.valor_mercado || 0) - valor,
+            valor_liquido: vmBem - valor,
           });
         }
       }
@@ -273,11 +290,18 @@ export default function ProjetoAluguelDetail() {
 
       <div ref={printRef}>
         {/* Totalizadores */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Building2 className="w-4 h-4 text-slate-400" />
+              <p className="text-xs text-slate-500">Valor do Bem</p>
+            </div>
+            <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(valorBem)}</p>
+          </div>
           <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="flex items-center gap-2 mb-1">
               <Wallet className="w-4 h-4 text-slate-400" />
-              <p className="text-xs text-slate-500">Capital Inicial</p>
+              <p className="text-xs text-slate-500">Capital Inicial (Caixa)</p>
             </div>
             <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(capitalInicial)}</p>
           </div>
@@ -326,8 +350,8 @@ export default function ProjetoAluguelDetail() {
                 </div>
               </div>
               <div>
-                <p className="text-xs text-slate-500 mb-1">Valor Líquido (Capital - Dívida)</p>
-                <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(capitalInicial - (Number(saldoDevedor) || 0))}</p>
+                <p className="text-xs text-slate-500 mb-1">Valor Líquido (Bem - Dívida)</p>
+                <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(valorBem - (Number(saldoDevedor) || 0))}</p>
                 <p className="text-[11px] text-slate-400 mt-1">Reflete no campo "Dívidas" da Gestão Patrimonial</p>
               </div>
             </div>

@@ -140,6 +140,10 @@
       "type": "number",
       "title": "Pre\u00e7o de Aquisi\u00e7\u00e3o do Im\u00f3vel"
     },
+    "aluguel_valor_bem": {
+      "type": "number",
+      "title": "Valor do Bem (Mercado)"
+    },
     "aluguel_financiado": {
       "type": "boolean",
       "default": false,

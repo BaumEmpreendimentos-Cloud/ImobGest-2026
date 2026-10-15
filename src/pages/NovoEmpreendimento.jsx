@@ -53,7 +53,7 @@ export default function NovoEmpreendimento() {
     data_compra_terreno: '', data_inicio: '', data_prevista_entrega: '',
     categoria_projeto: 'construcao',
     aluguel_tipo_bem: 'imovel',
-    aluguel_preco_aquisicao: '', aluguel_custo_itbi_cartorio: '', aluguel_custo_reforma_mobilia: '', aluguel_custo_corretagem: '',
+    aluguel_preco_aquisicao: '', aluguel_valor_bem: '', aluguel_custo_itbi_cartorio: '', aluguel_custo_reforma_mobilia: '', aluguel_custo_corretagem: '',
     aluguel_aluguel_mensal_referencia: '',
     aluguel_financiado: false, aluguel_valor_financiado: '', aluguel_saldo_devedor_atual: '',
     aluguel_iptu_repassado: false, aluguel_iptu_anual: '',
@@ -147,6 +147,7 @@ export default function NovoEmpreendimento() {
         categoria_projeto: form.categoria_projeto,
         aluguel_tipo_bem: isAluguel ? form.aluguel_tipo_bem : undefined,
         aluguel_preco_aquisicao: isAluguel ? (Number(form.aluguel_preco_aquisicao) || 0) : undefined,
+        aluguel_valor_bem: isAluguel ? (Number(form.aluguel_valor_bem) || 0) : undefined,
         aluguel_custo_itbi_cartorio: isAluguel ? (Number(form.aluguel_custo_itbi_cartorio) || 0) : undefined,
         aluguel_custo_reforma_mobilia: isAluguel ? (Number(form.aluguel_custo_reforma_mobilia) || 0) : undefined,
         aluguel_custo_corretagem: isAluguel ? (Number(form.aluguel_custo_corretagem) || 0) : undefined,
@@ -166,8 +167,10 @@ export default function NovoEmpreendimento() {
       });
 
       // Se for projeto de aluguel, cria o bem patrimonial vinculado
-      if (isAluguel && capitalInicialAluguel > 0) {
+      // valor_mercado = valor do bem (mercado); valor_liquido = valor do bem - saldo devedor
+      if (isAluguel && (Number(form.aluguel_valor_bem) || 0) > 0) {
         const mesRef = new Date().toISOString().slice(0, 7);
+        const valorBem = Number(form.aluguel_valor_bem) || 0;
         const dividaInicial = form.aluguel_financiado ? (Number(form.aluguel_saldo_devedor_atual) || Number(form.aluguel_valor_financiado) || 0) : 0;
         const bem = await base44.entities.BemPatrimonial.create({
           empresa_id,
@@ -175,9 +178,9 @@ export default function NovoEmpreendimento() {
           tipo: form.aluguel_tipo_bem || 'imovel',
           nome: form.nome,
           mes_referencia: mesRef,
-          valor_mercado: capitalInicialAluguel,
+          valor_mercado: valorBem,
           dividas_vinculadas: dividaInicial,
-          valor_liquido: capitalInicialAluguel - dividaInicial,
+          valor_liquido: valorBem - dividaInicial,
           ativo: true,
           empreendimento_id: emp.id,
           comentarios: `[AUTO-ALUGUEL:${emp.id}]`
@@ -314,8 +317,12 @@ export default function NovoEmpreendimento() {
               </Select>
             </div>
             <div>
-              <Label>Preço de Aquisição do Imóvel (R$)</Label>
+              <Label>Preço de Aquisição (R$)</Label>
               <MoneyInput value={form.aluguel_preco_aquisicao} onChange={v => upd('aluguel_preco_aquisicao', v)} />
+            </div>
+            <div>
+              <Label>Valor do Bem / Mercado (R$)</Label>
+              <MoneyInput value={form.aluguel_valor_bem} onChange={v => upd('aluguel_valor_bem', v)} />
             </div>
             <div><Label>ITBI + Cartório/Escritura (R$)</Label><MoneyInput value={form.aluguel_custo_itbi_cartorio} onChange={v => upd('aluguel_custo_itbi_cartorio', v)} /></div>
             <div><Label>Reformas, Pinturas e Mobília (R$)</Label><MoneyInput value={form.aluguel_custo_reforma_mobilia} onChange={v => upd('aluguel_custo_reforma_mobilia', v)} /></div>

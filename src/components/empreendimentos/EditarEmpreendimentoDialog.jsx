@@ -63,6 +63,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         categoria_projeto: empreendimento.categoria_projeto || 'construcao',
         aluguel_tipo_bem: empreendimento.aluguel_tipo_bem || 'imovel',
         aluguel_preco_aquisicao: empreendimento.aluguel_preco_aquisicao || '',
+        aluguel_valor_bem: empreendimento.aluguel_valor_bem || '',
         aluguel_custo_itbi_cartorio: empreendimento.aluguel_custo_itbi_cartorio || '',
         aluguel_custo_reforma_mobilia: empreendimento.aluguel_custo_reforma_mobilia || '',
         aluguel_custo_corretagem: empreendimento.aluguel_custo_corretagem || '',
@@ -132,6 +133,7 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         Object.assign(baseData, {
           aluguel_tipo_bem: form.aluguel_tipo_bem || 'imovel',
           aluguel_preco_aquisicao: Number(form.aluguel_preco_aquisicao) || 0,
+          aluguel_valor_bem: Number(form.aluguel_valor_bem) || 0,
           aluguel_custo_itbi_cartorio: Number(form.aluguel_custo_itbi_cartorio) || 0,
           aluguel_custo_reforma_mobilia: Number(form.aluguel_custo_reforma_mobilia) || 0,
           aluguel_custo_corretagem: Number(form.aluguel_custo_corretagem) || 0,
@@ -165,6 +167,17 @@ export default function EditarEmpreendimentoDialog({ empreendimento, open, onOpe
         });
       }
       await base44.entities.Empreendimento.update(empreendimento.id, baseData);
+      if (isAluguel && empreendimento.aluguel_bem_patrimonial_id) {
+        const vmBem = Number(form.aluguel_valor_bem) || 0;
+        const divida = form.aluguel_financiado ? (Number(form.aluguel_saldo_devedor_atual) || 0) : 0;
+        await base44.entities.BemPatrimonial.update(empreendimento.aluguel_bem_patrimonial_id, {
+          valor_mercado: vmBem,
+          dividas_vinculadas: divida,
+          valor_liquido: vmBem - divida,
+          tipo: form.aluguel_tipo_bem || 'imovel',
+          nome: form.nome,
+        }).catch(() => {});
+      }
       if (!isAluguel) {
         await base44.entities.CronogramaObra.deleteMany({ empreendimento_id: empreendimento.id });
         if (cronograma.length > 0) {
