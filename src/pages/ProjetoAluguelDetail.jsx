@@ -3,9 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Plus, Building2, TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, Trash2, Pencil } from 'lucide-react';
+import { ArrowLeft, Plus, Building2, TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, Trash2, Pencil, Landmark } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
+import MoneyInput from '@/components/ui/money-input';
 import PrintButton from '@/components/PrintButton';
 import LancamentoAluguelFormDialog from '@/components/aluguel/LancamentoAluguelFormDialog';
 import TipoLancamentoAluguelFormDialog from '@/components/aluguel/TipoLancamentoAluguelFormDialog';
@@ -63,6 +64,8 @@ export default function ProjetoAluguelDetail() {
   const [tipoDialogOpen, setTipoDialogOpen] = useState(false);
   const [editLanc, setEditLanc] = useState(null);
   const [taxas, setTaxas] = useState({ cdi: '', tesouro_selic: '', cdb: '', fii: '' });
+  const [saldoDevedor, setSaldoDevedor] = useState('');
+  const [salvandoSaldo, setSalvandoSaldo] = useState(false);
 
   const capitalInicial = useMemo(() => {
     return (Number(projeto.aluguel_preco_aquisicao) || 0)
@@ -149,6 +152,7 @@ export default function ProjetoAluguelDetail() {
         cdb: emp?.aluguel_taxa_cdb || '',
         fii: emp?.aluguel_taxa_fii || '',
       });
+      setSaldoDevedor(emp?.aluguel_saldo_devedor_atual ?? emp?.aluguel_valor_financiado ?? '');
     } catch (e) {
       console.error(e);
     } finally {
@@ -157,6 +161,30 @@ export default function ProjetoAluguelDetail() {
   };
 
   useEffect(() => { carregar(); }, [id]);
+
+  const salvarSaldoDevedor = async () => {
+    const valor = Number(saldoDevedor) || 0;
+    setSalvandoSaldo(true);
+    try {
+      await base44.entities.Empreendimento.update(id, { aluguel_saldo_devedor_atual: valor });
+      // Sincroniza com o BemPatrimonial vinculado (campo dividas_vinculadas)
+      if (projeto.aluguel_bem_patrimonial_id) {
+        const bem = await base44.entities.BemPatrimonial.get(projeto.aluguel_bem_patrimonial_id).catch(() => null);
+        if (bem) {
+          await base44.entities.BemPatrimonial.update(bem.id, {
+            dividas_vinculadas: valor,
+            valor_liquido: (bem.valor_mercado || 0) - valor,
+          });
+        }
+      }
+      setProjeto(p => ({ ...p, aluguel_saldo_devedor_atual: valor }));
+      toast({ description: 'Saldo devedor atualizado.' });
+    } catch (e) {
+      toast({ variant: 'destructive', description: 'Erro ao atualizar saldo: ' + (e.message || '') });
+    } finally {
+      setSalvandoSaldo(false);
+    }
+  };
 
   const salvarTaxas = async (novasTaxas) => {
     try {
@@ -275,6 +303,36 @@ export default function ProjetoAluguelDetail() {
             <p className={`text-lg font-bold tabular-nums ${totais.resultado >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatCurrency(totais.resultado)}</p>
           </div>
         </div>
+
+        {/* Financiamento */}
+        {projeto.aluguel_financiado && (
+          <div className="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Landmark className="w-5 h-5 text-[#1B3A5C]" />
+              <h2 className="text-base font-semibold text-slate-800">Financiamento do Imóvel</h2>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Valor Financiado</p>
+                <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(projeto.aluguel_valor_financiado)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Saldo Devedor Atual</p>
+                <div className="flex items-center gap-2">
+                  <MoneyInput value={saldoDevedor} onChange={setSaldoDevedor} />
+                  <Button size="sm" onClick={salvarSaldoDevedor} disabled={salvandoSaldo} className="bg-[#1B3A5C] hover:bg-[#152d47] text-white shrink-0">
+                    Atualizar
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Valor Líquido (Capital - Dívida)</p>
+                <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(capitalInicial - (Number(saldoDevedor) || 0))}</p>
+                <p className="text-[11px] text-slate-400 mt-1">Reflete no campo "Dívidas" da Gestão Patrimonial</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Rentabilidade e Payback */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">

@@ -55,6 +55,7 @@ export default function NovoEmpreendimento() {
     aluguel_tipo_bem: 'imovel',
     aluguel_preco_aquisicao: '', aluguel_custo_itbi_cartorio: '', aluguel_custo_reforma_mobilia: '', aluguel_custo_corretagem: '',
     aluguel_aluguel_mensal_referencia: '',
+    aluguel_financiado: false, aluguel_valor_financiado: '', aluguel_saldo_devedor_atual: '',
     aluguel_iptu_repassado: false, aluguel_iptu_anual: '',
     aluguel_tem_condominio: false,
     aluguel_tem_taxa_administracao: false, aluguel_taxa_administracao_pct: '',
@@ -150,6 +151,9 @@ export default function NovoEmpreendimento() {
         aluguel_custo_reforma_mobilia: isAluguel ? (Number(form.aluguel_custo_reforma_mobilia) || 0) : undefined,
         aluguel_custo_corretagem: isAluguel ? (Number(form.aluguel_custo_corretagem) || 0) : undefined,
         aluguel_aluguel_mensal_referencia: isAluguel ? (Number(form.aluguel_aluguel_mensal_referencia) || 0) : undefined,
+        aluguel_financiado: isAluguel ? form.aluguel_financiado : undefined,
+        aluguel_valor_financiado: isAluguel && form.aluguel_financiado ? (Number(form.aluguel_valor_financiado) || 0) : undefined,
+        aluguel_saldo_devedor_atual: isAluguel && form.aluguel_financiado ? (Number(form.aluguel_saldo_devedor_atual) || Number(form.aluguel_valor_financiado) || 0) : undefined,
         aluguel_iptu_repassado: isAluguel ? form.aluguel_iptu_repassado : undefined,
         aluguel_iptu_anual: isAluguel && !form.aluguel_iptu_repassado ? (Number(form.aluguel_iptu_anual) || 0) : undefined,
         aluguel_tem_condominio: isAluguel ? form.aluguel_tem_condominio : undefined,
@@ -164,6 +168,7 @@ export default function NovoEmpreendimento() {
       // Se for projeto de aluguel, cria o bem patrimonial vinculado
       if (isAluguel && capitalInicialAluguel > 0) {
         const mesRef = new Date().toISOString().slice(0, 7);
+        const dividaInicial = form.aluguel_financiado ? (Number(form.aluguel_saldo_devedor_atual) || Number(form.aluguel_valor_financiado) || 0) : 0;
         const bem = await base44.entities.BemPatrimonial.create({
           empresa_id,
           pessoa: 'juridica',
@@ -171,8 +176,8 @@ export default function NovoEmpreendimento() {
           nome: form.nome,
           mes_referencia: mesRef,
           valor_mercado: capitalInicialAluguel,
-          dividas_vinculadas: 0,
-          valor_liquido: capitalInicialAluguel,
+          dividas_vinculadas: dividaInicial,
+          valor_liquido: capitalInicialAluguel - dividaInicial,
           ativo: true,
           empreendimento_id: emp.id,
           comentarios: `[AUTO-ALUGUEL:${emp.id}]`
@@ -316,6 +321,20 @@ export default function NovoEmpreendimento() {
             <div><Label>Reformas, Pinturas e Mobília (R$)</Label><MoneyInput value={form.aluguel_custo_reforma_mobilia} onChange={v => upd('aluguel_custo_reforma_mobilia', v)} /></div>
             <div><Label>Taxas de Corretagem (R$)</Label><MoneyInput value={form.aluguel_custo_corretagem} onChange={v => upd('aluguel_custo_corretagem', v)} /></div>
             <div><Label>Aluguel Mensal de Referência (R$)</Label><MoneyInput value={form.aluguel_aluguel_mensal_referencia} onChange={v => upd('aluguel_aluguel_mensal_referencia', v)} /></div>
+
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1">
+              <p className="text-xs font-medium text-slate-500 mb-3">Financiamento</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_financiado} onCheckedChange={v => upd('aluguel_financiado', v)} />
+              <Label className="text-sm cursor-pointer">Imóvel foi financiado</Label>
+            </div>
+            {form.aluguel_financiado && (
+              <>
+                <div><Label>Valor Financiado (R$)</Label><MoneyInput value={form.aluguel_valor_financiado} onChange={v => upd('aluguel_valor_financiado', v)} /></div>
+                <div><Label>Saldo Devedor Atual (R$)</Label><MoneyInput value={form.aluguel_saldo_devedor_atual} onChange={v => upd('aluguel_saldo_devedor_atual', v)} /></div>
+              </>
+            )}
 
             <div className="col-span-2 border-t border-slate-100 pt-3 mt-1">
               <p className="text-xs font-medium text-slate-500 mb-3">Premissas de Despesas</p>

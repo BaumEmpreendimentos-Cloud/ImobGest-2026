@@ -140,6 +140,19 @@
       "type": "number",
       "title": "Pre\u00e7o de Aquisi\u00e7\u00e3o do Im\u00f3vel"
     },
+    "aluguel_financiado": {
+      "type": "boolean",
+      "default": false,
+      "title": "Im\u00f3vel Financiado"
+    },
+    "aluguel_valor_financiado": {
+      "type": "number",
+      "title": "Valor Financiado"
+    },
+    "aluguel_saldo_devedor_atual": {
+      "type": "number",
+      "title": "Saldo Devedor Atual"
+    },
     "aluguel_custo_itbi_cartorio": {
       "type": "number",
       "title": "ITBI + Cart\u00f3rio/Escritura"
