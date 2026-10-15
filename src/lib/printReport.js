@@ -70,6 +70,22 @@ export function printReport({ title, subtitle, contentRef }) {
     .text-white\/70, .text-white\/80, .text-white\/60 { color: #475569; }
     .w-full { width: 100%; }
     .divide-y > * + * { border-top: 1px solid #e2e8f0; }
+    /* Responsive visibility: show desktop views, hide mobile-only views */
+    .hidden { display: none !important; }
+    .sm\\:hidden, .md\\:hidden, .lg\\:hidden, .xl\\:hidden { display: none !important; }
+    .sm\\:block, .md\\:block, .lg\\:block, .xl\\:block { display: block !important; }
+    .sm\\:flex, .md\\:flex, .lg\\:flex, .xl\\:flex { display: flex !important; }
+    .sm\\:inline-flex, .md\\:inline-flex, .lg\\:inline-flex { display: inline-flex !important; }
+    .sm\\:grid, .md\\:grid, .lg\\:grid, .xl\\:grid { display: grid !important; }
+    .sm\\:table, .md\\:table, .lg\\:table { display: table !important; }
+    .sm\\:table-cell, .md\\:table-cell, .lg\\:table-cell { display: table-cell !important; }
+    .sm\\:table-row, .md\\:table-row, .lg\\:table-row { display: table-row !important; }
+    .sm\\:contents, .md\\:contents, .lg\\:contents { display: contents !important; }
+    .md\\:grid-cols-2, .lg\\:grid-cols-2 { grid-template-columns: 1fr 1fr !important; }
+    .md\\:grid-cols-3, .lg\\:grid-cols-3 { grid-template-columns: 1fr 1fr 1fr !important; }
+    .md\\:grid-cols-4, .lg\\:grid-cols-4 { grid-template-columns: repeat(4, 1fr) !important; }
+    .lg\\:grid-cols-5 { grid-template-columns: repeat(5, 1fr) !important; }
+    .lg\\:grid-cols-6 { grid-template-columns: repeat(6, 1fr) !important; }
     @page { margin: 12mm; }
   `;
 

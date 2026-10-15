@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { getEmpresaId } from '@/lib/empresaContext';
 import ControleAuxiliarFormDialog from '@/components/controlesAuxiliares/ControleAuxiliarFormDialog';
 import ControleAuxiliarDetailDialog from '@/components/controlesAuxiliares/ControleAuxiliarDetailDialog';
+import PrintButton from '@/components/PrintButton';
 
 export default function ControlesAuxiliares() {
   const { empreendimentoId } = useParams();
@@ -22,6 +23,7 @@ export default function ControlesAuxiliares() {
   const [editing, setEditing] = useState(null);
   const [detailControle, setDetailControle] = useState(null);
   const [totais, setTotais] = useState({});
+  const printRef = useRef(null);
 
   const loadData = useCallback(async () => {
     if (!empreendimentoId) return;
@@ -97,7 +99,7 @@ export default function ControlesAuxiliares() {
   );
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px] mx-auto">
+    <div ref={printRef} className="p-6 lg:p-8 max-w-[1400px] mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate('/financeiro')}>
@@ -110,9 +112,16 @@ export default function ControlesAuxiliares() {
             </p>
           </div>
         </div>
-        <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Controle
-        </Button>
+        <div className="flex gap-2">
+          <PrintButton
+            contentRef={printRef}
+            title="Controles Auxiliares"
+            subtitle={empreendimento?.nome ? `${empreendimento.nome} — Acompanhamento de despesas por insumo` : 'Acompanhamento de despesas por insumo'}
+          />
+          <Button onClick={openCreate} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+            <Plus className="w-4 h-4 mr-1" /> Novo Controle
+          </Button>
+        </div>
       </div>
 
       {/* Summary cards */}

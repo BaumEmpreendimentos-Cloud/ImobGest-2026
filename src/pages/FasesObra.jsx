@@ -13,10 +13,12 @@ import { filterFasesByEmpresa } from '@/lib/faseFilter';
 import EtapaEditor from '@/components/fases/EtapaEditor';
 import ReassignInsumoDialog from '@/components/fases/ReassignInsumoDialog';
 import CategoriaLancamentoDialog from '@/components/financeiro/CategoriaLancamentoDialog';
+import { useToast } from '@/components/ui/use-toast';
 
 const emptyForm = { nome: '', ativa: true, categoria: '' };
 
 export default function FasesObra() {
+  const { toast } = useToast();
   const [fases, setFases] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,12 +57,24 @@ export default function FasesObra() {
 
   const handleCreate = async () => {
     if (!form.nome.trim()) return;
-    if (!form.categoria) { alert('Selecione a categoria da etapa.'); return; }
-    const maxCodigo = fases.reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
-    const nova = await base44.entities.FaseObra.create({ nome: form.nome.trim(), ativa: form.ativa, categoria: form.categoria, codigo: maxCodigo + 1 });
-    setDialogOpen(false);
-    await loadData();
-    setSelectedId(nova.id);
+    if (!form.categoria) { toast({ title: 'Selecione a categoria da etapa.', variant: 'destructive' }); return; }
+    try {
+      const maxCodigo = fases.reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
+      const nova = await base44.entities.FaseObra.create({
+        nome: form.nome.trim(),
+        ativa: form.ativa,
+        categoria: form.categoria,
+        codigo: maxCodigo + 1,
+        empresa_id: getEmpresaId() || undefined,
+      });
+      setDialogOpen(false);
+      setForm(emptyForm);
+      await loadData();
+      setSelectedId(nova.id);
+      toast({ title: 'Etapa criada com sucesso!' });
+    } catch (e) {
+      toast({ title: 'Erro ao criar etapa', description: e.message, variant: 'destructive' });
+    }
   };
 
   const handleDelete = async (fase) => {

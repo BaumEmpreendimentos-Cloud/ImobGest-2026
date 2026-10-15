@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { statusLabels } from '@/lib/format';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
+import { getEmpresaId } from '@/lib/empresaContext';
 
 export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fasesAtuais = [], categorias = [] }) {
   const [nome, setNome] = useState('');
@@ -32,6 +33,7 @@ export default function FaseObraQuickDialog({ open, onOpenChange, onSaved, fases
         ativa,
         categoria: categoria || undefined,
         codigo: maxCodigo + 1,
+        empresa_id: getEmpresaId() || undefined,
       });
       toast({ title: 'Etapa criada com sucesso!' });
       onSaved?.(nova);
