@@ -114,6 +114,104 @@
       "type": "boolean",
       "default": true,
       "title": "Projeto Ativo"
+    },
+    "categoria_projeto": {
+      "type": "string",
+      "enum": [
+        "construcao",
+        "aluguel"
+      ],
+      "default": "construcao",
+      "title": "Categoria do Projeto"
+    },
+    "aluguel_bem_patrimonial_id": {
+      "type": "string",
+      "title": "Bem Patrimonial Vinculado"
+    },
+    "aluguel_tipo_bem": {
+      "type": "string",
+      "enum": [
+        "movel",
+        "imovel"
+      ],
+      "title": "Tipo do Bem (Aluguel)"
+    },
+    "aluguel_preco_aquisicao": {
+      "type": "number",
+      "title": "Pre\u00e7o de Aquisi\u00e7\u00e3o do Im\u00f3vel"
+    },
+    "aluguel_custo_itbi_cartorio": {
+      "type": "number",
+      "title": "ITBI + Cart\u00f3rio/Escritura"
+    },
+    "aluguel_custo_reforma_mobilia": {
+      "type": "number",
+      "title": "Reformas, Pinturas e Mob\u00edlia"
+    },
+    "aluguel_custo_corretagem": {
+      "type": "number",
+      "title": "Taxas de Corretagem"
+    },
+    "aluguel_aluguel_mensal_referencia": {
+      "type": "number",
+      "title": "Aluguel Mensal de Refer\u00eancia (Premissa)"
+    },
+    "aluguel_iptu_repassado": {
+      "type": "boolean",
+      "default": false,
+      "title": "IPTU Repassado ao Inquilino"
+    },
+    "aluguel_iptu_anual": {
+      "type": "number",
+      "title": "IPTU Anual (quando n\u00e3o repassado)"
+    },
+    "aluguel_tem_condominio": {
+      "type": "boolean",
+      "default": false,
+      "title": "H\u00e1 Condom\u00ednio a Pagar"
+    },
+    "aluguel_tem_taxa_administracao": {
+      "type": "boolean",
+      "default": false,
+      "title": "H\u00e1 Taxa de Administra\u00e7\u00e3o"
+    },
+    "aluguel_taxa_administracao_pct": {
+      "type": "number",
+      "title": "Taxa de Administra\u00e7\u00e3o (% sobre o aluguel)"
+    },
+    "aluguel_tem_seguro": {
+      "type": "boolean",
+      "default": false,
+      "title": "H\u00e1 Seguro do Im\u00f3vel"
+    },
+    "aluguel_seguro_anual": {
+      "type": "number",
+      "title": "Seguro Anual do Im\u00f3vel"
+    },
+    "aluguel_tem_reserva_manutencao": {
+      "type": "boolean",
+      "default": false,
+      "title": "H\u00e1 Reserva para Manuten\u00e7\u00e3o"
+    },
+    "aluguel_reserva_manutencao_pct": {
+      "type": "number",
+      "title": "Reserva para Manuten\u00e7\u00e3o (% sobre o aluguel)"
+    },
+    "aluguel_taxa_cdi": {
+      "type": "number",
+      "title": "Taxa CDI para Compara\u00e7\u00e3o (% a.a.)"
+    },
+    "aluguel_taxa_tesouro_selic": {
+      "type": "number",
+      "title": "Taxa Tesouro Selic para Compara\u00e7\u00e3o (% a.a.)"
+    },
+    "aluguel_taxa_cdb": {
+      "type": "number",
+      "title": "Taxa CDB para Compara\u00e7\u00e3o (% a.a.)"
+    },
+    "aluguel_taxa_fii": {
+      "type": "number",
+      "title": "Taxa FII para Compara\u00e7\u00e3o (% a.a.)"
     }
   },
   "required": [

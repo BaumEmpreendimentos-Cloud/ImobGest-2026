@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft, Save, Building2, MapPin, DollarSign, Home, CalendarDays, ClipboardList, Landmark } from 'lucide-react';
+import { ArrowLeft, Save, Building2, MapPin, DollarSign, Home, CalendarDays, ClipboardList, Landmark, KeyRound } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import UnidadeCard from '@/components/empreendimentos/UnidadeCard';
 import MoneyInput from '@/components/ui/money-input';
@@ -50,7 +50,16 @@ export default function NovoEmpreendimento() {
     custo_m2: '', custo_mao_obra_m2: '', metragem_construir: '',
     aliquota_imposto_vendas: '',
     num_unidades: 0, prazo_obra_meses: '', prazo_vendas_meses: '',
-    data_compra_terreno: '', data_inicio: '', data_prevista_entrega: ''
+    data_compra_terreno: '', data_inicio: '', data_prevista_entrega: '',
+    categoria_projeto: 'construcao',
+    aluguel_tipo_bem: 'imovel',
+    aluguel_preco_aquisicao: '', aluguel_custo_itbi_cartorio: '', aluguel_custo_reforma_mobilia: '', aluguel_custo_corretagem: '',
+    aluguel_aluguel_mensal_referencia: '',
+    aluguel_iptu_repassado: false, aluguel_iptu_anual: '',
+    aluguel_tem_condominio: false,
+    aluguel_tem_taxa_administracao: false, aluguel_taxa_administracao_pct: '',
+    aluguel_tem_seguro: false, aluguel_seguro_anual: '',
+    aluguel_tem_reserva_manutencao: false, aluguel_reserva_manutencao_pct: ''
   });
   const [unidades, setUnidades] = useState([]);
   const [cronograma, setCronograma] = useState([]);
@@ -113,6 +122,12 @@ export default function NovoEmpreendimento() {
         return;
       }
 
+      const isAluguel = form.categoria_projeto === 'aluguel';
+      const capitalInicialAluguel = (Number(form.aluguel_preco_aquisicao) || 0)
+        + (Number(form.aluguel_custo_itbi_cartorio) || 0)
+        + (Number(form.aluguel_custo_reforma_mobilia) || 0)
+        + (Number(form.aluguel_custo_corretagem) || 0);
+
       const emp = await base44.entities.Empreendimento.create({
         empresa_id,
         nome: form.nome, descricao: form.descricao, tipo: form.tipo, status: form.status,
@@ -127,11 +142,46 @@ export default function NovoEmpreendimento() {
         data_inicio: form.data_inicio || undefined,
         data_prevista_entrega: form.data_prevista_entrega || undefined,
         orcamento_total_obra: orcamentoCalc,
-        aliquota_imposto_vendas: form.aliquota_imposto_vendas ? Number(form.aliquota_imposto_vendas) : undefined
+        aliquota_imposto_vendas: form.aliquota_imposto_vendas ? Number(form.aliquota_imposto_vendas) : undefined,
+        categoria_projeto: form.categoria_projeto,
+        aluguel_tipo_bem: isAluguel ? form.aluguel_tipo_bem : undefined,
+        aluguel_preco_aquisicao: isAluguel ? (Number(form.aluguel_preco_aquisicao) || 0) : undefined,
+        aluguel_custo_itbi_cartorio: isAluguel ? (Number(form.aluguel_custo_itbi_cartorio) || 0) : undefined,
+        aluguel_custo_reforma_mobilia: isAluguel ? (Number(form.aluguel_custo_reforma_mobilia) || 0) : undefined,
+        aluguel_custo_corretagem: isAluguel ? (Number(form.aluguel_custo_corretagem) || 0) : undefined,
+        aluguel_aluguel_mensal_referencia: isAluguel ? (Number(form.aluguel_aluguel_mensal_referencia) || 0) : undefined,
+        aluguel_iptu_repassado: isAluguel ? form.aluguel_iptu_repassado : undefined,
+        aluguel_iptu_anual: isAluguel && !form.aluguel_iptu_repassado ? (Number(form.aluguel_iptu_anual) || 0) : undefined,
+        aluguel_tem_condominio: isAluguel ? form.aluguel_tem_condominio : undefined,
+        aluguel_tem_taxa_administracao: isAluguel ? form.aluguel_tem_taxa_administracao : undefined,
+        aluguel_taxa_administracao_pct: isAluguel && form.aluguel_tem_taxa_administracao ? (Number(form.aluguel_taxa_administracao_pct) || 0) : undefined,
+        aluguel_tem_seguro: isAluguel ? form.aluguel_tem_seguro : undefined,
+        aluguel_seguro_anual: isAluguel && form.aluguel_tem_seguro ? (Number(form.aluguel_seguro_anual) || 0) : undefined,
+        aluguel_tem_reserva_manutencao: isAluguel ? form.aluguel_tem_reserva_manutencao : undefined,
+        aluguel_reserva_manutencao_pct: isAluguel && form.aluguel_tem_reserva_manutencao ? (Number(form.aluguel_reserva_manutencao_pct) || 0) : undefined
       });
 
+      // Se for projeto de aluguel, cria o bem patrimonial vinculado
+      if (isAluguel && capitalInicialAluguel > 0) {
+        const mesRef = new Date().toISOString().slice(0, 7);
+        const bem = await base44.entities.BemPatrimonial.create({
+          empresa_id,
+          pessoa: 'juridica',
+          tipo: form.aluguel_tipo_bem || 'imovel',
+          nome: form.nome,
+          mes_referencia: mesRef,
+          valor_mercado: capitalInicialAluguel,
+          dividas_vinculadas: 0,
+          valor_liquido: capitalInicialAluguel,
+          ativo: true,
+          empreendimento_id: emp.id,
+          comentarios: `[AUTO-ALUGUEL:${emp.id}]`
+        });
+        await base44.entities.Empreendimento.update(emp.id, { aluguel_bem_patrimonial_id: bem.id });
+      }
+
       let blocoId = null;
-      if (unidades.length > 0) {
+      if (!isAluguel && unidades.length > 0) {
         const bloco = await base44.entities.Bloco.create({
           empresa_id, empreendimento_id: emp.id, nome: 'Bloco Único', tipo: 'bloco'
         });
@@ -148,7 +198,7 @@ export default function NovoEmpreendimento() {
         );
       }
 
-      if (cronograma.length > 0) {
+      if (!isAluguel && cronograma.length > 0) {
         await base44.entities.CronogramaObra.bulkCreate(
           cronograma.map(c => ({
             empresa_id, empreendimento_id: emp.id, mes_numero: c.mes_numero,
@@ -182,29 +232,56 @@ export default function NovoEmpreendimento() {
             <Label>Nome do Projeto *</Label>
             <Input value={form.nome} onChange={e => upd('nome', e.target.value)} placeholder="Ex: Residencial Vista Verde" />
           </div>
-          <div>
-            <Label>Tipo</Label>
-            <Select value={form.tipo} onValueChange={v => upd('tipo', v)}>
+          <div className="col-span-2">
+            <Label>Categoria do Projeto *</Label>
+            <Select value={form.categoria_projeto} onValueChange={v => upd('categoria_projeto', v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="vertical">Vertical</SelectItem>
-                <SelectItem value="loteamento">Loteamento</SelectItem>
-                <SelectItem value="misto">Misto</SelectItem>
+                <SelectItem value="construcao">Construção</SelectItem>
+                <SelectItem value="aluguel">Aluguel</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Status</Label>
-            <Select value={form.status} onValueChange={v => upd('status', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="planejamento">Planejamento</SelectItem>
-                <SelectItem value="em_obra">Em Obra</SelectItem>
-                <SelectItem value="pronto">Pronto</SelectItem>
-                <SelectItem value="entregue">Entregue</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {form.categoria_projeto === 'construcao' && (
+            <>
+              <div>
+                <Label>Tipo</Label>
+                <Select value={form.tipo} onValueChange={v => upd('tipo', v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="vertical">Vertical</SelectItem>
+                    <SelectItem value="loteamento">Loteamento</SelectItem>
+                    <SelectItem value="misto">Misto</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Status</Label>
+                <Select value={form.status} onValueChange={v => upd('status', v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="planejamento">Planejamento</SelectItem>
+                    <SelectItem value="em_obra">Em Obra</SelectItem>
+                    <SelectItem value="pronto">Pronto</SelectItem>
+                    <SelectItem value="entregue">Entregue</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
+          {form.categoria_projeto === 'aluguel' && (
+            <div>
+              <Label>Status</Label>
+              <Select value={form.status} onValueChange={v => upd('status', v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="planejamento">Planejamento</SelectItem>
+                  <SelectItem value="pronto">Pronto (Em Locação)</SelectItem>
+                  <SelectItem value="entregue">Entregue (Alugado)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex items-center gap-3 pt-1">
             <Switch checked={form.ativo} onCheckedChange={v => upd('ativo', v)} />
             <Label className="text-sm cursor-pointer">Projeto Ativo</Label>
@@ -215,6 +292,70 @@ export default function NovoEmpreendimento() {
           </div>
         </div>
       </div>
+
+      {/* Section: Aluguel — Aquisição e Premissas */}
+      {form.categoria_projeto === 'aluguel' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
+          <SectionHeader icon={KeyRound} title="Aquisição e Premissas do Aluguel" />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Tipo do Bem</Label>
+              <Select value={form.aluguel_tipo_bem} onValueChange={v => upd('aluguel_tipo_bem', v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="imovel">Imóvel</SelectItem>
+                  <SelectItem value="movel">Móvel</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Preço de Aquisição do Imóvel (R$)</Label>
+              <MoneyInput value={form.aluguel_preco_aquisicao} onChange={v => upd('aluguel_preco_aquisicao', v)} />
+            </div>
+            <div><Label>ITBI + Cartório/Escritura (R$)</Label><MoneyInput value={form.aluguel_custo_itbi_cartorio} onChange={v => upd('aluguel_custo_itbi_cartorio', v)} /></div>
+            <div><Label>Reformas, Pinturas e Mobília (R$)</Label><MoneyInput value={form.aluguel_custo_reforma_mobilia} onChange={v => upd('aluguel_custo_reforma_mobilia', v)} /></div>
+            <div><Label>Taxas de Corretagem (R$)</Label><MoneyInput value={form.aluguel_custo_corretagem} onChange={v => upd('aluguel_custo_corretagem', v)} /></div>
+            <div><Label>Aluguel Mensal de Referência (R$)</Label><MoneyInput value={form.aluguel_aluguel_mensal_referencia} onChange={v => upd('aluguel_aluguel_mensal_referencia', v)} /></div>
+
+            <div className="col-span-2 border-t border-slate-100 pt-3 mt-1">
+              <p className="text-xs font-medium text-slate-500 mb-3">Premissas de Despesas</p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_iptu_repassado} onCheckedChange={v => upd('aluguel_iptu_repassado', v)} />
+              <Label className="text-sm cursor-pointer">IPTU repassado ao inquilino</Label>
+            </div>
+            {!form.aluguel_iptu_repassado && (
+              <div><Label>IPTU Anual (R$)</Label><MoneyInput value={form.aluguel_iptu_anual} onChange={v => upd('aluguel_iptu_anual', v)} /></div>
+            )}
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_tem_condominio} onCheckedChange={v => upd('aluguel_tem_condominio', v)} />
+              <Label className="text-sm cursor-pointer">Há condomínio a pagar</Label>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_tem_taxa_administracao} onCheckedChange={v => upd('aluguel_tem_taxa_administracao', v)} />
+              <Label className="text-sm cursor-pointer">Há taxa de administração</Label>
+            </div>
+            {form.aluguel_tem_taxa_administracao && (
+              <div><Label>Taxa de Administração (%)</Label><Input type="number" step="0.01" value={form.aluguel_taxa_administracao_pct} onChange={e => upd('aluguel_taxa_administracao_pct', e.target.value)} placeholder="Ex: 10" /></div>
+            )}
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_tem_seguro} onCheckedChange={v => upd('aluguel_tem_seguro', v)} />
+              <Label className="text-sm cursor-pointer">Há seguro do imóvel</Label>
+            </div>
+            {form.aluguel_tem_seguro && (
+              <div><Label>Seguro Anual (R$)</Label><MoneyInput value={form.aluguel_seguro_anual} onChange={v => upd('aluguel_seguro_anual', v)} /></div>
+            )}
+            <div className="flex items-center gap-3">
+              <Switch checked={form.aluguel_tem_reserva_manutencao} onCheckedChange={v => upd('aluguel_tem_reserva_manutencao', v)} />
+              <Label className="text-sm cursor-pointer">Há reserva para manutenção</Label>
+            </div>
+            {form.aluguel_tem_reserva_manutencao && (
+              <div><Label>Reserva para Manutenção (%)</Label><Input type="number" step="0.01" value={form.aluguel_reserva_manutencao_pct} onChange={e => upd('aluguel_reserva_manutencao_pct', e.target.value)} placeholder="Ex: 5" /></div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Section 2: Endereço */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
@@ -231,6 +372,7 @@ export default function NovoEmpreendimento() {
       </div>
 
       {/* Section 2.5: Terreno */}
+      {form.categoria_projeto === 'construcao' && (
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
         <SectionHeader icon={Landmark} title="Terreno" />
         <div className="grid grid-cols-2 gap-4">
@@ -239,8 +381,10 @@ export default function NovoEmpreendimento() {
         </div>
         <p className="text-xs text-slate-400 mt-2">O valor do terreno é a primeira despesa do projeto (já realizada).</p>
       </div>
+      )}
 
       {/* Section 3: Custos e Metragens */}
+      {form.categoria_projeto === 'construcao' && (
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
         <SectionHeader icon={DollarSign} title="Custos e Metragens" />
         <div className="grid grid-cols-2 gap-4">
@@ -266,8 +410,10 @@ export default function NovoEmpreendimento() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Section 4: Unidades */}
+      {form.categoria_projeto === 'construcao' && (
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
         <SectionHeader icon={Home} title="Unidades" />
         <div className="mb-4">
@@ -282,8 +428,10 @@ export default function NovoEmpreendimento() {
           </div>
         )}
       </div>
+      )}
 
       {/* Section 5: Prazos e Cronograma */}
+      {form.categoria_projeto === 'construcao' && (
       <div className="bg-white rounded-xl border border-slate-200 p-5 mb-5">
         <SectionHeader icon={CalendarDays} title="Prazos e Cronograma da Obra" />
         <div className="grid grid-cols-2 gap-4 mb-4">
@@ -320,6 +468,7 @@ export default function NovoEmpreendimento() {
           </div>
         )}
       </div>
+      )}
 
       {/* Actions */}
       <div className="flex justify-end gap-3">

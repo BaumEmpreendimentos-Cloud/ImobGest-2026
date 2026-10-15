@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Plus, Building2, MapPin, Calendar, FolderOpen } from 'lucide-react';
+import { Plus, Building2, MapPin, Calendar, FolderOpen, KeyRound } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -48,11 +48,14 @@ export default function Empreendimentos() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((item) => (
             <div key={item.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-shadow group">
-              <div className="h-28 bg-gradient-to-br from-[#1B3A5C] to-[#2a4f7a] flex items-center justify-center relative">
-                <Building2 className="w-10 h-10 text-white/30" />
+              <div className={`h-28 flex items-center justify-center relative ${item.categoria_projeto === 'aluguel' ? 'bg-gradient-to-br from-[#E07B39] to-[#c96a2e]' : 'bg-gradient-to-br from-[#1B3A5C] to-[#2a4f7a]'}`}>
+                {item.categoria_projeto === 'aluguel' ? <KeyRound className="w-10 h-10 text-white/30" /> : <Building2 className="w-10 h-10 text-white/30" />}
                 <span className={`absolute top-3 right-3 text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColors[item.status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
                   {statusLabels[item.status] || item.status}
                 </span>
+                {item.categoria_projeto === 'aluguel' && (
+                  <span className="absolute top-3 left-3 text-[10px] px-2 py-0.5 rounded-full bg-white/20 text-white font-medium">Aluguel</span>
+                )}
               </div>
               <div className="p-4">
                 <Link to={`/empreendimentos/${item.id}`}>
@@ -66,8 +69,17 @@ export default function Empreendimentos() {
                 </div>
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
                   <div>
-                    <p className="text-[10px] text-slate-400">Orçamento Obra</p>
-                    <p className="text-sm font-medium text-slate-700">{formatCurrency(item.orcamento_total_obra)}</p>
+                    {item.categoria_projeto === 'aluguel' ? (
+                      <>
+                        <p className="text-[10px] text-slate-400">Capital Inicial</p>
+                        <p className="text-sm font-medium text-slate-700">{formatCurrency((Number(item.aluguel_preco_aquisicao) || 0) + (Number(item.aluguel_custo_itbi_cartorio) || 0) + (Number(item.aluguel_custo_reforma_mobilia) || 0) + (Number(item.aluguel_custo_corretagem) || 0))}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-[10px] text-slate-400">Orçamento Obra</p>
+                        <p className="text-sm font-medium text-slate-700">{formatCurrency(item.orcamento_total_obra)}</p>
+                      </>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     <Link to="/arquivos-projeto">
@@ -75,9 +87,15 @@ export default function Empreendimentos() {
                         <FolderOpen className="w-3.5 h-3.5 mr-1" /> Arquivos
                       </Button>
                     </Link>
-                    <Link to={`/empreendimentos/${item.id}`}>
-                      <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Detalhes</Button>
-                    </Link>
+                    {item.categoria_projeto === 'aluguel' ? (
+                      <Link to={`/empreendimentos/${item.id}/aluguel`}>
+                        <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Aluguel</Button>
+                      </Link>
+                    ) : (
+                      <Link to={`/empreendimentos/${item.id}`}>
+                        <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Detalhes</Button>
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>

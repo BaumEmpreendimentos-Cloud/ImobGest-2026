@@ -68,6 +68,10 @@
       "type": "number",
       "title": "Valor da Venda",
       "default": 0
+    },
+    "empreendimento_id": {
+      "type": "string",
+      "title": "Empreendimento Vinculado (Aluguel)"
     }
   },
   "required": [

@@ -45,6 +45,7 @@ import Comunicacao from './pages/Comunicacao';
 import OrcamentoProjeto from './pages/OrcamentoProjeto';
 import ControlesAuxiliares from './pages/ControlesAuxiliares';
 import ArquivosProjeto from './pages/ArquivosProjeto';
+import ProjetoAluguelDetail from './pages/ProjetoAluguelDetail';
 import CadastroEmpresa from './pages/CadastroEmpresa';
 import CompletarCadastroEmpresa from './pages/CompletarCadastroEmpresa';
 import Landing from './pages/Landing';
@@ -146,6 +147,7 @@ const AuthenticatedApp = () => {
         <Route path="/orcamento-projeto" element={<OrcamentoProjeto />} />
         <Route path="/controles-auxiliares/:empreendimentoId" element={<ControlesAuxiliares />} />
         <Route path="/arquivos-projeto" element={<ArquivosProjeto />} />
+        <Route path="/empreendimentos/:id/aluguel" element={<ProjetoAluguelDetail />} />
         </Route>
       </Route>
       <Route path="/cadastro-empresa" element={<CadastroEmpresa />} />

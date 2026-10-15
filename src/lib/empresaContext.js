@@ -7,7 +7,8 @@ const ENTITIES_EMPRESA = [
   'Proposta', 'Parcela', 'LancamentoFinanceiro', 'ContratoFornecedor',
   'MedicaoObra', 'ItemNota', 'Evento', 'CronogramaObra',
   'FaseObra', 'DetalhamentoFase', 'CategoriaLancamento',
-  'OrcamentoEtapa', 'OrcamentoInsumo'
+  'OrcamentoEtapa', 'OrcamentoInsumo',
+  'LancamentoAluguel', 'TipoLancamentoAluguel'
 ];
 
 let _ctx = { empresaId: null, role: null };
