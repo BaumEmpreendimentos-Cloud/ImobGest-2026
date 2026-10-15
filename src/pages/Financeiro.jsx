@@ -165,12 +165,11 @@ export default function Financeiro() {
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
     const detalh = form.detalhamento_id ? detalhamentos.find(d => d.id === form.detalhamento_id) : null;
     const detalhNome = detalh ? detalh.nome : undefined;
-    // Vincula empresa_id definitivamente no momento da inclusão:
-    // 1) empresa do usuário logado; 2) empresa do projeto selecionado; 3) empresa explícita (admin).
-    const emp = empreendimentos.find(e => e.id === form.empreendimento_id);
-    const empresaId = getEmpresaId() || (emp && emp.empresa_id) || form.empresa_explicit || null;
+    // Busca o usuário atual para usar a empresa correta (evita contexto em cache desatualizado)
+    const me = await base44.auth.me().catch(() => null);
+    const empresaId = me?.empresa_id || getEmpresaId() || form.empresa_explicit || null;
     if (!empresaId) {
-      alert('Selecione uma empresa (ou um projeto vinculado a uma empresa) antes de salvar o lançamento.');
+      alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar dados.');
       return;
     }
     if (!form.empreendimento_id) {
