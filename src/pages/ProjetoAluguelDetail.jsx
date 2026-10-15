@@ -223,7 +223,13 @@ export default function ProjetoAluguelDetail() {
         await base44.entities.LancamentoAluguel.update(editLanc.id, data);
         toast({ description: 'Lançamento atualizado.' });
       } else {
-        await base44.entities.LancamentoAluguel.create({ ...data, empreendimento_id: id });
+        const me = await base44.auth.me().catch(() => null);
+        const empresa_id = me?.empresa_id;
+        if (!empresa_id) {
+          toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo.' });
+          return;
+        }
+        await base44.entities.LancamentoAluguel.create({ ...data, empreendimento_id: id, empresa_id });
         toast({ description: 'Lançamento criado.' });
       }
       setLancDialogOpen(false);
@@ -247,7 +253,13 @@ export default function ProjetoAluguelDetail() {
 
   const handleSaveTipo = async (data) => {
     try {
-      await base44.entities.TipoLancamentoAluguel.create(data);
+      const me = await base44.auth.me().catch(() => null);
+      const empresa_id = me?.empresa_id;
+      if (!empresa_id) {
+        toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa.' });
+        return;
+      }
+      await base44.entities.TipoLancamentoAluguel.create({ ...data, empresa_id });
       toast({ description: 'Tipo de lançamento criado.' });
       setTipoDialogOpen(false);
       await carregar();
