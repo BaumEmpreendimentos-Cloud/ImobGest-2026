@@ -11,6 +11,7 @@ import PrintButton from '@/components/PrintButton';
 import LancamentoAluguelFormDialog from '@/components/aluguel/LancamentoAluguelFormDialog';
 import TipoLancamentoAluguelFormDialog from '@/components/aluguel/TipoLancamentoAluguelFormDialog';
 import GerenciarTiposDialog from '@/components/aluguel/GerenciarTiposDialog';
+import PeriodoMesesSelector from '@/components/aluguel/PeriodoMesesSelector';
 
 const TIPOS_PADRAO = [
   { nome: 'Aluguel', natureza: 'receita', padrao: true },
@@ -93,16 +94,31 @@ export default function ProjetoAluguelDetail() {
     return [...porMes].sort((a, b) => b.mes.localeCompare(a.mes)).map(m => m.mes);
   }, [porMes]);
 
-  // Seleção de meses — null = padrão (últimos 6 meses)
-  const [mesesDemostrativo, setMesesDemostrativo] = useState(null);
-  const [mesesLancamentos, setMesesLancamentos] = useState(null);
-  const mesesDemoEfetivos = useMemo(() => mesesDemostrativo === null ? todosMeses.slice(0, 6) : mesesDemostrativo, [mesesDemostrativo, todosMeses]);
-  const mesesLancEfetivos = useMemo(() => mesesLancamentos === null ? todosMeses.slice(0, 6) : mesesLancamentos, [mesesLancamentos, todosMeses]);
+  const anosDisponiveis = useMemo(() => {
+    const set = new Set(todosMeses.map(mk => Number(mk.slice(0, 4))));
+    const atual = new Date().getFullYear();
+    set.add(atual);
+    return Array.from(set).sort((a, b) => b - a);
+  }, [todosMeses]);
+
+  // Período padrão: últimos 6 meses (mês atual inclusive)
+  const periodoPadrao = useMemo(() => {
+    const agora = new Date();
+    const fim = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+    const d = new Date(agora.getFullYear(), agora.getMonth() - 5, 1);
+    const inicio = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return { inicio, fim };
+  }, []);
+
+  const [periodoDemo, setPeriodoDemo] = useState(periodoPadrao);
+  const [periodoLanc, setPeriodoLanc] = useState(periodoPadrao);
+
+  const dentroPeriodo = (mk, p) => (!p.inicio || mk >= p.inicio) && (!p.fim || mk <= p.fim);
 
   // Demonstrativo mensal filtrado (mais recentes primeiro)
   const porMesFiltrado = useMemo(() => {
-    return [...porMes].filter(m => mesesDemoEfetivos.includes(m.mes)).sort((a, b) => b.mes.localeCompare(a.mes));
-  }, [porMes, mesesDemoEfetivos]);
+    return [...porMes].filter(m => dentroPeriodo(m.mes, periodoDemo)).sort((a, b) => b.mes.localeCompare(a.mes));
+  }, [porMes, periodoDemo]);
 
   const totaisFiltrado = useMemo(() => {
     let receitas = 0, despesas = 0;
@@ -110,10 +126,10 @@ export default function ProjetoAluguelDetail() {
     return { receitas, despesas, resultado: receitas - despesas };
   }, [porMesFiltrado]);
 
-  // Lançamentos filtrados pelos meses selecionados
+  // Lançamentos filtrados pelo período
   const lancamentosFiltrados = useMemo(() => {
-    return (lancamentos || []).filter(l => mesesLancEfetivos.includes(monthKeyFromDate(l.data)));
-  }, [lancamentos, mesesLancEfetivos]);
+    return (lancamentos || []).filter(l => dentroPeriodo(monthKeyFromDate(l.data), periodoLanc));
+  }, [lancamentos, periodoLanc]);
 
   // Capital Aplicado = saldo líquido investido via lançamentos
   // (total de despesas pagas - total de receitas recebidas)
@@ -512,37 +528,15 @@ export default function ProjetoAluguelDetail() {
 
         {/* Tabela mensal */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
-          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-semibold text-slate-700">Demonstrativo Mensal</h2>
-              {todosMeses.length > 0 && (
-                <div className="flex gap-1 items-center">
-                  <button onClick={() => setMesesDemostrativo(todosMeses.slice(0, 6))} className="text-xs text-[#1B3A5C] hover:underline">Últimos 6</button>
-                  <span className="text-slate-300 text-xs">|</span>
-                  <button onClick={() => setMesesDemostrativo([...todosMeses])} className="text-xs text-[#1B3A5C] hover:underline">Todos</button>
-                  <span className="text-slate-300 text-xs">|</span>
-                  <button onClick={() => setMesesDemostrativo([])} className="text-xs text-slate-500 hover:underline">Limpar</button>
-                </div>
-              )}
-            </div>
-            {todosMeses.length > 0 && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {todosMeses.map(mk => (
-                  <label key={mk} className="flex items-center gap-1 text-xs text-slate-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={mesesDemoEfetivos.includes(mk)}
-                      onChange={e => setMesesDemostrativo(prev => {
-                        const base = prev === null ? todosMeses.slice(0, 6) : prev;
-                        return e.target.checked ? [...base, mk] : base.filter(m => m !== mk);
-                      })}
-                      className="h-3 w-3"
-                    />
-                    {monthLabel(mk)}
-                  </label>
-                ))}
-              </div>
-            )}
+          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-sm font-semibold text-slate-700">Demonstrativo Mensal</h2>
+            <PeriodoMesesSelector
+              inicio={periodoDemo.inicio}
+              fim={periodoDemo.fim}
+              onInicioChange={v => setPeriodoDemo(p => ({ ...p, inicio: v }))}
+              onFimChange={v => setPeriodoDemo(p => ({ ...p, fim: v }))}
+              anosDisponiveis={anosDisponiveis}
+            />
           </div>
           {porMes.length === 0 ? (
             <div className="py-12 text-center text-slate-400 text-sm">Nenhum lançamento registrado ainda.</div>
@@ -591,39 +585,17 @@ export default function ProjetoAluguelDetail() {
 
         {/* Lista de lançamentos */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-semibold text-slate-700">
-                Lançamentos ({lancamentosFiltrados.length}{lancamentosFiltrados.length !== lancamentos.length ? ` de ${lancamentos.length}` : ''})
-              </h2>
-              {todosMeses.length > 0 && (
-                <div className="flex gap-1 items-center">
-                  <button onClick={() => setMesesLancamentos(todosMeses.slice(0, 6))} className="text-xs text-[#1B3A5C] hover:underline">Últimos 6</button>
-                  <span className="text-slate-300 text-xs">|</span>
-                  <button onClick={() => setMesesLancamentos([...todosMeses])} className="text-xs text-[#1B3A5C] hover:underline">Todos</button>
-                  <span className="text-slate-300 text-xs">|</span>
-                  <button onClick={() => setMesesLancamentos([])} className="text-xs text-slate-500 hover:underline">Limpar</button>
-                </div>
-              )}
-            </div>
-            {todosMeses.length > 0 && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {todosMeses.map(mk => (
-                  <label key={mk} className="flex items-center gap-1 text-xs text-slate-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={mesesLancEfetivos.includes(mk)}
-                      onChange={e => setMesesLancamentos(prev => {
-                        const base = prev === null ? todosMeses.slice(0, 6) : prev;
-                        return e.target.checked ? [...base, mk] : base.filter(m => m !== mk);
-                      })}
-                      className="h-3 w-3"
-                    />
-                    {monthLabel(mk)}
-                  </label>
-                ))}
-              </div>
-            )}
+          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-sm font-semibold text-slate-700">
+              Lançamentos ({lancamentosFiltrados.length}{lancamentosFiltrados.length !== lancamentos.length ? ` de ${lancamentos.length}` : ''})
+            </h2>
+            <PeriodoMesesSelector
+              inicio={periodoLanc.inicio}
+              fim={periodoLanc.fim}
+              onInicioChange={v => setPeriodoLanc(p => ({ ...p, inicio: v }))}
+              onFimChange={v => setPeriodoLanc(p => ({ ...p, fim: v }))}
+              anosDisponiveis={anosDisponiveis}
+            />
           </div>
           {lancamentos.length === 0 ? (
             <div className="py-12 text-center text-slate-400 text-sm">Nenhum lançamento. Clique em "Novo Lançamento".</div>
