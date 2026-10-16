@@ -26,16 +26,14 @@ export default function GerenciarTiposDialog({ open, onOpenChange, tipos, onEdit
                   <Badge variant="outline" className="text-xs text-slate-400">Padrão</Badge>
                 )}
               </div>
-              {!t.padrao && (
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => onEdit(t)} title="Editar">
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => onDelete(t)} title="Excluir" className="text-red-500 hover:text-red-600">
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              )}
+              <div className="flex items-center gap-1 shrink-0">
+                <Button variant="ghost" size="icon" onClick={() => onEdit(t)} title="Editar">
+                  <Pencil className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => onDelete(t)} title="Excluir" className="text-red-500 hover:text-red-600">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>

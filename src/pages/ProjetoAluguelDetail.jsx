@@ -150,15 +150,16 @@ export default function ProjetoAluguelDetail() {
       const [emp, lancs, tipCustom] = await Promise.all([
         base44.entities.Empreendimento.get(id).catch(() => null),
         base44.entities.LancamentoAluguel.filter({ empreendimento_id: id }, { sort: '-data', limit: 500 }).catch(() => ({ items: [] })),
-        base44.entities.TipoLancamentoAluguel.filter({ ativo: true }, { sort: 'nome', limit: 200 }).catch(() => ({ items: [] })),
+        base44.entities.TipoLancamentoAluguel.filter({}, { sort: 'nome', limit: 200 }).catch(() => ({ items: [] })),
       ]);
       if (emp) setProjeto(emp);
       const lancItems = lancs?.items || [];
       setLancamentos(lancItems.length > 0 ? lancItems : SAMPLE_LANCAMENTOS);
-      const tipItems = (tipCustom?.items || []).map(t => ({ nome: t.nome, natureza: t.natureza, padrao: false, id: t.id }));
-      // Evita duplicação: tipos do DB substituem os padrão de mesmo nome
-      const nomesCustom = new Set(tipItems.map(t => t.nome));
-      const defaultsFiltrados = TIPOS_PADRAO.filter(t => !nomesCustom.has(t.nome));
+      const allTipItems = tipCustom?.items || [];
+      // Apenas ativos aparecem na lista; mas todos (inclusive inativos) são usados no dedup
+      const tipItems = allTipItems.filter(t => t.ativo !== false).map(t => ({ nome: t.nome, natureza: t.natureza, padrao: false, id: t.id }));
+      const allNomesCustom = new Set(allTipItems.map(t => t.nome));
+      const defaultsFiltrados = TIPOS_PADRAO.filter(t => !allNomesCustom.has(t.nome));
       setTipos([...defaultsFiltrados, ...tipItems]);
       // Carrega taxas de comparação do projeto
       setTaxas({
@@ -259,11 +260,12 @@ export default function ProjetoAluguelDetail() {
         toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa.' });
         return;
       }
-      if (editTipo) {
+      if (editTipo?.id) {
         await base44.entities.TipoLancamentoAluguel.update(editTipo.id, { nome: data.nome, natureza: data.natureza });
         toast({ description: 'Tipo de lançamento atualizado.' });
       } else {
-        await base44.entities.TipoLancamentoAluguel.create({ ...data, empresa_id });
+        // Tipo padrão (sem id) ou novo tipo → cria registro no banco
+        await base44.entities.TipoLancamentoAluguel.create({ ...data, empresa_id, ativo: true });
         toast({ description: 'Tipo de lançamento criado.' });
       }
       setTipoDialogOpen(false);
@@ -276,7 +278,18 @@ export default function ProjetoAluguelDetail() {
 
   const handleDeleteTipo = async (tipo) => {
     try {
-      await base44.entities.TipoLancamentoAluguel.delete(tipo.id);
+      const me = await base44.auth.me().catch(() => null);
+      const empresa_id = me?.empresa_id;
+      if (!empresa_id) {
+        toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa.' });
+        return;
+      }
+      if (tipo.id) {
+        await base44.entities.TipoLancamentoAluguel.delete(tipo.id);
+      } else {
+        // Tipo padrão (sem id): cria registro inativo para ocultá-lo
+        await base44.entities.TipoLancamentoAluguel.create({ nome: tipo.nome, natureza: tipo.natureza, empresa_id, ativo: false });
+      }
       toast({ description: 'Tipo de lançamento excluído.' });
       await carregar();
     } catch (e) {
