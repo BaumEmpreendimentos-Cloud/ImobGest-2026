@@ -61,16 +61,6 @@ export default function LancamentoAluguelFormDialog({ open, onOpenChange, tipos,
               </Button>
             </div>
           </div>
-          <div>
-            <Label>Natureza</Label>
-            <Select value={form.natureza} onValueChange={v => upd('natureza', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="receita">Receita</SelectItem>
-                <SelectItem value="despesa">Despesa</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Valor *</Label>
