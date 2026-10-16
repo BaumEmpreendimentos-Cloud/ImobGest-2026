@@ -3,13 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Plus, Building2, TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, Trash2, Pencil, Landmark } from 'lucide-react';
+import { ArrowLeft, Plus, Building2, TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, Trash2, Pencil, Landmark, Settings } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
 import MoneyInput from '@/components/ui/money-input';
 import PrintButton from '@/components/PrintButton';
 import LancamentoAluguelFormDialog from '@/components/aluguel/LancamentoAluguelFormDialog';
 import TipoLancamentoAluguelFormDialog from '@/components/aluguel/TipoLancamentoAluguelFormDialog';
+import GerenciarTiposDialog from '@/components/aluguel/GerenciarTiposDialog';
 
 const TIPOS_PADRAO = [
   { nome: 'Aluguel', natureza: 'receita', padrao: true },
@@ -62,6 +63,8 @@ export default function ProjetoAluguelDetail() {
   const [loading, setLoading] = useState(true);
   const [lancDialogOpen, setLancDialogOpen] = useState(false);
   const [tipoDialogOpen, setTipoDialogOpen] = useState(false);
+  const [gerenciarTiposOpen, setGerenciarTiposOpen] = useState(false);
+  const [editTipo, setEditTipo] = useState(null);
   const [editLanc, setEditLanc] = useState(null);
   const [taxas, setTaxas] = useState({ cdi: '', tesouro_selic: '', cdb: '', fii: '' });
   const [saldoDevedor, setSaldoDevedor] = useState('');
@@ -259,12 +262,28 @@ export default function ProjetoAluguelDetail() {
         toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa.' });
         return;
       }
-      await base44.entities.TipoLancamentoAluguel.create({ ...data, empresa_id });
-      toast({ description: 'Tipo de lançamento criado.' });
+      if (editTipo) {
+        await base44.entities.TipoLancamentoAluguel.update(editTipo.id, { nome: data.nome, natureza: data.natureza });
+        toast({ description: 'Tipo de lançamento atualizado.' });
+      } else {
+        await base44.entities.TipoLancamentoAluguel.create({ ...data, empresa_id });
+        toast({ description: 'Tipo de lançamento criado.' });
+      }
       setTipoDialogOpen(false);
+      setEditTipo(null);
       await carregar();
     } catch (e) {
-      toast({ variant: 'destructive', description: 'Erro ao criar tipo.' });
+      toast({ variant: 'destructive', description: 'Erro ao salvar tipo: ' + (e.message || '') });
+    }
+  };
+
+  const handleDeleteTipo = async (tipo) => {
+    try {
+      await base44.entities.TipoLancamentoAluguel.delete(tipo.id);
+      toast({ description: 'Tipo de lançamento excluído.' });
+      await carregar();
+    } catch (e) {
+      toast({ variant: 'destructive', description: 'Erro ao excluir tipo.' });
     }
   };
 
@@ -288,6 +307,9 @@ export default function ProjetoAluguelDetail() {
         </div>
         <div className="flex gap-2">
           <PrintButton contentRef={printRef} title={projeto.nome || 'Projeto de Aluguel'} subtitle="Medição do Retorno" />
+          <Button variant="outline" onClick={() => setGerenciarTiposOpen(true)} title="Gerenciar tipos de lançamento">
+            <Settings className="w-4 h-4 mr-1" /> Tipos
+          </Button>
           <Button onClick={() => { setEditLanc(null); setLancDialogOpen(true); }} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
           </Button>
@@ -541,11 +563,22 @@ export default function ProjetoAluguelDetail() {
         onAddTipo={() => setTipoDialogOpen(true)}
       />
 
+      {/* Dialog de Gerenciar Tipos */}
+      <GerenciarTiposDialog
+        open={gerenciarTiposOpen}
+        onOpenChange={setGerenciarTiposOpen}
+        tipos={tipos}
+        onEdit={(t) => { setEditTipo(t); setTipoDialogOpen(true); }}
+        onDelete={handleDeleteTipo}
+        onAdd={() => { setEditTipo(null); setTipoDialogOpen(true); }}
+      />
+
       {/* Dialog de Tipo */}
       <TipoLancamentoAluguelFormDialog
         open={tipoDialogOpen}
-        onOpenChange={setTipoDialogOpen}
+        onOpenChange={v => { setTipoDialogOpen(v); if (!v) setEditTipo(null); }}
         onSave={handleSaveTipo}
+        editTipo={editTipo}
       />
     </div>
   );

@@ -5,12 +5,17 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
-export default function TipoLancamentoAluguelFormDialog({ open, onOpenChange, onSave }) {
+export default function TipoLancamentoAluguelFormDialog({ open, onOpenChange, onSave, editTipo }) {
   const [form, setForm] = useState({ nome: '', natureza: 'despesa' });
 
   useEffect(() => {
-    if (open) setForm({ nome: '', natureza: 'despesa' });
-  }, [open]);
+    if (open) {
+      setForm({
+        nome: editTipo?.nome || '',
+        natureza: editTipo?.natureza || 'despesa',
+      });
+    }
+  }, [open, editTipo]);
 
   const handleSubmit = () => {
     if (!form.nome.trim()) return;
@@ -21,7 +26,7 @@ export default function TipoLancamentoAluguelFormDialog({ open, onOpenChange, on
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Novo Tipo de Lançamento</DialogTitle>
+          <DialogTitle>{editTipo ? 'Editar Tipo de Lançamento' : 'Novo Tipo de Lançamento'}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
@@ -41,7 +46,9 @@ export default function TipoLancamentoAluguelFormDialog({ open, onOpenChange, on
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={handleSubmit} className="bg-[#1B3A5C] hover:bg-[#152e47] text-white">Criar Tipo</Button>
+          <Button onClick={handleSubmit} className="bg-[#1B3A5C] hover:bg-[#152e47] text-white">
+            {editTipo ? 'Salvar Alterações' : 'Criar Tipo'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
