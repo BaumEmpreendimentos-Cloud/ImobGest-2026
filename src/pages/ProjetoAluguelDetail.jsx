@@ -156,7 +156,10 @@ export default function ProjetoAluguelDetail() {
       const lancItems = lancs?.items || [];
       setLancamentos(lancItems.length > 0 ? lancItems : SAMPLE_LANCAMENTOS);
       const tipItems = (tipCustom?.items || []).map(t => ({ nome: t.nome, natureza: t.natureza, padrao: false, id: t.id }));
-      setTipos([...TIPOS_PADRAO, ...tipItems]);
+      // Evita duplicação: tipos do DB substituem os padrão de mesmo nome
+      const nomesCustom = new Set(tipItems.map(t => t.nome));
+      const defaultsFiltrados = TIPOS_PADRAO.filter(t => !nomesCustom.has(t.nome));
+      setTipos([...defaultsFiltrados, ...tipItems]);
       // Carrega taxas de comparação do projeto
       setTaxas({
         cdi: emp?.aluguel_taxa_cdi || '',
