@@ -180,9 +180,10 @@ export default function ProjetoAluguelDetail() {
 
   const salvarSaldoDevedor = async () => {
     const valor = Number(saldoDevedor) || 0;
+    const hoje = new Date().toISOString().slice(0, 10);
     setSalvandoSaldo(true);
     try {
-      await base44.entities.Empreendimento.update(id, { aluguel_saldo_devedor_atual: valor });
+      await base44.entities.Empreendimento.update(id, { aluguel_saldo_devedor_atual: valor, aluguel_saldo_devedor_data: hoje });
       // Sincroniza com o BemPatrimonial vinculado (dividas + valor_mercado do bem)
       if (projeto.aluguel_bem_patrimonial_id) {
         const bem = await base44.entities.BemPatrimonial.get(projeto.aluguel_bem_patrimonial_id).catch(() => null);
@@ -195,7 +196,7 @@ export default function ProjetoAluguelDetail() {
           });
         }
       }
-      setProjeto(p => ({ ...p, aluguel_saldo_devedor_atual: valor }));
+      setProjeto(p => ({ ...p, aluguel_saldo_devedor_atual: valor, aluguel_saldo_devedor_data: hoje }));
       toast({ description: 'Saldo devedor atualizado.' });
     } catch (e) {
       toast({ variant: 'destructive', description: 'Erro ao atualizar saldo: ' + (e.message || '') });
@@ -392,6 +393,9 @@ export default function ProjetoAluguelDetail() {
                     Atualizar
                   </Button>
                 </div>
+                {projeto.aluguel_saldo_devedor_data && (
+                  <p className="text-[11px] text-slate-400 mt-1">Última atualização: {formatDate(projeto.aluguel_saldo_devedor_data)}</p>
+                )}
               </div>
               <div>
                 <p className="text-xs text-slate-500 mb-1">Valor Líquido (Bem - Dívida)</p>

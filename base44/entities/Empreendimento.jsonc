@@ -157,6 +157,11 @@
       "type": "number",
       "title": "Saldo Devedor Atual"
     },
+    "aluguel_saldo_devedor_data": {
+      "type": "string",
+      "format": "date",
+      "title": "Data da \u00daltima Atualiza\u00e7\u00e3o do Saldo Devedor"
+    },
     "aluguel_custo_itbi_cartorio": {
       "type": "number",
       "title": "ITBI + Cart\u00f3rio/Escritura"
