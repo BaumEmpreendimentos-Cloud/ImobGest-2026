@@ -88,22 +88,16 @@ export default function ProjetoAluguelDetail() {
     return Object.values(map).sort((a, b) => a.mes.localeCompare(b.mes));
   }, [lancamentos]);
 
-  // Capital inicial = apenas valores pagos do CAIXA (exclui financiamento)
-  // + diferenças mensais negativas (deficits cobertos pelo bolso do investidor)
-  const capitalInicial = useMemo(() => {
-    const valorFinanciado = (projeto.aluguel_financiado ? (Number(projeto.aluguel_valor_financiado) || 0) : 0);
-    const caixaInvestido = (Number(projeto.aluguel_preco_aquisicao) || 0)
-      - valorFinanciado
-      + (Number(projeto.aluguel_custo_itbi_cartorio) || 0)
-      + (Number(projeto.aluguel_custo_reforma_mobilia) || 0)
-      + (Number(projeto.aluguel_custo_corretagem) || 0);
-    // Soma das diferenças mensais negativas (meses em que despesas > receitas)
-    const deficits = porMes.reduce((soma, row) => {
-      const resultado = row.receitas - row.despesas;
-      return soma + (resultado < 0 ? Math.abs(resultado) : 0);
-    }, 0);
-    return caixaInvestido + deficits;
-  }, [projeto, porMes]);
+  // Capital Aplicado = saldo líquido investido via lançamentos
+  // (total de despesas pagas - total de receitas recebidas)
+  const capitalAplicado = useMemo(() => {
+    let despesas = 0, receitas = 0;
+    (lancamentos || []).forEach(l => {
+      if (l.natureza === 'receita') receitas += Number(l.valor) || 0;
+      else despesas += Number(l.valor) || 0;
+    });
+    return despesas - receitas;
+  }, [lancamentos]);
 
   const totais = useMemo(() => {
     let receitas = 0, despesas = 0;
@@ -139,14 +133,14 @@ export default function ProjetoAluguelDetail() {
   }, [lancamentos, projeto]);
 
   const rentabilidadeLiquida = useMemo(() => {
-    if (capitalInicial <= 0) return 0;
-    return (receitaLiquidaAnual.usada / capitalInicial) * 100;
-  }, [receitaLiquidaAnual, capitalInicial]);
+    if (capitalAplicado <= 0) return 0;
+    return (receitaLiquidaAnual.usada / capitalAplicado) * 100;
+  }, [receitaLiquidaAnual, capitalAplicado]);
 
   const payback = useMemo(() => {
     if (receitaLiquidaAnual.usada <= 0) return null;
-    return capitalInicial / receitaLiquidaAnual.usada;
-  }, [receitaLiquidaAnual, capitalInicial]);
+    return capitalAplicado / receitaLiquidaAnual.usada;
+  }, [receitaLiquidaAnual, capitalAplicado]);
 
   // Carrega dados reais
   const carregar = async () => {
@@ -335,9 +329,9 @@ export default function ProjetoAluguelDetail() {
           <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="flex items-center gap-2 mb-1">
               <Wallet className="w-4 h-4 text-slate-400" />
-              <p className="text-xs text-slate-500">Capital Inicial (Caixa)</p>
+              <p className="text-xs text-slate-500">Capital Aplicado</p>
             </div>
-            <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(capitalInicial)}</p>
+            <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(capitalAplicado)}</p>
           </div>
           <div className="bg-green-50 rounded-xl border border-green-200 p-4">
             <div className="flex items-center gap-2 mb-1">
@@ -412,7 +406,7 @@ export default function ProjetoAluguelDetail() {
             <p className="text-3xl font-bold text-slate-800">
               {payback !== null ? `${payback.toFixed(1)} anos` : '—'}
             </p>
-            <p className="text-slate-400 text-xs mt-2">Capital inicial ÷ receita líquida anual</p>
+            <p className="text-slate-400 text-xs mt-2">Capital aplicado ÷ receita líquida anual</p>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="flex items-center gap-2 mb-2">
