@@ -11,6 +11,7 @@ import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog'
 import MoneyInput from '@/components/ui/money-input';
 import ReforcosSection from '@/components/propostas/ReforcosSection';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
+import { useToast } from '@/components/ui/use-toast';
 
 const emptyForm = {
   unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
@@ -29,6 +30,8 @@ export default function Propostas() {
   const [form, setForm] = useState(emptyForm);
   const [filterStatus, setFilterStatus] = useState('all');
   const [compDialogOpen, setCompDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
 
   const loadData = async () => {
     setLoading(true);
@@ -56,23 +59,36 @@ export default function Propostas() {
   };
 
   const handleSave = async () => {
-    const payload = {
-      ...form,
-      valor_proposta: Number(form.valor_proposta) || 0,
-      valor_entrada: Number(form.valor_entrada) || 0,
-      num_parcelas: Number(form.num_parcelas) || 0,
-      valor_parcela: Number(form.valor_parcela) || 0,
-      saldo_restante: (Number(form.valor_proposta) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0),
-      reforcos: (form.reforcos || []).map(r => ({ valor: Number(r.valor) || 0, data_pagamento: r.data_pagamento || '' })),
-    };
-    const uni = unidades.find(u => u.id === form.unidade_id);
-    if (uni) {
-      payload.empreendimento_id = uni.empreendimento_id;
+    setSaving(true);
+    try {
+      const user = await base44.auth.me();
+      if (!user?.empresa_id) {
+        toast({ variant: 'destructive', description: 'Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.' });
+        return;
+      }
+      const payload = {
+        ...form,
+        empresa_id: user.empresa_id,
+        valor_proposta: Number(form.valor_proposta) || 0,
+        valor_entrada: Number(form.valor_entrada) || 0,
+        num_parcelas: Number(form.num_parcelas) || 0,
+        valor_parcela: Number(form.valor_parcela) || 0,
+        saldo_restante: (Number(form.valor_proposta) || 0) - (Number(form.num_parcelas) || 0) * (Number(form.valor_parcela) || 0) - (form.reforcos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0),
+        reforcos: (form.reforcos || []).map(r => ({ valor: Number(r.valor) || 0, data_pagamento: r.data_pagamento || '' })),
+      };
+      const uni = unidades.find(u => u.id === form.unidade_id);
+      if (uni) {
+        payload.empreendimento_id = uni.empreendimento_id;
+      }
+      if (editing) await base44.entities.Proposta.update(editing.id, payload);
+      else await base44.entities.Proposta.create(payload);
+      setDialogOpen(false);
+      await loadData();
+    } catch (e) {
+      toast({ variant: 'destructive', description: 'Erro ao salvar proposta: ' + (e.message || '') });
+    } finally {
+      setSaving(false);
     }
-    if (editing) await base44.entities.Proposta.update(editing.id, payload);
-    else await base44.entities.Proposta.create(payload);
-    setDialogOpen(false);
-    loadData();
   };
 
   const handleDelete = async (id) => {
@@ -258,7 +274,7 @@ export default function Propostas() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+            <Button onClick={handleSave} disabled={saving} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">{saving ? 'Salvando...' : 'Salvar'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
