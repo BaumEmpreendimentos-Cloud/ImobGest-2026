@@ -50,7 +50,6 @@ const navGroups = [
     items: [
       { label: 'Fornecedores', path: '/fornecedores', icon: HardHat },
       { label: 'Índices', path: '/indices', icon: TrendingUp },
-      { label: 'Agenda', path: '/agenda', icon: Calendar },
       { label: 'Etapas da Obra', path: '/fases-obra', icon: Layers },
       { label: 'Materiais', path: '/materiais', icon: Package },
       { label: 'Estoque de Materiais', path: '/estoque-materiais', icon: Boxes },
@@ -149,6 +148,24 @@ export default function Layout() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        {itemVisible('/agenda') && (
+          <div className="pb-4 border-b border-white/10">
+            <Link
+              to="/agenda"
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-150 group',
+                isActive('/agenda')
+                  ? 'bg-[#E07B39] text-white font-medium shadow-sm'
+                  : 'text-white/70 hover:bg-white/10 hover:text-white'
+              )}
+            >
+              <Calendar className={cn('w-4 h-4 flex-shrink-0', isActive('/agenda') ? 'text-white' : 'text-white/50 group-hover:text-white')} />
+              <span className="flex-1">Agenda</span>
+              {isActive('/agenda') && <ChevronRight className="w-3.5 h-3.5" />}
+            </Link>
+          </div>
+        )}
         {navGroups.map((group) => {
           const items = group.items.filter((i) => itemVisible(i.path));
           if (items.length === 0) return null;

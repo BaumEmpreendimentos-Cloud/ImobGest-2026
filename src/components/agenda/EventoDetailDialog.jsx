@@ -35,6 +35,10 @@ export default function EventoDetailDialog({ open, onOpenChange, evento, onSaved
     setSaving(true);
     try {
       const payload = { status: newStatus };
+      if (newStatus === 'concluido') {
+        payload.resolucao = 'tarefa_concluida';
+        payload.data_resolucao = new Date().toISOString();
+      }
       if (hasUnsavedComments) payload.comentarios = comentarios;
       await base44.entities.Evento.update(evento.id, payload);
       onSaved();
