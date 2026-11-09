@@ -116,6 +116,29 @@
       "format": "date-time",
       "title": "\u00daltimo Alerta Enviado"
     },
+    "whatsapp_lembrete_ativo": {
+      "type": "boolean",
+      "default": true,
+      "title": "Lembrete Autom\u00e1tico no WhatsApp"
+    },
+    "whatsapp_destinatario": {
+      "type": "string",
+      "title": "WhatsApp do Destinat\u00e1rio"
+    },
+    "whatsapp_lembrete_enviado": {
+      "type": "boolean",
+      "default": false,
+      "title": "Lembrete Enviado"
+    },
+    "whatsapp_lembrete_data": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Data do Envio do Lembrete"
+    },
+    "whatsapp_lembrete_erro": {
+      "type": "string",
+      "title": "Erro no Envio do Lembrete"
+    },
     "resolucao": {
       "type": "string",
       "enum": [

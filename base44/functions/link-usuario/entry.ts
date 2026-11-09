@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
       upd.role = reqRole;
     }
     if (body.paginas_extras) upd.paginas_extras = body.paginas_extras;
+    if (body.telefone !== undefined) upd.telefone = String(body.telefone || '').replace(/\D/g, '');
 
     const updated = await base44.asServiceRole.entities.User.update(target.id, upd);
     return Response.json({ user: updated });

@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
       full_name: u.full_name,
       email: u.email,
       role: u.role,
-      empresa_id: u.empresa_id
+      empresa_id: u.empresa_id,
+      telefone: u.telefone || ''
     }));
 
     return Response.json({ users: minimal });

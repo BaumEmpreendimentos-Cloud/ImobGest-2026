@@ -21,6 +21,7 @@ export default function WhatsAppConfigCard({ user }) {
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState({
     numero: '', nome_contato: '', ativo: true, mensagem_lembrete: MENSAGEM_PADRAO,
+    phone_number_id: '', lembrete_automatico: true,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +38,8 @@ export default function WhatsAppConfigCard({ user }) {
             numero: c.numero || '',
             nome_contato: c.nome_contato || '',
             ativo: c.ativo !== false,
+            phone_number_id: c.phone_number_id || '',
+            lembrete_automatico: c.lembrete_automatico !== false,
             mensagem_lembrete: c.mensagem_lembrete || MENSAGEM_PADRAO,
           });
         }
@@ -61,6 +64,8 @@ export default function WhatsAppConfigCard({ user }) {
         numero: apenasDigitos(form.numero),
         nome_contato: form.nome_contato,
         ativo: form.ativo,
+        phone_number_id: apenasDigitos(form.phone_number_id),
+        lembrete_automatico: form.lembrete_automatico,
         mensagem_lembrete: form.mensagem_lembrete,
       };
       if (config?.id) {
@@ -132,6 +137,25 @@ export default function WhatsAppConfigCard({ user }) {
             />
           </div>
           <div className="sm:col-span-2">
+            <Label>Phone Number ID (API oficial)</Label>
+            <Input
+              value={form.phone_number_id}
+              onChange={(e) => set('phone_number_id', e.target.value)}
+              placeholder="Ex.: 123456789012345"
+              inputMode="numeric"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">
+              Necessário para o envio automático. Encontre em Meta → seu app → WhatsApp → Configuração da API.
+            </p>
+          </div>
+          <div className="sm:col-span-2 flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2">
+            <div>
+              <p className="text-sm font-medium text-slate-700">Lembrete automático 1 hora antes</p>
+              <p className="text-[11px] text-slate-400">Envia a mensagem sozinho, sem abrir o WhatsApp Web</p>
+            </div>
+            <Switch checked={form.lembrete_automatico} onCheckedChange={(v) => set('lembrete_automatico', v)} />
+          </div>
+          <div className="sm:col-span-2">
             <Label>Mensagem padrão de lembrete</Label>
             <Textarea
               rows={3}
@@ -165,9 +189,10 @@ export default function WhatsAppConfigCard({ user }) {
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <p className="text-sm font-medium text-slate-700 mb-1">Como funciona hoje</p>
         <ul className="text-xs text-slate-500 space-y-1 list-disc pl-4">
-          <li>Na Agenda, cada compromisso ganha um botão para enviar o lembrete no WhatsApp.</li>
-          <li>A mensagem é montada com este modelo e aberta no WhatsApp Web, pronta para enviar.</li>
-          <li>O envio automático (sem abrir o WhatsApp) exige a API oficial do WhatsApp Business, que precisa de conta verificada e aprovação da Meta.</li>
+          <li>1 hora antes de cada compromisso, o sistema envia este modelo automaticamente pelo WhatsApp.</li>
+          <li>O destinatário é o WhatsApp informado no compromisso ou, se vazio, o telefone do responsável (em Usuários).</li>
+          <li>O botão na Agenda continua disponível para abrir o WhatsApp Web manualmente, pronta para enviar.</li>
+          <li>O envio automático usa a API oficial do WhatsApp Business (Meta); sem o Phone Number ID e o token configurado, nenhuma mensagem é enviada.</li>
         </ul>
       </div>
     </div>

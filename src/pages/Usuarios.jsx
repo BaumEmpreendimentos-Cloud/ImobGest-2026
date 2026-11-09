@@ -29,7 +29,7 @@ export default function Usuarios() {
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ role: 'usuario', empresa_id: '', paginas_extras: [] });
+  const [form, setForm] = useState({ role: 'usuario', empresa_id: '', paginas_extras: [], telefone: '' });
   const [inviteForm, setInviteForm] = useState({ nome: '', email: '', role: 'usuario', empresa_id: '' });
   const [inviting, setInviting] = useState(false);
   const [inviteErro, setInviteErro] = useState('');
@@ -71,12 +71,12 @@ export default function Usuarios() {
 
   const openEdit = (u) => {
     setEditing(u);
-    setForm({ role: u.role || 'usuario', empresa_id: u.empresa_id || '', paginas_extras: u.paginas_extras || [] });
+    setForm({ role: u.role || 'usuario', empresa_id: u.empresa_id || '', paginas_extras: u.paginas_extras || [], telefone: u.telefone || '' });
     setEditOpen(true);
   };
 
   const saveEdit = async () => {
-    const payload = { role: form.role, paginas_extras: form.paginas_extras };
+    const payload = { role: form.role, paginas_extras: form.paginas_extras, telefone: form.telefone };
     if (isAdmin) payload.empresa_id = form.empresa_id;
     await base44.functions.invoke('link-usuario', { id: editing.id, ...payload });
     setEditOpen(false);
@@ -244,6 +244,17 @@ export default function Usuarios() {
                   </Select>
                 </div>
               )}
+            </div>
+
+            <div>
+              <Label>WhatsApp / Telefone</Label>
+              <Input
+                value={form.telefone || ''}
+                onChange={(ev) => setForm({ ...form, telefone: ev.target.value })}
+                placeholder="(11) 99999-9999"
+                inputMode="tel"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">Usado nos lembretes automáticos da Agenda.</p>
             </div>
 
             <div>

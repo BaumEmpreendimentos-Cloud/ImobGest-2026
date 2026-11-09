@@ -74,6 +74,19 @@ export default function AgendaItemRow({ item, empName, fornName, onOpen, onEdit,
               {resolucaoLabels[item.resolucao] || item.resolucao}
             </span>
           )}
+          {isEvento && item.raw?.whatsapp_lembrete_enviado && (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">
+              Lembrete enviado
+            </span>
+          )}
+          {isEvento && item.raw?.whatsapp_lembrete_erro && (
+            <span
+              className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium"
+              title={item.raw.whatsapp_lembrete_erro}
+            >
+              Falha no lembrete
+            </span>
+          )}
           {!isEvento && item.descricao && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">{item.descricao}</span>
           )}

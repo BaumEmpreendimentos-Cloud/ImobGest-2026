@@ -18,6 +18,10 @@
       "type": "string",
       "title": "Empresa"
     },
+    "telefone": {
+      "type": "string",
+      "title": "WhatsApp / Telefone"
+    },
     "paginas_extras": {
       "type": "array",
       "items": {
