@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Clock, Calendar, MapPin, TrendingUp, TrendingDown,
-  Pencil, Trash2, CheckCircle2, User, CornerDownRight,
+  Pencil, Trash2, CheckCircle2, User, CornerDownRight, MessageCircle,
 } from 'lucide-react';
 import { formatCurrency, formatDateTime, statusColors, statusLabels } from '@/lib/format';
 
@@ -23,7 +23,7 @@ const resolucaoLabels = {
   reagendado: 'Reagendado',
 };
 
-export default function AgendaItemRow({ item, empName, fornName, onOpen, onEdit, onDelete, onResolve, onToggle }) {
+export default function AgendaItemRow({ item, empName, fornName, onOpen, onEdit, onDelete, onResolve, onToggle, onWhatsApp }) {
   const isEvento = item.source === 'evento';
   const Icon = isEvento ? (tipoIcons[item.tipo] || Calendar) : (item.valorTipo === 'receita' ? TrendingUp : TrendingDown);
   const dt = item.data ? new Date(item.data) : null;
@@ -113,6 +113,17 @@ export default function AgendaItemRow({ item, empName, fornName, onOpen, onEdit,
             className="bg-[#1B3A5C] hover:bg-[#152d47] text-white h-8"
           >
             <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Resolver
+          </Button>
+        )}
+        {onWhatsApp && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            title="Enviar lembrete no WhatsApp"
+            onClick={() => onWhatsApp(item)}
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-green-600" />
           </Button>
         )}
         {isEvento && (

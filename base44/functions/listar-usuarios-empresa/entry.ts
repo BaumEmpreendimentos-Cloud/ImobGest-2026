@@ -11,7 +11,16 @@ Deno.serve(async (req) => {
       const allUsers = await base44.asServiceRole.entities.User.list();
       users = allUsers.filter(u => u.role === 'gestor');
     } else {
-      users = await base44.asServiceRole.entities.User.filter({ empresa_id: user.empresa_id });
+      // Garante o vínculo da empresa: nunca devolve usuários de outras empresas
+      let empresaId = user.empresa_id || user.data?.empresa_id || null;
+      if (!empresaId) {
+        const fresh = await base44.asServiceRole.entities.User.get(user.id).catch(() => null);
+        empresaId = fresh?.empresa_id || null;
+      }
+      if (!empresaId) {
+        return Response.json({ users: [] });
+      }
+      users = await base44.asServiceRole.entities.User.filter({ empresa_id: empresaId });
     }
 
     const minimal = users.map(u => ({

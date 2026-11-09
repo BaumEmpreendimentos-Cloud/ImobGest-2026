@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Calendar, AlertTriangle, Users, User, TrendingUp, TrendingDown } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatDateTime } from '@/lib/format';
 import { toMonthKey, monthLabel } from '@/lib/fluxoCaixa';
+import { buildWhatsAppUrl, aplicarTemplate, MENSAGEM_PADRAO } from '@/lib/whatsapp';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import AgendaItemRow from '@/components/agenda/AgendaItemRow';
 import EventoFormDialog from '@/components/agenda/EventoFormDialog';
@@ -24,6 +25,7 @@ export default function Agenda() {
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
+  const [whatsConfig, setWhatsConfig] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -60,14 +62,25 @@ export default function Agenda() {
     }
     try {
       const res = await base44.functions.invoke('listar-usuarios-empresa', {});
-      setUsuarios(res?.data?.users || []);
+      const todos = res?.data?.users || [];
+      // Gestor/usuário só enxerga pessoas vinculadas à própria empresa
+      const doEscopo = !user || user.role === 'admin'
+        ? todos
+        : todos.filter((u) => u.empresa_id && u.empresa_id === user.empresa_id);
+      setUsuarios(doEscopo);
+    } catch (e) {
+      console.error(e);
+    }
+    try {
+      const cfgs = await base44.entities.ConfigWhatsApp.list('-created_date', 1);
+      setWhatsConfig(cfgs[0] || null);
     } catch (e) {
       console.error(e);
     }
     setLoading(false);
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); }, [user?.id]);
 
   const allItems = useMemo(() => {
     const result = [];
@@ -211,6 +224,18 @@ export default function Agenda() {
     }
   };
 
+  const whatsappHabilitado = !!(whatsConfig?.ativo && whatsConfig?.numero);
+
+  const enviarWhatsApp = (item) => {
+    const projeto = empName(item.empreendimento_id);
+    const mensagem = aplicarTemplate(whatsConfig.mensagem_lembrete || MENSAGEM_PADRAO, {
+      titulo: item.titulo,
+      data: formatDateTime(item.data),
+      projeto: projeto ? ` — ${projeto}` : '',
+    });
+    window.open(buildWhatsAppUrl(whatsConfig.numero, mensagem), '_blank', 'noopener');
+  };
+
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
 
   return (
@@ -331,6 +356,7 @@ export default function Agenda() {
               onDelete={handleDelete}
               onResolve={setResolverItem}
               onToggle={toggleConcluido}
+              onWhatsApp={whatsappHabilitado ? enviarWhatsApp : null}
             />
           ))}
         </div>

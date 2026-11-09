@@ -7,7 +7,7 @@ const TODAS_AS_PAGINAS = [
   '/parcelas', '/compradores', '/financeiro', '/fluxo-caixa', '/gestao-capital', '/gestao-patrimonial', '/importar-lancamentos', '/importar-notas',
   '/importacoes', '/importar-capital', '/notas-fiscais',
   '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/controles-auxiliares/:empreendimentoId',
-  '/fornecedores', '/importar-fornecedores', '/indices', '/agenda',
+  '/fornecedores', '/importar-fornecedores', '/indices', '/agenda', '/canais',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
   '/gestao-assinaturas', '/completar-cadastro', '/materiais', '/comunicacao', '/arquivos-projeto'
 ];
@@ -81,6 +81,7 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/importar-capital', label: 'Importar Capital' },
   { path: '/indices', label: 'Índices' },
   { path: '/agenda', label: 'Agenda' },
+  { path: '/canais', label: 'Canais (WhatsApp e Redes)' },
   { path: '/completar-cadastro', label: 'Dados da Empresa' },
   { path: '/empresas', label: 'Empresas' },
   { path: '/usuarios', label: 'Usuários' },
