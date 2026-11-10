@@ -1,3 +1,5 @@
+const LOGO_URL = 'https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/9f741fa4a_logo.jpg';
+
 function sanitizeFileName(name) {
   return String(name || 'relatorio')
     .replace(/[\\/:*?"<>|]/g, '-')
@@ -12,23 +14,9 @@ export function buildPrintFileName(base) {
   return sanitizeFileName(`${base} - ${data}`);
 }
 
-export function printReport({ title, subtitle, contentRef, fileName }) {
-  const element = contentRef?.current;
-  if (!element) return;
-
-  const docTitle = sanitizeFileName(fileName || buildPrintFileName(title));
-
-  const win = window.open('', '_blank', 'width=1100,height=750');
-  if (!win) {
-    alert('Por favor, permita popups para imprimir o relatório.');
-    return;
-  }
-
-  const now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-
-  const styles = `
+const REPORT_STYLES = `
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, system-ui, sans-serif; padding: 28px; color: #1e293b; margin: 0; }
+    body { font-family: -apple-system, system-ui, sans-serif; padding: 28px; color: #1e293b; margin: 0; background: #fff; }
     .report-header { border-bottom: 2px solid #1B3A5C; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
     .report-header h1 { font-size: 18px; color: #1B3A5C; margin: 0; }
     .report-header .subtitle { font-size: 11px; color: #64748b; margin: 2px 0 0 0; }
@@ -89,7 +77,6 @@ export function printReport({ title, subtitle, contentRef, fileName }) {
     .text-white\/70, .text-white\/80, .text-white\/60 { color: #475569; }
     .w-full { width: 100%; }
     .divide-y > * + * { border-top: 1px solid #e2e8f0; }
-    /* Responsive visibility: show desktop views, hide mobile-only views */
     .hidden { display: none !important; }
     .sm\\:hidden, .md\\:hidden, .lg\\:hidden, .xl\\:hidden { display: none !important; }
     .sm\\:block, .md\\:block, .lg\\:block, .xl\\:block { display: block !important; }
@@ -106,14 +93,99 @@ export function printReport({ title, subtitle, contentRef, fileName }) {
     .lg\\:grid-cols-5 { grid-template-columns: repeat(5, 1fr) !important; }
     .lg\\:grid-cols-6 { grid-template-columns: repeat(6, 1fr) !important; }
     @page { margin: 12mm; }
-  `;
+`;
 
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${docTitle}</title><style>${styles}</style></head><body>`);
-  win.document.write(`<div class="report-header"><div><h1>${title}</h1>${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}</div><div class="date">Gerado em ${now}</div></div>`);
-  win.document.write(element.innerHTML);
-  win.document.write(`<div class="report-footer"><img src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/9f741fa4a_logo.jpg" alt="Prumo Web" /><span class="brand">Prumo Web</span></div>`);
-  win.document.write('</body></html>');
+function buildReportHtml({ title, subtitle, element, docTitle }) {
+  const now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const body = `
+    <div class="report-header">
+      <div><h1>${title}</h1>${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}</div>
+      <div class="date">Gerado em ${now}</div>
+    </div>
+    ${element.innerHTML}
+    <div class="report-footer">
+      <img src="${LOGO_URL}" alt="Prumo Web" />
+      <span class="brand">Prumo Web</span>
+    </div>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${docTitle}</title><style>${REPORT_STYLES}</style></head><body>${body}</body></html>`;
+}
+
+export function printReport({ title, subtitle, contentRef, fileName }) {
+  const element = contentRef?.current;
+  if (!element) return;
+
+  const docTitle = sanitizeFileName(fileName || buildPrintFileName(title));
+
+  const win = window.open('', '_blank', 'width=1100,height=750');
+  if (!win) {
+    alert('Por favor, permita popups para imprimir o relatório.');
+    return;
+  }
+
+  win.document.write(buildReportHtml({ title, subtitle, element, docTitle }));
   win.document.close();
+  win.document.title = docTitle;
   win.focus();
-  setTimeout(() => { win.print(); }, 900);
+  setTimeout(() => {
+    try { win.document.title = docTitle; } catch (e) { /* ignore */ }
+    win.print();
+  }, 900);
+}
+
+export async function exportReportPdf({ title, subtitle, contentRef, fileName }) {
+  const element = contentRef?.current;
+  if (!element) return;
+
+  const name = sanitizeFileName(fileName || buildPrintFileName(title));
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import('html2canvas'),
+    import('jspdf'),
+  ]);
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;background:#fff;';
+  document.body.appendChild(iframe);
+
+  try {
+    const doc = iframe.contentDocument;
+    doc.open();
+    doc.write(buildReportHtml({ title, subtitle, element, docTitle: name }));
+    doc.close();
+
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    const target = doc.body;
+    const canvas = await html2canvas(target, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      windowWidth: 794,
+      width: target.scrollWidth,
+      height: target.scrollHeight,
+    });
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const imgW = pageW - margin * 2;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    const usableH = pageH - margin * 2;
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+
+    let offset = 0;
+    let first = true;
+    while (offset < imgH || first) {
+      if (!first) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', margin, margin - offset, imgW, imgH, undefined, 'FAST');
+      offset += usableH;
+      first = false;
+    }
+
+    pdf.save(`${name}.pdf`);
+  } finally {
+    iframe.remove();
+  }
 }
