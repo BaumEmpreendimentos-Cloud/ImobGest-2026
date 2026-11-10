@@ -15,6 +15,8 @@ import {
   Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare, PieChart, Share2
 } from 'lucide-react';
 import NotificacaoBadge from './comunicacao/NotificacaoBadge';
+import AlertasAgendaBadge from './agenda/AlertasAgendaBadge';
+import EscutaPushAgenda from './agenda/EscutaPushAgenda';
 
 const navGroups = [
   {
@@ -163,6 +165,7 @@ export default function Layout() {
             >
               <Calendar className={cn('w-4 h-4 flex-shrink-0', isActive('/agenda') ? 'text-white' : 'text-white/50 group-hover:text-white')} />
               <span className="flex-1">Agenda</span>
+              <AlertasAgendaBadge />
               {isActive('/agenda') && <ChevronRight className="w-3.5 h-3.5" />}
             </Link>
           </div>
@@ -301,6 +304,7 @@ export default function Layout() {
       </div>
 
       <MobileTabBar />
+      <EscutaPushAgenda />
 
       {/* Marca d'água */}
       <div className="pointer-events-none fixed bottom-4 right-4 z-[35] hidden lg:block">

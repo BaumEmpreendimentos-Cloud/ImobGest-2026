@@ -11,6 +11,7 @@ import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import AgendaItemRow from '@/components/agenda/AgendaItemRow';
 import EventoFormDialog from '@/components/agenda/EventoFormDialog';
 import ResolverEventoDialog from '@/components/agenda/ResolverEventoDialog';
+import AlertasAgendaPanel from '@/components/agenda/AlertasAgendaPanel';
 import EventoDetailDialog from '@/components/agenda/EventoDetailDialog';
 import PrintButton from '@/components/PrintButton';
 import { useAuth } from '@/lib/AuthContext';
@@ -252,6 +253,8 @@ export default function Agenda() {
           </Button>
         </div>
       </div>
+
+      <AlertasAgendaPanel />
 
       {atrasadosTotal > 0 && (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">

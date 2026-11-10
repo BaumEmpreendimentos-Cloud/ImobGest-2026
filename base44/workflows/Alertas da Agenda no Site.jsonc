@@ -1,0 +1,45 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Alertas da Agenda no Site",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "alertas_agenda_site",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "gerar_alertas": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "alertas-agenda-site",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Gerar alertas da agenda",
+            "description": "Notifica o respons\u00e1vel no site"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Verifica a cada 5 minutos os compromissos da Agenda que chegaram na hora ou est\u00e3o atrasados e cria notifica\u00e7\u00f5es no site para o respons\u00e1vel, respeitando a frequ\u00eancia de alerta configurada."
+}

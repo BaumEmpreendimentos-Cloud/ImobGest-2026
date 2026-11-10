@@ -22,6 +22,10 @@
       "type": "string",
       "title": "Conversa Relacionada"
     },
+    "evento_id": {
+      "type": "string",
+      "title": "Evento da Agenda Relacionado"
+    },
     "lida": {
       "type": "boolean",
       "default": false,

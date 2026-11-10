@@ -10,7 +10,11 @@ export default function NotificacaoBadge() {
     if (!user?.id) return;
     const load = async () => {
       try {
-        const notifs = await base44.entities.Notificacao.filter({ lida: false }, '-data', 50);
+        const notifs = await base44.entities.Notificacao.filter(
+          { lida: false, evento_id: { $exists: false } },
+          '-data',
+          50
+        );
         setCount(notifs.length);
       } catch {
         // silent
