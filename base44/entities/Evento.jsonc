@@ -169,6 +169,39 @@
       "format": "date-time",
       "title": "Reagendado de"
     },
+    "recorrencia_frequencia": {
+      "type": "string",
+      "enum": [
+        "unico",
+        "semanal",
+        "mensal",
+        "anual"
+      ],
+      "default": "unico",
+      "title": "Repeti\u00e7\u00e3o"
+    },
+    "recorrencia_fim_tipo": {
+      "type": "string",
+      "enum": [
+        "data",
+        "quantidade"
+      ],
+      "default": "quantidade",
+      "title": "Termina com"
+    },
+    "recorrencia_data_fim": {
+      "type": "string",
+      "format": "date",
+      "title": "Data Final da Repeti\u00e7\u00e3o"
+    },
+    "recorrencia_quantidade": {
+      "type": "number",
+      "title": "Quantidade de Eventos"
+    },
+    "recorrencia_origem_id": {
+      "type": "string",
+      "title": "Evento de Origem (s\u00e9rie)"
+    },
     "origem": {
       "type": "string",
       "enum": [

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import VoiceCaptureButton from './VoiceCaptureButton';
 import { parseVoiceAgenda, toLocalInput } from '@/lib/voiceAgenda';
+import { gerarDatasRecorrencia, FREQUENCIAS_RECORRENCIA } from '@/lib/recorrenciaAgenda';
 import { getEmpresaId } from '@/lib/empresaContext';
 
 const emptyForm = {
@@ -17,6 +18,8 @@ const emptyForm = {
   responsavel_id: '', responsavel_nome: '',
   alerta_ativo: true, alerta_frequencia: 'diario', alerta_intervalo_horas: 4,
   origem: 'manual', whatsapp_lembrete_ativo: true, whatsapp_destinatario: '',
+  recorrencia_frequencia: 'unico', recorrencia_fim_tipo: 'quantidade',
+  recorrencia_data_fim: '', recorrencia_quantidade: 3,
 };
 
 export default function EventoFormDialog({ open, onOpenChange, evento, empreendimentos, usuarios, user, onSaved }) {
@@ -62,9 +65,17 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
     }));
   };
 
+  const isRecorrente = !evento && form.recorrencia_frequencia !== 'unico';
+
   const handleSave = async () => {
     if (!form.titulo.trim()) { alert('Informe o título do compromisso.'); return; }
     if (!form.data_hora) { alert('Informe a data e hora.'); return; }
+    if (isRecorrente && form.recorrencia_fim_tipo === 'data' && !form.recorrencia_data_fim) {
+      alert('Informe a data final da repetição.'); return;
+    }
+    if (isRecorrente && form.recorrencia_fim_tipo === 'quantidade' && Number(form.recorrencia_quantidade) < 2) {
+      alert('Informe uma quantidade de eventos igual ou maior que 2.'); return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -83,6 +94,10 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
         origem: form.origem,
         whatsapp_lembrete_ativo: form.whatsapp_lembrete_ativo !== false,
         whatsapp_destinatario: form.whatsapp_destinatario || '',
+        recorrencia_frequencia: evento ? (evento.recorrencia_frequencia || 'unico') : form.recorrencia_frequencia,
+        recorrencia_fim_tipo: form.recorrencia_fim_tipo,
+        recorrencia_data_fim: form.recorrencia_data_fim || '',
+        recorrencia_quantidade: Number(form.recorrencia_quantidade) || 1,
       };
       if (form.alerta_frequencia === 'horas') {
         payload.alerta_intervalo_horas = Number(form.alerta_intervalo_horas) || 4;
@@ -92,8 +107,23 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
         payload.whatsapp_lembrete_data = '';
         payload.whatsapp_lembrete_erro = '';
       }
-      if (evento?.id) await base44.entities.Evento.update(evento.id, payload);
-      else await base44.entities.Evento.create(payload);
+      if (evento?.id) {
+        await base44.entities.Evento.update(evento.id, payload);
+      } else {
+        const criado = await base44.entities.Evento.create({ ...payload, recorrencia_origem_id: '' });
+        const extras = gerarDatasRecorrencia({
+          data_hora: payload.data_hora,
+          frequencia: form.recorrencia_frequencia,
+          fim_tipo: form.recorrencia_fim_tipo,
+          data_fim: form.recorrencia_data_fim,
+          quantidade: form.recorrencia_quantidade,
+        });
+        if (extras.length) {
+          await base44.entities.Evento.bulkCreate(
+            extras.map((data) => ({ ...payload, data_hora: data, recorrencia_origem_id: criado.id }))
+          );
+        }
+      }
       onOpenChange(false);
       onSaved();
     } catch (e) {
@@ -197,6 +227,72 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
               </SelectContent>
             </Select>
           </div>
+
+          {!evento && (
+            <div className="col-span-2 border border-slate-200 rounded-lg p-3 space-y-3">
+              <div>
+                <Label>Repetição</Label>
+                <Select
+                  value={form.recorrencia_frequencia}
+                  onValueChange={(v) => setForm((f) => ({ ...f, recorrencia_frequencia: v }))}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {FREQUENCIAS_RECORRENCIA.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {isRecorrente && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Termina em</Label>
+                    <Select
+                      value={form.recorrencia_fim_tipo}
+                      onValueChange={(v) => setForm((f) => ({ ...f, recorrencia_fim_tipo: v }))}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="quantidade">Número de repetições</SelectItem>
+                        <SelectItem value="data">Data final</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    {form.recorrencia_fim_tipo === 'data' ? (
+                      <>
+                        <Label>Repetir até</Label>
+                        <Input
+                          type="date"
+                          value={form.recorrencia_data_fim}
+                          min={form.data_hora ? form.data_hora.slice(0, 10) : undefined}
+                          onChange={(e) => setForm((f) => ({ ...f, recorrencia_data_fim: e.target.value }))}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Label>Quantidade de eventos</Label>
+                        <Input
+                          type="number"
+                          min="2"
+                          max="200"
+                          value={form.recorrencia_quantidade}
+                          onChange={(e) => setForm((f) => ({ ...f, recorrencia_quantidade: e.target.value }))}
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <p className="col-span-2 text-[11px] text-slate-400">
+                    Serão criados compromissos sucessivos com o mesmo título, horário e lembretes, na frequência escolhida.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="col-span-2 flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2">
             <div>
