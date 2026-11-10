@@ -192,16 +192,16 @@ export default function ArquivosProjeto() {
                         </td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center justify-end gap-1">
-                            <a href={arq.file_url} target="_blank" rel="noopener noreferrer" title="Visualizar">
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                            <Button asChild variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                              <a href={arq.file_url} target="_blank" rel="noopener noreferrer" title="Visualizar">
                                 <Eye className="w-4 h-4" />
-                              </Button>
-                            </a>
-                            <a href={arq.file_url} download title="Baixar">
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                              </a>
+                            </Button>
+                            <Button asChild variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-[#1B3A5C]">
+                              <a href={arq.file_url} download title="Baixar">
                                 <Download className="w-4 h-4" />
-                              </Button>
-                            </a>
+                              </a>
+                            </Button>
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-[#1B3A5C]" title="Editar"
                               onClick={() => { setEditArquivo(arq); setFormOpen(true); }}>
                               <Pencil className="w-4 h-4" />

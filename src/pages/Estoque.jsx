@@ -24,11 +24,12 @@ export default function Estoque() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
   const [filterEmp, setFilterEmp] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [unis, emps, blcs] = await Promise.all([
         base44.entities.Unidade.list('-created_date', 500),
@@ -45,29 +46,54 @@ export default function Estoque() {
     setLoading(false);
   };
 
+
   useEffect(() => { loadData(); }, []);
 
   const filteredBlocos = blocos.filter(b => !form.empreendimento_id || b.empreendimento_id === form.empreendimento_id);
 
-  const openCreate = () => { setForm(emptyForm); setEditing(null); setDialogOpen(true); };
+  const openCreate = () => {
+    setForm({ ...emptyForm, empreendimento_id: filterEmp !== 'all' ? filterEmp : '' });
+    setEditing(null);
+    setDialogOpen(true);
+  };
   const openEdit = (item) => {
     setForm({ ...emptyForm, ...item, metragem: item.metragem || '', valor_tabela: item.valor_tabela || '', dormitorios: item.dormitorios || '', banheiros: item.banheiros || '', vagas: item.vagas || '' });
     setEditing(item); setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    const payload = {
-      ...form,
-      metragem: Number(form.metragem) || 0,
-      valor_tabela: Number(form.valor_tabela) || 0,
-      dormitorios: Number(form.dormitorios) || 0,
-      banheiros: Number(form.banheiros) || 0,
-      vagas: Number(form.vagas) || 0,
-    };
-    if (editing) await base44.entities.Unidade.update(editing.id, payload);
-    else await base44.entities.Unidade.create(payload);
-    setDialogOpen(false);
-    loadData();
+    if (saving) return;
+    if (!form.empreendimento_id) { alert('Selecione o projeto da unidade.'); return; }
+    if (!String(form.numero || '').trim()) { alert('Informe o número/identificação da unidade.'); return; }
+    setSaving(true);
+    try {
+      const projeto = empreendimentos.find(e => e.id === form.empreendimento_id);
+      const payload = {
+        empreendimento_id: form.empreendimento_id,
+        empresa_id: projeto?.empresa_id || undefined,
+        bloco_id: form.bloco_id || '',
+        tipo: form.tipo || 'apartamento',
+        numero: String(form.numero).trim(),
+        andar: form.andar || '',
+        metragem: Number(form.metragem) || 0,
+        valor_tabela: Number(form.valor_tabela) || 0,
+        status: form.status || 'disponivel',
+        dormitorios: Number(form.dormitorios) || 0,
+        banheiros: Number(form.banheiros) || 0,
+        vagas: Number(form.vagas) || 0,
+      };
+      if (editing) await base44.entities.Unidade.update(editing.id, payload);
+      else await base44.entities.Unidade.create(payload);
+      setDialogOpen(false);
+      setEditing(null);
+      setForm(emptyForm);
+      await loadData(true);
+    } catch (e) {
+      console.error(e);
+      alert('Não foi possível salvar a unidade: ' + (e.message || 'erro desconhecido'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -189,7 +215,7 @@ export default function Estoque() {
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>Bloco *</Label>
+              <Label>Bloco</Label>
               <Select value={form.bloco_id} onValueChange={v => setForm(f => ({ ...f, bloco_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{filteredBlocos.map(b => <SelectItem key={b.id} value={b.id}>{b.nome}</SelectItem>)}</SelectContent>
@@ -227,8 +253,10 @@ export default function Estoque() {
             <div><Label>Vagas</Label><Input type="number" value={form.vagas} onChange={e => setForm(f => ({ ...f, vagas: e.target.value }))} /></div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancelar</Button>
+            <Button onClick={handleSave} disabled={saving} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
+              {saving ? 'Salvando...' : 'Salvar'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

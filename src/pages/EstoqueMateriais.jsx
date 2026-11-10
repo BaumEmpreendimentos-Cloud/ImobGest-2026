@@ -196,11 +196,11 @@ export default function EstoqueMateriais() {
         </div>
         <div className="flex gap-2">
           <PrintButton contentRef={contentRef} title="Estoque de Materiais" />
-          <Link to="/financeiro?novo=1&projeto=estoque">
-            <Button className="bg-[#1B3A5C] hover:bg-[#152d47] text-white">
+          <Button asChild className="bg-[#1B3A5C] hover:bg-[#152d47] text-white">
+            <Link to="/financeiro?novo=1&projeto=estoque">
               <Plus className="w-4 h-4 mr-1" /> Novo Lançamento
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <Button onClick={() => setTransferOpen(true)} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">
             <ArrowRightLeft className="w-4 h-4 mr-1" /> Transferência de Insumos
           </Button>

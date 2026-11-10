@@ -82,19 +82,19 @@ export default function Empreendimentos() {
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Link to="/arquivos-projeto">
-                      <Button size="sm" variant="ghost" className="text-xs text-slate-500 hover:text-[#1B3A5C]">
+                    <Button asChild size="sm" variant="ghost" className="text-xs text-slate-500 hover:text-[#1B3A5C]">
+                      <Link to="/arquivos-projeto">
                         <FolderOpen className="w-3.5 h-3.5 mr-1" /> Arquivos
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     {item.categoria_projeto === 'aluguel' ? (
-                      <Link to={`/empreendimentos/${item.id}/aluguel`}>
-                        <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Aluguel</Button>
-                      </Link>
+                      <Button asChild size="sm" variant="ghost" className="text-xs text-[#E07B39]">
+                        <Link to={`/empreendimentos/${item.id}/aluguel`}>Ver Aluguel</Link>
+                      </Button>
                     ) : (
-                      <Link to={`/empreendimentos/${item.id}`}>
-                        <Button size="sm" variant="ghost" className="text-xs text-[#E07B39]">Ver Detalhes</Button>
-                      </Link>
+                      <Button asChild size="sm" variant="ghost" className="text-xs text-[#E07B39]">
+                        <Link to={`/empreendimentos/${item.id}`}>Ver Detalhes</Link>
+                      </Button>
                     )}
                   </div>
                 </div>

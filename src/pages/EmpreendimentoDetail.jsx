@@ -283,7 +283,9 @@ export default function EmpreendimentoDetail() {
       {tab === 'unidades' && (
         <div>
           <div className="flex justify-between mb-4">
-            <Link to={`/estoque?emp=${id}`}><Button variant="outline"><Boxes className="w-4 h-4 mr-1" /> Gerenciar no Estoque</Button></Link>
+            <Button asChild variant="outline">
+              <Link to={`/estoque?emp=${id}`}><Boxes className="w-4 h-4 mr-1" /> Gerenciar no Estoque</Link>
+            </Button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {unidades.map(u => (

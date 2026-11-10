@@ -69,7 +69,7 @@ export default function ExtratoContrato() {
   if (!contrato) return (
     <div className="p-8 text-center">
       <p className="text-slate-400 mb-4">Contrato não encontrado.</p>
-      <Link to="/contratos"><Button variant="outline">Voltar</Button></Link>
+      <Button asChild variant="outline"><Link to="/contratos">Voltar</Link></Button>
     </div>
   );
 
@@ -195,9 +195,9 @@ export default function ExtratoContrato() {
   return (
     <div ref={contentRef} className="p-6 lg:p-8 max-w-5xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
-        <Link to="/contratos">
-          <Button variant="ghost" size="icon" className="h-9 w-9"><ArrowLeft className="w-4 h-4" /></Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon" className="h-9 w-9">
+          <Link to="/contratos"><ArrowLeft className="w-4 h-4" /></Link>
+        </Button>
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Extrato do Contrato</h1>
           <p className="text-slate-500 text-sm mt-0.5">{contrato.numero_contrato} — {comprador?.nome || '—'}</p>
