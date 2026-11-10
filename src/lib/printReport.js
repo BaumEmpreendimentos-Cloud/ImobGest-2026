@@ -1,6 +1,22 @@
-export function printReport({ title, subtitle, contentRef }) {
+function sanitizeFileName(name) {
+  return String(name || 'relatorio')
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function buildPrintFileName(base) {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const data = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
+  return sanitizeFileName(`${base} - ${data}`);
+}
+
+export function printReport({ title, subtitle, contentRef, fileName }) {
   const element = contentRef?.current;
   if (!element) return;
+
+  const docTitle = sanitizeFileName(fileName || buildPrintFileName(title));
 
   const win = window.open('', '_blank', 'width=1100,height=750');
   if (!win) {
@@ -92,7 +108,7 @@ export function printReport({ title, subtitle, contentRef }) {
     @page { margin: 12mm; }
   `;
 
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${styles}</style></head><body>`);
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${docTitle}</title><style>${styles}</style></head><body>`);
   win.document.write(`<div class="report-header"><div><h1>${title}</h1>${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}</div><div class="date">Gerado em ${now}</div></div>`);
   win.document.write(element.innerHTML);
   win.document.write(`<div class="report-footer"><img src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/9f741fa4a_logo.jpg" alt="Prumo Web" /><span class="brand">Prumo Web</span></div>`);

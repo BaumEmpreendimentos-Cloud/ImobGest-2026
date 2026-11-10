@@ -203,7 +203,12 @@ export default function ExtratoContrato() {
           <p className="text-slate-500 text-sm mt-0.5">{contrato.numero_contrato} — {comprador?.nome || '—'}</p>
         </div>
         <div className="ml-auto flex gap-2">
-          <PrintButton contentRef={contentRef} title={`Extrato do Contrato ${contrato.numero_contrato}`} subtitle={comprador?.nome || ''} />
+          <PrintButton
+            contentRef={contentRef}
+            title={`Extrato do Contrato ${contrato.numero_contrato}`}
+            subtitle={comprador?.nome || ''}
+            fileName={`${contrato.numero_contrato}${comprador?.nome ? ` - ${comprador.nome}` : ''}`}
+          />
           {contrato.status !== 'rescindido' && futureParcels.length > 0 && canReprogramar && (
             <Button onClick={() => setReprogramarOpen(true)} variant="outline" className="text-[#E07B39] border-[#E07B39]/30 hover:bg-[#E07B39]/10">
               <CalendarClock className="w-4 h-4 mr-1" /> Reprogramar Parcelas
