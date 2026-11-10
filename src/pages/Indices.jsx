@@ -26,6 +26,8 @@ export default function Indices() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [filterNome, setFilterNome] = useState('all');
+  const [chartModo, setChartModo] = useState('ac12');
+  const [chartSel, setChartSel] = useState(null);
   const [editMes, setEditMes] = useState(null);
   const [editForm, setEditForm] = useState({});
 
@@ -108,6 +110,13 @@ export default function Indices() {
     });
   const colunasVisiveis = filterNome === 'all' ? colunas : colunas.filter(c => c === filterNome);
 
+  // Seleção de índices exibidos no gráfico (independente do filtro da tabela)
+  const chartIndices = chartSel === null ? colunas : colunas.filter(c => chartSel.includes(c));
+  const toggleChartIndice = (nome) => {
+    const atual = chartSel === null ? colunas : chartSel;
+    setChartSel(atual.includes(nome) ? atual.filter(c => c !== nome) : [...atual, nome]);
+  };
+
   // Agrupa por mês: mes_referencia -> { mes, [indiceNome]: { id, valor, valor_acumulado, descricao } }
   const normalizeMes = (m) => (m || '').replace('/', '-');
   const formatMes = (m) => { const p = normalizeMes(m).split('-'); return p.length === 2 ? `${p[1]}/${p[0]}` : m; };
@@ -123,13 +132,17 @@ export default function Indices() {
   const acumulados = calcularAcumulados(items);
   const previaCriacao = acumuladoNoMes(items, form.nome, form.mes_referencia, form.valor);
 
-  // Gráfico (acumulado/valor) — série histórica
+  // Gráfico — série histórica conforme o modo escolhido (acumulado 12m ou 6m)
   const mergedChart = {};
   items.forEach(i => {
     const m = normalizeMes(i.mes_referencia);
     if (!/^\d{4}-\d{2}$/.test(m)) return;
     if (!mergedChart[m]) mergedChart[m] = { mes: m };
-    mergedChart[m][i.nome] = i.valor_acumulado || i.valor;
+    const chave = `${i.nome}|${m}`;
+    const ac = acumulados[chave];
+    mergedChart[m][i.nome] = chartModo === 'ac6'
+      ? (ac ? ac.ac6 : (i.valor_acumulado_6m ?? i.valor))
+      : (ac ? ac.ac12 : (i.valor_acumulado ?? i.valor));
   });
   const chartFinal = Object.values(mergedChart).sort((a, b) => a.mes.localeCompare(b.mes));
 
@@ -188,24 +201,55 @@ export default function Indices() {
         </Select>
       </div>
 
-      {chartFinal.length > 1 && (
+      {chartFinal.length > 1 && colunas.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200 p-5 mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-slate-500" />
-            <h2 className="font-semibold text-slate-700 text-sm">Evolução dos Índices</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-slate-500" />
+              <h2 className="font-semibold text-slate-700 text-sm">Evolução dos Índices</h2>
+            </div>
+            <Select value={chartModo} onValueChange={setChartModo}>
+              <SelectTrigger className="w-56 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ac12">Acumulado 12 meses</SelectItem>
+                <SelectItem value="ac6">Acumulado 6 meses</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={chartFinal}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={formatMes} />
-              <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
-              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              {colunasVisiveis.map(n => (
-                <Line key={n} type="monotone" dataKey={n} stroke={CORES[n] || '#6b7280'} strokeWidth={2} dot={{ r: 3 }} />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
+
+          <div className="flex flex-wrap gap-2 mb-4">
+            {colunas.map(n => {
+              const ativo = chartIndices.includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => toggleChartIndice(n)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${ativo ? 'bg-slate-50 border-slate-300 text-slate-700' : 'bg-white border-slate-200 text-slate-400'}`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: ativo ? (CORES[n] || '#6b7280') : '#cbd5e1' }} />
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+
+          {chartIndices.length === 0 ? (
+            <p className="py-12 text-center text-sm text-slate-400">Selecione ao menos um índice acima para visualizar o gráfico.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={chartFinal}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={formatMes} />
+                <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" width={44} tickFormatter={(v) => `${Number(v).toFixed(0)}%`} />
+                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} formatter={(v, n) => [`${formatPercent(v)}`, n]} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                {chartIndices.map(n => (
+                  <Line key={n} type="monotone" dataKey={n} stroke={CORES[n] || '#6b7280'} strokeWidth={2} dot={{ r: 3 }} />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
         </div>
       )}
 
