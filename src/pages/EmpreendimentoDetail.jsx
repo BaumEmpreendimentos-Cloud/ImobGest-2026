@@ -29,6 +29,7 @@ export default function EmpreendimentoDetail() {
   const [blocoDialog, setBlocoDialog] = useState(false);
   const [editingBloco, setEditingBloco] = useState(null);
   const [blocoForm, setBlocoForm] = useState(emptyBloco);
+  const [savingBloco, setSavingBloco] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [dupDialogOpen, setDupDialogOpen] = useState(false);
 
@@ -58,12 +59,34 @@ export default function EmpreendimentoDetail() {
   const openBlocoCreate = () => { setBlocoForm(emptyBloco); setEditingBloco(null); setBlocoDialog(true); };
   const openBlocoEdit = (b) => { setBlocoForm({ nome: b.nome, tipo: b.tipo, andares: b.andares || '', unidades_por_andar: b.unidades_por_andar || '' }); setEditingBloco(b); setBlocoDialog(true); };
 
+  const loadBlocos = async () => {
+    try {
+      const data = await base44.entities.Bloco.filter({ empreendimento_id: id }, '-created_date', 100);
+      setBlocos(data);
+    } catch (e) { console.error(e); }
+  };
+
   const saveBloco = async () => {
-    const payload = { ...blocoForm, empreendimento_id: id, andares: Number(blocoForm.andares) || 0, unidades_por_andar: Number(blocoForm.unidades_por_andar) || 0 };
-    if (editingBloco) await base44.entities.Bloco.update(editingBloco.id, payload);
-    else await base44.entities.Bloco.create(payload);
-    setBlocoDialog(false);
-    loadData();
+    if (!blocoForm.nome.trim()) { alert('Informe o nome do bloco.'); return; }
+    setSavingBloco(true);
+    try {
+      const payload = {
+        nome: blocoForm.nome.trim(),
+        tipo: blocoForm.tipo,
+        empresa_id: emp?.empresa_id || undefined,
+        empreendimento_id: id,
+        andares: Number(blocoForm.andares) || 0,
+        unidades_por_andar: Number(blocoForm.unidades_por_andar) || 0,
+      };
+      if (editingBloco) await base44.entities.Bloco.update(editingBloco.id, payload);
+      else await base44.entities.Bloco.create(payload);
+      setBlocoDialog(false);
+      await loadBlocos();
+    } catch (e) {
+      console.error(e);
+      alert('Não foi possível salvar o bloco: ' + (e?.message || e));
+    }
+    setSavingBloco(false);
   };
 
   const deleteBloco = async (bid) => {
@@ -272,8 +295,8 @@ export default function EmpreendimentoDetail() {
                 <div><Label>Unidades/Andar</Label><Input type="number" value={blocoForm.unidades_por_andar} onChange={e => setBlocoForm(f => ({ ...f, unidades_por_andar: e.target.value }))} /></div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setBlocoDialog(false)}>Cancelar</Button>
-                <Button onClick={saveBloco} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">Salvar</Button>
+                <Button variant="outline" onClick={() => setBlocoDialog(false)} disabled={savingBloco}>Cancelar</Button>
+                <Button onClick={saveBloco} disabled={savingBloco} className="bg-[#E07B39] hover:bg-[#c96a2e] text-white">{savingBloco ? 'Salvando...' : 'Salvar'}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
