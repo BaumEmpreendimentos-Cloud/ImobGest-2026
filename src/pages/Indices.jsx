@@ -27,6 +27,7 @@ export default function Indices() {
   const [form, setForm] = useState(emptyForm);
   const [filterNome, setFilterNome] = useState('all');
   const [chartModo, setChartModo] = useState('ac12');
+  const [chartPeriodo, setChartPeriodo] = useState('18');
   const [chartSel, setChartSel] = useState(null);
   const [editMes, setEditMes] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -146,6 +147,17 @@ export default function Indices() {
   });
   const chartFinal = Object.values(mergedChart).sort((a, b) => a.mes.localeCompare(b.mes));
 
+  // Período exibido no gráfico — padrão de 18 meses
+  const PERIODOS_GRAFICO = [
+    { v: '6', label: 'Últimos 6 meses' },
+    { v: '12', label: 'Últimos 12 meses' },
+    { v: '18', label: 'Últimos 18 meses' },
+    { v: '24', label: 'Últimos 24 meses' },
+    { v: '36', label: 'Últimos 36 meses' },
+    { v: 'all', label: 'Todo o histórico' },
+  ];
+  const chartData = chartPeriodo === 'all' ? chartFinal : chartFinal.slice(-Number(chartPeriodo));
+
   const openEditMes = (row) => {
     const novo = {};
     Object.entries(row).forEach(([k, v]) => {
@@ -208,13 +220,21 @@ export default function Indices() {
               <BarChart3 className="w-4 h-4 text-slate-500" />
               <h2 className="font-semibold text-slate-700 text-sm">Evolução dos Índices</h2>
             </div>
-            <Select value={chartModo} onValueChange={setChartModo}>
-              <SelectTrigger className="w-56 h-8 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ac12">Acumulado 12 meses</SelectItem>
-                <SelectItem value="ac6">Acumulado 6 meses</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={chartPeriodo} onValueChange={setChartPeriodo}>
+                <SelectTrigger className="w-44 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PERIODOS_GRAFICO.map(p => <SelectItem key={p.v} value={p.v}>{p.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={chartModo} onValueChange={setChartModo}>
+                <SelectTrigger className="w-56 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ac12">Acumulado 12 meses</SelectItem>
+                  <SelectItem value="ac6">Acumulado 6 meses</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2 mb-4">
@@ -238,9 +258,9 @@ export default function Indices() {
             <p className="py-12 text-center text-sm text-slate-400">Selecione ao menos um índice acima para visualizar o gráfico.</p>
           ) : (
             <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={chartFinal}>
+              <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={formatMes} />
+                <XAxis dataKey="mes" tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={formatMes} minTickGap={18} />
                 <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" width={44} tickFormatter={(v) => `${Number(v).toFixed(0)}%`} />
                 <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} formatter={(v, n) => [`${formatPercent(v)}`, n]} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
