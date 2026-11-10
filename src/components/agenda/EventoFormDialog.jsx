@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import VoiceCaptureButton from './VoiceCaptureButton';
 import { parseVoiceAgenda, toLocalInput } from '@/lib/voiceAgenda';
 import { gerarDatasRecorrencia, FREQUENCIAS_RECORRENCIA } from '@/lib/recorrenciaAgenda';
@@ -17,7 +16,7 @@ const emptyForm = {
   empreendimento_id: '', prioridade: 'media', status: 'pendente',
   responsavel_id: '', responsavel_nome: '',
   alerta_ativo: true, alerta_frequencia: 'diario', alerta_intervalo_horas: 4,
-  origem: 'manual', whatsapp_lembrete_ativo: true, whatsapp_destinatario: '',
+  origem: 'manual',
   recorrencia_frequencia: 'unico', recorrencia_fim_tipo: 'quantidade',
   recorrencia_data_fim: '', recorrencia_quantidade: 3,
 };
@@ -33,12 +32,10 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
         ...emptyForm,
         ...evento,
         data_hora: toLocalInput(evento.data_hora),
-        alerta_ativo: evento.alerta_ativo !== false,
+        alerta_ativo: true,
         alerta_frequencia: evento.alerta_frequencia || 'diario',
         alerta_intervalo_horas: evento.alerta_intervalo_horas || 4,
         origem: evento.origem || 'manual',
-        whatsapp_lembrete_ativo: evento.whatsapp_lembrete_ativo !== false,
-        whatsapp_destinatario: evento.whatsapp_destinatario || '',
       });
     } else {
       const dt = new Date();
@@ -48,7 +45,6 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
         data_hora: toLocalInput(dt.toISOString()),
         responsavel_id: user?.id || '',
         responsavel_nome: user?.full_name || user?.email || '',
-        whatsapp_destinatario: user?.telefone || '',
       });
     }
   }, [open, evento, user?.id]);
@@ -89,11 +85,9 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
         status: form.status,
         responsavel_id: form.responsavel_id || '',
         responsavel_nome: form.responsavel_nome || '',
-        alerta_ativo: form.alerta_ativo,
+        alerta_ativo: true,
         alerta_frequencia: form.alerta_frequencia,
         origem: form.origem,
-        whatsapp_lembrete_ativo: form.whatsapp_lembrete_ativo !== false,
-        whatsapp_destinatario: form.whatsapp_destinatario || '',
         recorrencia_frequencia: evento ? (evento.recorrencia_frequencia || 'unico') : form.recorrencia_frequencia,
         recorrencia_fim_tipo: form.recorrencia_fim_tipo,
         recorrencia_data_fim: form.recorrencia_data_fim || '',
@@ -101,11 +95,6 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
       };
       if (form.alerta_frequencia === 'horas') {
         payload.alerta_intervalo_horas = Number(form.alerta_intervalo_horas) || 4;
-      }
-      if (!evento?.id || evento.data_hora !== payload.data_hora) {
-        payload.whatsapp_lembrete_enviado = false;
-        payload.whatsapp_lembrete_data = '';
-        payload.whatsapp_lembrete_erro = '';
       }
       if (evento?.id) {
         await base44.entities.Evento.update(evento.id, payload);
@@ -189,7 +178,6 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
                   ...f,
                   responsavel_id: v === 'nenhum' ? '' : v,
                   responsavel_nome: u ? (u.full_name || u.email) : '',
-                  whatsapp_destinatario: u?.telefone || f.whatsapp_destinatario,
                 }));
               }}
             >
@@ -294,64 +282,28 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
             </div>
           )}
 
-          <div className="col-span-2 flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2">
-            <div>
-              <p className="text-sm font-medium text-slate-700">Ativar alertas</p>
-              <p className="text-[11px] text-slate-400">Avisar quando o compromisso estiver atrasado</p>
-            </div>
-            <Switch checked={form.alerta_ativo} onCheckedChange={(v) => setForm((f) => ({ ...f, alerta_ativo: v }))} />
+          <div>
+            <Label>Frequência do alerta</Label>
+            <Select value={form.alerta_frequencia} onValueChange={(v) => setForm((f) => ({ ...f, alerta_frequencia: v }))}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="imediato">Imediato</SelectItem>
+                <SelectItem value="horas">A cada X horas</SelectItem>
+                <SelectItem value="diario">Diário</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-
-          {form.alerta_ativo && (
-            <>
-              <div>
-                <Label>Frequência do alerta</Label>
-                <Select value={form.alerta_frequencia} onValueChange={(v) => setForm((f) => ({ ...f, alerta_frequencia: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="imediato">Imediato</SelectItem>
-                    <SelectItem value="horas">A cada X horas</SelectItem>
-                    <SelectItem value="diario">Diário</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Intervalo (horas)</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max="24"
-                  disabled={form.alerta_frequencia !== 'horas'}
-                  value={form.alerta_intervalo_horas}
-                  onChange={(e) => setForm((f) => ({ ...f, alerta_intervalo_horas: e.target.value }))}
-                />
-              </div>
-            </>
-          )}
-
-          <div className="col-span-2 flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2">
-            <div>
-              <p className="text-sm font-medium text-slate-700">Lembrete automático no WhatsApp</p>
-              <p className="text-[11px] text-slate-400">Envia 1 hora antes do compromisso</p>
-            </div>
-            <Switch
-              checked={form.whatsapp_lembrete_ativo !== false}
-              onCheckedChange={(v) => setForm((f) => ({ ...f, whatsapp_lembrete_ativo: v }))}
+          <div>
+            <Label>Intervalo (horas)</Label>
+            <Input
+              type="number"
+              min="1"
+              max="24"
+              disabled={form.alerta_frequencia !== 'horas'}
+              value={form.alerta_intervalo_horas}
+              onChange={(e) => setForm((f) => ({ ...f, alerta_intervalo_horas: e.target.value }))}
             />
           </div>
-
-          {form.whatsapp_lembrete_ativo !== false && (
-            <div className="col-span-2">
-              <Label>WhatsApp do destinatário</Label>
-              <Input
-                value={form.whatsapp_destinatario || ''}
-                onChange={(e) => setForm((f) => ({ ...f, whatsapp_destinatario: e.target.value }))}
-                placeholder="(11) 99999-9999"
-                inputMode="tel"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">Se ficar vazio, usa o telefone do responsável.</p>
-            </div>
-          )}
 
           <div>
             <Label>Status</Label>
