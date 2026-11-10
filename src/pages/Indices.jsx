@@ -46,6 +46,10 @@ export default function Indices() {
     finally { setLoading(false); }
   };
 
+  useEffect(() => {
+    loadData();
+  }, []);
+
   // Recalcula e grava os acumulados (12 e 6 meses) de todos os lançamentos do índice,
   // incluindo os meses já registrados.
   const sincronizarAcumulados = async (lista) => {
