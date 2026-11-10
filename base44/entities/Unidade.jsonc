@@ -18,6 +18,7 @@
       "type": "string",
       "enum": [
         "apartamento",
+        "casa",
         "sala",
         "loja",
         "lote"

@@ -227,6 +227,7 @@ export default function Estoque() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="apartamento">Apartamento</SelectItem>
+                  <SelectItem value="casa">Casa</SelectItem>
                   <SelectItem value="sala">Sala</SelectItem>
                   <SelectItem value="loja">Loja</SelectItem>
                   <SelectItem value="lote">Lote</SelectItem>

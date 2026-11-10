@@ -96,6 +96,7 @@ export const statusLabels = {
   loteamento: 'Loteamento',
   misto: 'Misto',
   apartamento: 'Apartamento',
+  casa: 'Casa',
   sala: 'Sala',
   loja: 'Loja',
   lote: 'Lote',
