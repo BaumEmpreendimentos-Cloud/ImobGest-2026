@@ -176,9 +176,10 @@ export default function Agenda() {
     return byEscopo
       .filter((e) => {
         if (!e.data) return false;
+        // Atrasados: lista todos os compromissos vencidos, independente do mês selecionado
+        if (filter === 'atrasado') return isLate(e);
         if (toMonthKey(new Date(e.data)) !== selectedMonth) return false;
         if (filter === 'pendente') return e.status === 'pendente';
-        if (filter === 'atrasado') return isLate(e);
         if (filter === 'concluido') return e.status === 'concluido';
         return true;
       })
