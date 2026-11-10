@@ -25,7 +25,11 @@
     },
     "valor_acumulado": {
       "type": "number",
-      "title": "Valor Acumulado (%) - Base 100"
+      "title": "Valor Acumulado 12 Meses (%)"
+    },
+    "valor_acumulado_6m": {
+      "type": "number",
+      "title": "Valor Acumulado 6 Meses (%)"
     },
     "descricao": {
       "type": "string",

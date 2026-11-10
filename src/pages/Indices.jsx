@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -9,15 +9,18 @@ import { Plus, Pencil, Trash2, BarChart3 } from 'lucide-react';
 import { formatPercent } from '@/lib/format';
 import MonthInput from '@/components/ui/month-input';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { calcularAcumulados, acumuladoNoMes } from '@/lib/indices';
+import { useAuth } from '@/lib/AuthContext';
 
 const emptyForm = {
-  nome: 'INCC', mes_referencia: '', valor: '', valor_acumulado: '', descricao: ''
+  nome: 'INCC', mes_referencia: '', valor: '', descricao: ''
 };
 
 const CORES = { INCC: '#E07B39', IPCA: '#1B3A5C', CDI: '#0891b2', 'IGP-M': '#7c3aed', SELIC: '#059669', outros: '#6b7280' };
 const ORDEM_COLUNAS = ['INCC', 'IPCA', 'CDI', 'IGP-M', 'SELIC', 'outros'];
 
 export default function Indices() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -26,25 +29,71 @@ export default function Indices() {
   const [editMes, setEditMes] = useState(null);
   const [editForm, setEditForm] = useState({});
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      const data = await base44.entities.IndiceMonetario.list('-created_date', 500);
-      setItems(data);
-    } catch (e) { console.error(e); }
-    setLoading(false);
+      let todos = [];
+      let cursor;
+      for (let paginas = 0; paginas < 10; paginas += 1) {
+        const page = await base44.entities.IndiceMonetario.list({ sort: '-created_date', limit: 500, ...(cursor ? { cursor } : {}) });
+        todos = todos.concat(page.items || []);
+        if (!page.has_more) break;
+        cursor = page.next_cursor;
+      }
+      setItems(todos);
+      return todos;
+    } catch (e) { console.error(e); return []; }
+    finally { setLoading(false); }
   };
 
-  useEffect(() => { loadData(); }, []);
+  // Recalcula e grava os acumulados (12 e 6 meses) de todos os lançamentos do índice,
+  // incluindo os meses já registrados.
+  const sincronizarAcumulados = async (lista) => {
+    const mapa = calcularAcumulados(lista);
+    const mudancas = [];
+    lista.forEach((i) => {
+      const mes = (i.mes_referencia || '').replace('/', '-');
+      const c = mapa[`${i.nome}|${mes}`];
+      if (!c) return;
+      const ac12 = Number(c.ac12.toFixed(2));
+      const ac6 = Number(c.ac6.toFixed(2));
+      if (
+        Math.abs((Number(i.valor_acumulado) || 0) - ac12) > 0.005 ||
+        Math.abs((Number(i.valor_acumulado_6m) || 0) - ac6) > 0.005
+      ) {
+        mudancas.push({ id: i.id, valor_acumulado: ac12, valor_acumulado_6m: ac6 });
+      }
+    });
+    if (!mudancas.length) return;
+    await base44.entities.IndiceMonetario.bulkUpdate(mudancas);
+    await loadData(true);
+  };
+
+  const sincronizado = useRef(false);
+  useEffect(() => {
+    if (loading || !items.length || sincronizado.current) return;
+    if (user?.role !== 'admin') return;
+    sincronizado.current = true;
+    sincronizarAcumulados(items).catch((e) => console.error(e));
+  }, [loading, items, user]);
 
   const openCreate = () => { setForm({ ...emptyForm, mes_referencia: new Date().toISOString().slice(0, 7) }); setDialogOpen(true); };
 
   const handleSave = async () => {
     if (!/^\d{4}-\d{2}$/.test(form.mes_referencia)) { alert('Informe um mês válido no formato MM/AAAA.'); return; }
-    const payload = { ...form, valor: Number(form.valor) || 0, valor_acumulado: Number(form.valor_acumulado) || 0 };
+    const previa = acumuladoNoMes(items, form.nome, form.mes_referencia, form.valor);
+    const payload = {
+      nome: form.nome,
+      mes_referencia: form.mes_referencia,
+      descricao: form.descricao || '',
+      valor: Number(form.valor) || 0,
+      valor_acumulado: Number(previa.ac12.toFixed(2)),
+      valor_acumulado_6m: Number(previa.ac6.toFixed(2)),
+    };
     await base44.entities.IndiceMonetario.create(payload);
     setDialogOpen(false);
-    loadData();
+    const data = await loadData(true);
+    await sincronizarAcumulados(data);
   };
 
   // Colunas a exibir (todos os índices presentes, ou apenas o filtrado)
@@ -66,6 +115,9 @@ export default function Indices() {
     if (i.nome) mesesMap[m][i.nome] = { id: i.id, valor: i.valor, valor_acumulado: i.valor_acumulado, descricao: i.descricao };
   });
   const meses = Object.values(mesesMap).sort((a, b) => b.mes.localeCompare(a.mes)); // mais recente primeiro
+
+  const acumulados = calcularAcumulados(items);
+  const previaCriacao = acumuladoNoMes(items, form.nome, form.mes_referencia, form.valor);
 
   // Gráfico (acumulado/valor) — série histórica
   const mergedChart = {};
@@ -91,20 +143,21 @@ export default function Indices() {
     const updates = Object.values(editForm).map(f =>
       base44.entities.IndiceMonetario.update(f.id, {
         valor: Number(f.valor) || 0,
-        valor_acumulado: Number(f.valor_acumulado) || 0,
         descricao: f.descricao || '',
       })
     );
     await Promise.all(updates);
     setEditMes(null);
-    loadData();
+    const data = await loadData(true);
+    await sincronizarAcumulados(data);
   };
 
   const handleDeleteMes = async (row) => {
     const ids = Object.entries(row).filter(([k]) => k !== 'mes').map(([, v]) => v.id);
     if (!confirm(`Excluir todos os índices do mês ${row.mes}? (${ids.length} registro(s))`)) return;
     await Promise.all(ids.map(id => base44.entities.IndiceMonetario.delete(id)));
-    loadData();
+    const data = await loadData(true);
+    await sincronizarAcumulados(data);
   };
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-slate-200 border-t-[#E07B39] rounded-full animate-spin" /></div>;
@@ -177,7 +230,21 @@ export default function Indices() {
                     const cell = row[n];
                     return (
                       <td key={n} className="px-4 py-2 text-right tabular-nums whitespace-nowrap">
-                        {cell ? formatPercent(cell.valor) : <span className="text-slate-300">—</span>}
+                        {cell ? (
+                          <>
+                            <div>{formatPercent(cell.valor)}</div>
+                            {acumulados[`${n}|${row.mes}`] && (
+                              <div className="text-[10px] text-slate-400 font-normal">
+                                12m: {formatPercent(acumulados[`${n}|${row.mes}`].ac12)}
+                              </div>
+                            )}
+                            {acumulados[`${n}|${row.mes}`] && (
+                              <div className="text-[10px] text-slate-400 font-normal">
+                                6m: {formatPercent(acumulados[`${n}|${row.mes}`].ac6)}
+                              </div>
+                            )}
+                          </>
+                        ) : <span className="text-slate-300">—</span>}
                       </td>
                     );
                   })}
@@ -216,7 +283,16 @@ export default function Indices() {
             </div>
             <div><Label>Mês Referência (MM/AAAA) *</Label><MonthInput value={form.mes_referencia} onChange={v => setForm(f => ({ ...f, mes_referencia: v }))} /></div>
             <div><Label>Variação Mensal (%) *</Label><Input type="number" step="0.01" value={form.valor} onChange={e => setForm(f => ({ ...f, valor: e.target.value }))} /></div>
-            <div><Label>Valor Acumulado (%)</Label><Input type="number" step="0.01" value={form.valor_acumulado} onChange={e => setForm(f => ({ ...f, valor_acumulado: e.target.value }))} /></div>
+            <div>
+              <Label>Acumulado 12 Meses (%)</Label>
+              <Input readOnly value={previaCriacao.ac12.toFixed(2)} className="bg-slate-50 text-slate-600" />
+              <p className="text-[11px] text-slate-400 mt-1">Calculado com {previaCriacao.qtd12} mês(es) lançado(s).</p>
+            </div>
+            <div>
+              <Label>Acumulado 6 Meses (%)</Label>
+              <Input readOnly value={previaCriacao.ac6.toFixed(2)} className="bg-slate-50 text-slate-600" />
+              <p className="text-[11px] text-slate-400 mt-1">Calculado com {previaCriacao.qtd6} mês(es) lançado(s).</p>
+            </div>
             <div className="col-span-2"><Label>Descrição</Label><Input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
           </div>
           <DialogFooter>
@@ -240,7 +316,14 @@ export default function Indices() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label className="text-xs text-slate-500">Variação Mensal (%)</Label><Input type="number" step="0.01" value={f.valor} onChange={e => setEditForm(prev => ({ ...prev, [nome]: { ...prev[nome], valor: e.target.value } }))} /></div>
-                  <div><Label className="text-xs text-slate-500">Valor Acumulado (%)</Label><Input type="number" step="0.01" value={f.valor_acumulado} onChange={e => setEditForm(prev => ({ ...prev, [nome]: { ...prev[nome], valor_acumulado: e.target.value } }))} /></div>
+                  <div>
+                    <Label className="text-xs text-slate-500">Acumulado 12 Meses (%)</Label>
+                    <Input readOnly value={acumuladoNoMes(items, nome, editMes, f.valor).ac12.toFixed(2)} className="bg-slate-50 text-slate-600" />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-slate-500">Acumulado 6 Meses (%)</Label>
+                    <Input readOnly value={acumuladoNoMes(items, nome, editMes, f.valor).ac6.toFixed(2)} className="bg-slate-50 text-slate-600" />
+                  </div>
                   <div className="col-span-2"><Label className="text-xs text-slate-500">Descrição</Label><Input value={f.descricao} onChange={e => setEditForm(prev => ({ ...prev, [nome]: { ...prev[nome], descricao: e.target.value } }))} /></div>
                 </div>
               </div>
