@@ -17,7 +17,10 @@ export function printReport({ title, subtitle, contentRef }) {
     .report-header h1 { font-size: 18px; color: #1B3A5C; margin: 0; }
     .report-header .subtitle { font-size: 11px; color: #64748b; margin: 2px 0 0 0; }
     .report-header .date { font-size: 10px; color: #94a3b8; white-space: nowrap; }
-    .report-footer { margin-top: 20px; font-size: 9px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; text-align: center; }
+    .report-footer { margin-top: 20px; font-size: 9px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .report-footer img { height: 16px; width: auto; }
+    .report-footer .brand { font-size: 10px; font-weight: 700; color: #1B3A5C; letter-spacing: 0.2px; }
+    .report-footer a { color: inherit; text-decoration: none; }
     table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 12px; }
     th { background: #1B3A5C; color: #fff; padding: 5px 8px; text-align: left; font-weight: 600; font-size: 9px; text-transform: uppercase; }
     td { border-bottom: 1px solid #e2e8f0; padding: 4px 8px; vertical-align: top; }
@@ -92,9 +95,9 @@ export function printReport({ title, subtitle, contentRef }) {
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${styles}</style></head><body>`);
   win.document.write(`<div class="report-header"><div><h1>${title}</h1>${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}</div><div class="date">Gerado em ${now}</div></div>`);
   win.document.write(element.innerHTML);
-  win.document.write(`<div class="report-footer">Prumo Web • Relatório gerado em ${now}</div>`);
+  win.document.write(`<div class="report-footer"><img src="https://media.base44.com/images/public/6a52b53ec06fd769adf1edab/9f741fa4a_logo.jpg" alt="Prumo Web" /><span class="brand">Prumo Web</span></div>`);
   win.document.write('</body></html>');
   win.document.close();
   win.focus();
-  setTimeout(() => { win.print(); }, 500);
+  setTimeout(() => { win.print(); }, 900);
 }
