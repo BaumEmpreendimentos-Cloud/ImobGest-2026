@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Receipt, CheckCircle2, AlertCircle, DollarSign, Pencil } from 'lucide-react';
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
+import { baixarEventoDaParcela } from '@/lib/agendaParcela';
 
 export default function Parcelas() {
   const [items, setItems] = useState([]);
@@ -69,6 +70,7 @@ export default function Parcelas() {
       multa: Number(payForm.multa) || 0,
     };
     await base44.entities.Parcela.update(payDialog.id, payload);
+    await baixarEventoDaParcela(payDialog, user);
     setPayDialog(null);
     loadData();
   };
@@ -99,6 +101,7 @@ export default function Parcelas() {
       status: editForm.status,
     };
     await base44.entities.Parcela.update(editDialog.id, payload);
+    if (payload.status === 'paga') await baixarEventoDaParcela({ ...editDialog, data_vencimento: payload.data_vencimento }, user);
     setEditDialog(null);
     loadData();
   };
