@@ -15,6 +15,7 @@ import CompradorQuickDialog from '@/components/compradores/CompradorQuickDialog'
 import { formatCurrency, formatDate, statusColors, statusLabels } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 import PrintButton from '@/components/PrintButton';
+import vinculosCorretagem from '@/components/contratos/vinculosCorretagem';
 
 const emptyForm = {
   numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
@@ -130,12 +131,25 @@ export default function Contratos() {
         setSaving(false);
         return;
       }
+      const vinculos = payload.comissao_calculada > 0 ? await vinculosCorretagem(user.empresa_id) : {};
+      const dadosComissao = {
+        ...vinculos,
+        ...(payload.corretor_id ? { fornecedor_id: payload.corretor_id } : {}),
+      };
       if (editing) {
         await base44.entities.Contrato.update(editing.id, payload);
-        const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
         if (payload.comissao_calculada > 0) {
+          const existingComissao = await base44.entities.LancamentoFinanceiro.filter({
+            contrato_id: editing.id, empresa_id: user.empresa_id, tipo: 'despesa',
+            $or: [
+              { descricao: { $regex: '^[Cc]omiss' } },
+              { detalhamento_id: vinculos.detalhamento_id },
+              { categoria: 'corretagem' },
+            ],
+          });
           if (existingComissao.length > 0) {
             await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, {
+              ...dadosComissao,
               valor: payload.comissao_calculada, descricao: descricaoComissao(payload.numero_contrato),
               empreendimento_id: payload.empreendimento_id || existingComissao[0].empreendimento_id,
               data_vencimento: existingComissao[0].data_vencimento || dataComissao,
@@ -143,7 +157,8 @@ export default function Contratos() {
             });
           } else {
             await base44.entities.LancamentoFinanceiro.create({
-              tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
+              ...dadosComissao,
+              tipo: 'despesa', descricao: descricaoComissao(payload.numero_contrato),
               valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
               contrato_id: editing.id, status: 'pendente', empresa_id: user.empresa_id,
               data_vencimento: dataComissao, data_prevista_pagamento: dataComissao
@@ -162,7 +177,8 @@ export default function Contratos() {
         }
         if (payload.comissao_calculada > 0) {
           await base44.entities.LancamentoFinanceiro.create({
-            tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
+            ...dadosComissao,
+            tipo: 'despesa', descricao: descricaoComissao(payload.numero_contrato),
             valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
             contrato_id: novoContrato.id, status: 'pendente', empresa_id: user.empresa_id,
             data_vencimento: dataComissao, data_prevista_pagamento: dataComissao
