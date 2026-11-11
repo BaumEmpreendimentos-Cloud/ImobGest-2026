@@ -2,7 +2,9 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, ArrowRightLeft, Package, Boxes, Plus, ChevronRight, Trash2, Loader2 } from 'lucide-react';
+import { Search, ArrowRightLeft, Package, Boxes, Plus, ChevronRight, Trash2, Loader2, Wrench } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
+import AjusteEstoqueDialog from '@/components/estoque/AjusteEstoqueDialog';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/lib/format';
 import { filterFasesByEmpresa } from '@/lib/faseFilter';
@@ -13,6 +15,9 @@ import { deleteTransferencia } from '@/lib/transferencia';
 
 export default function EstoqueMateriais() {
   const contentRef = useRef(null);
+  const { user } = useAuth();
+  const podeGerenciar = ['gestor', 'admin'].includes(user?.role);
+  const [ajusteItem, setAjusteItem] = useState(null);
   const [lancamentos, setLancamentos] = useState([]);
   const [itensNota, setItensNota] = useState([]);
   const [detalhamentos, setDetalhamentos] = useState([]);
@@ -300,7 +305,7 @@ export default function EstoqueMateriais() {
                 <th className="text-right px-4 py-2 font-semibold">Saldo</th>
                 <th className="text-right px-4 py-2 hidden md:table-cell">Valor Unit.</th>
                 <th className="text-right px-4 py-2 font-semibold">Valor Total</th>
-                <th className="text-center px-4 py-2 w-12"></th>
+                {podeGerenciar && <th className="text-center px-4 py-2 w-24">Ações</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -321,22 +326,33 @@ export default function EstoqueMateriais() {
                       <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{item.saldo.toLocaleString('pt-BR')}</td>
                       <td className="px-4 py-2.5 text-right text-slate-500 hidden md:table-cell">{item.valor_unitario ? formatCurrency(item.valor_unitario) : '—'}</td>
                       <td className="px-4 py-2.5 text-right font-semibold text-[#1B3A5C]">{formatCurrency(item.valor_total)}</td>
-                      <td className="px-4 py-2.5 text-center">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleDeleteMaterial(item); }}
-                          disabled={deletandoMaterial === item.detalhamento_id}
-                          className="inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
-                          title="Excluir material do estoque"
-                        >
-                          {deletandoMaterial === item.detalhamento_id
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <Trash2 className="w-4 h-4" />}
-                        </button>
-                      </td>
+                      {podeGerenciar && (
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center justify-center gap-3">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setAjusteItem(item); }}
+                              className="inline-flex items-center text-[#E07B39] hover:text-[#c96a2e]"
+                              title="Ajustar estoque"
+                            >
+                              <Wrench className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDeleteMaterial(item); }}
+                              disabled={deletandoMaterial === item.detalhamento_id}
+                              className="inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
+                              title="Excluir material do estoque"
+                            >
+                              {deletandoMaterial === item.detalhamento_id
+                                ? <Loader2 className="w-4 h-4 animate-spin" />
+                                : <Trash2 className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={8} className="px-4 py-3 bg-slate-50/60">
+                        <td colSpan={podeGerenciar ? 8 : 7} className="px-4 py-3 bg-slate-50/60">
                           <div className="space-y-2">
                             {item.lancamentos.map((l) => {
                               const isEntrada = l.tipo === 'despesa';
@@ -384,6 +400,13 @@ export default function EstoqueMateriais() {
         empreendimentos={empreendimentos}
         detalhamentos={detalhamentos}
         fasesObra={fasesObra}
+        onSaved={loadData}
+      />
+
+      <AjusteEstoqueDialog
+        open={!!ajusteItem}
+        onOpenChange={(v) => { if (!v) setAjusteItem(null); }}
+        item={ajusteItem}
         onSaved={loadData}
       />
     </div>
