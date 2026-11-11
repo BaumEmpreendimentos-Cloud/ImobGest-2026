@@ -23,6 +23,7 @@ export default function EstoqueMateriais() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState(new Set());
   const [deletingId, setDeletingId] = useState(null);
+  const [deletandoMaterial, setDeletandoMaterial] = useState(null);
 
   const toggleExpand = (id) => {
     setExpandedIds(prev => {
@@ -44,6 +45,44 @@ export default function EstoqueMateriais() {
       alert('Erro ao excluir a transferência.');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleDeleteMaterial = async (item) => {
+    const total = item.lancamentos.length;
+    const ok = window.confirm(
+      `Excluir o material "${item.detalhamento_nome}" do estoque?\n\n` +
+      `${total} movimentação(ões) deste material serão removidas.` +
+      (item.lancamentos.some(m => m._item_id) ? '\n\nObs.: as notas fiscais continuam disponíveis na tela de Lançamentos.' : '')
+    );
+    if (!ok) return;
+
+    setDeletandoMaterial(item.detalhamento_id);
+    try {
+      const itemIds = [];
+      const lancamentos = [];
+      item.lancamentos.forEach((m) => {
+        if (m._item_id) itemIds.push(m._item_id);
+        else if (m._lanc_id) lancamentos.push({ ...m, id: m._lanc_id });
+      });
+
+      // Transferências: exclui o par origem/destino
+      for (const l of lancamentos.filter((x) => x.categoria === 'transferencia')) {
+        await deleteTransferencia(l);
+      }
+      const simples = lancamentos.filter((x) => x.categoria !== 'transferencia');
+      if (simples.length) {
+        await base44.entities.LancamentoFinanceiro.deleteMany({ id: { $in: simples.map((l) => l.id) } });
+      }
+      if (itemIds.length) {
+        await base44.entities.ItemNota.deleteMany({ id: { $in: itemIds } });
+      }
+      await loadData();
+    } catch (e) {
+      console.error('Erro ao excluir material:', e);
+      alert('Erro ao excluir o material.');
+    } finally {
+      setDeletandoMaterial(null);
     }
   };
 
@@ -87,12 +126,14 @@ export default function EstoqueMateriais() {
       const itens = itensByLanc[l.id];
       if (l.detalhamento_id) {
         // Lançamento manual ou transferência — usa o lançamento diretamente
-        movements.push(l);
+        movements.push({ ...l, _lanc_id: l.id, _item_id: null });
       } else if (itens && itens.length > 0) {
         // NF-e importada — expande em uma movimentação por item
         itens.forEach((item) => {
           movements.push({
             id: `${l.id}__${item.id}`,
+            _lanc_id: l.id,
+            _item_id: item.id,
             tipo: l.tipo,
             detalhamento_id: item.detalhamento_id || '',
             detalhamento_nome: item.detalhamento_nome || '',
@@ -259,6 +300,7 @@ export default function EstoqueMateriais() {
                 <th className="text-right px-4 py-2 font-semibold">Saldo</th>
                 <th className="text-right px-4 py-2 hidden md:table-cell">Valor Unit.</th>
                 <th className="text-right px-4 py-2 font-semibold">Valor Total</th>
+                <th className="text-center px-4 py-2 w-12"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -279,10 +321,22 @@ export default function EstoqueMateriais() {
                       <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{item.saldo.toLocaleString('pt-BR')}</td>
                       <td className="px-4 py-2.5 text-right text-slate-500 hidden md:table-cell">{item.valor_unitario ? formatCurrency(item.valor_unitario) : '—'}</td>
                       <td className="px-4 py-2.5 text-right font-semibold text-[#1B3A5C]">{formatCurrency(item.valor_total)}</td>
+                      <td className="px-4 py-2.5 text-center">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDeleteMaterial(item); }}
+                          disabled={deletandoMaterial === item.detalhamento_id}
+                          className="inline-flex items-center text-red-400 hover:text-red-600 disabled:opacity-50"
+                          title="Excluir material do estoque"
+                        >
+                          {deletandoMaterial === item.detalhamento_id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <Trash2 className="w-4 h-4" />}
+                        </button>
+                      </td>
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={7} className="px-4 py-3 bg-slate-50/60">
+                        <td colSpan={8} className="px-4 py-3 bg-slate-50/60">
                           <div className="space-y-2">
                             {item.lancamentos.map((l) => {
                               const isEntrada = l.tipo === 'despesa';
