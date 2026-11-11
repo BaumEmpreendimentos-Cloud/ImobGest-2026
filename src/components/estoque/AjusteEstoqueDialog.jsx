@@ -9,6 +9,7 @@ import { Wrench, Loader2, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 import MoneyInput from '@/components/ui/money-input';
 import { formatCurrency } from '@/lib/format';
 import { ESTOQUE_ID } from '@/lib/estoqueConstants';
+import { getEmpresaId } from '@/lib/empresaContext';
 
 export default function AjusteEstoqueDialog({ open, onOpenChange, item, onSaved }) {
   const [sentido, setSentido] = useState('entrada');
@@ -38,7 +39,6 @@ export default function AjusteEstoqueDialog({ open, onOpenChange, item, onSaved 
     if (!canSave) return;
     setSaving(true);
     try {
-      const empresaId = item?.lancamentos?.find(l => l.empresa_id)?.empresa_id || undefined;
       await base44.entities.LancamentoFinanceiro.create({
         tipo: sentido === 'entrada' ? 'despesa' : 'receita',
         categoria: 'ajuste_estoque',
@@ -56,13 +56,13 @@ export default function AjusteEstoqueDialog({ open, onOpenChange, item, onSaved 
         detalhamento_nome: item.detalhamento_nome,
         fase_obra_id: item.fase_obra_id || undefined,
         fase_obra_nome: item.fase_obra_nome || undefined,
-        empresa_id: empresaId,
+        empresa_id: getEmpresaId() || undefined,
       });
       onOpenChange(false);
       if (onSaved) onSaved();
     } catch (e) {
       console.error('Erro ao ajustar estoque:', e);
-      alert('Erro ao registrar o ajuste. Tente novamente.');
+      alert(`Erro ao registrar o ajuste: ${e?.message || 'erro desconhecido'}`);
     } finally {
       setSaving(false);
     }
