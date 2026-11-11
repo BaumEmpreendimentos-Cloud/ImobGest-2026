@@ -124,6 +124,7 @@ export default function Contratos() {
       const descricaoComissao = (numero) => corretor?.nome
         ? `Comissão Corretor ${corretor.nome} - Contrato ${numero}`
         : `Comissão - Contrato ${numero}`;
+      const dataComissao = (payload.data_assinatura || '').split('T')[0] || new Date().toISOString().split('T')[0];
       if (!user?.empresa_id) {
         alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
         setSaving(false);
@@ -134,12 +135,17 @@ export default function Contratos() {
         const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
         if (payload.comissao_calculada > 0) {
           if (existingComissao.length > 0) {
-            await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: descricaoComissao(payload.numero_contrato) });
+            await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, {
+              valor: payload.comissao_calculada, descricao: descricaoComissao(payload.numero_contrato),
+              data_vencimento: existingComissao[0].data_vencimento || dataComissao,
+              data_prevista_pagamento: existingComissao[0].data_prevista_pagamento || dataComissao,
+            });
           } else {
             await base44.entities.LancamentoFinanceiro.create({
               tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
               valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-              contrato_id: editing.id, status: 'pendente', empresa_id: user.empresa_id
+              contrato_id: editing.id, status: 'pendente', empresa_id: user.empresa_id,
+              data_vencimento: dataComissao, data_prevista_pagamento: dataComissao
             });
           }
         }
@@ -157,7 +163,8 @@ export default function Contratos() {
           await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
             valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
-            contrato_id: novoContrato.id, status: 'pendente', empresa_id: user.empresa_id
+            contrato_id: novoContrato.id, status: 'pendente', empresa_id: user.empresa_id,
+            data_vencimento: dataComissao, data_prevista_pagamento: dataComissao
           });
         }
       }
