@@ -137,6 +137,7 @@ export default function Contratos() {
           if (existingComissao.length > 0) {
             await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, {
               valor: payload.comissao_calculada, descricao: descricaoComissao(payload.numero_contrato),
+              empreendimento_id: payload.empreendimento_id || existingComissao[0].empreendimento_id,
               data_vencimento: existingComissao[0].data_vencimento || dataComissao,
               data_prevista_pagamento: existingComissao[0].data_prevista_pagamento || dataComissao,
             });
