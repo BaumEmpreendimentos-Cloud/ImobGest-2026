@@ -2,9 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Receipt, FileText, Download, AlertTriangle, Building2, Loader2, Eye } from 'lucide-react';
+import { Receipt, FileText, Download, AlertTriangle, Building2, Loader2, Eye, X } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/format';
 import NotaXmlDialog from '@/components/notas/NotaXmlDialog';
+import SearchableSelect from '@/components/orcamento/SearchableSelect';
 
 export default function NotasFiscais() {
   const [loading, setLoading] = useState(true);
@@ -83,16 +84,30 @@ export default function NotasFiscais() {
           <h1 className="text-xl md:text-2xl font-bold text-[#1B3A5C]">Notas Fiscais e Créditos Tributários</h1>
           <p className="text-sm text-muted-foreground mt-1">Visualize as notas importadas e o controle de créditos de ICMS por projeto</p>
         </div>
-        <select
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 bg-white rounded-xl border border-slate-200 p-3">
+        <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+          <Building2 className="w-3.5 h-3.5 text-[#E07B39]" /> Filtrar por projeto
+        </span>
+        <SearchableSelect
           value={projetoSel}
-          onChange={(e) => setProjetoSel(e.target.value)}
-          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-ring max-w-[240px]"
-        >
-          <option value="all">Todos os projetos</option>
-          {empreendimentos.map((emp) => (
-            <option key={emp.id} value={emp.id}>{emp.nome}</option>
-          ))}
-        </select>
+          onValueChange={setProjetoSel}
+          options={[
+            { value: 'all', label: 'Todos os projetos' },
+            ...empreendimentos.map((emp) => ({ value: emp.id, label: emp.nome })),
+          ]}
+          placeholder="Projeto"
+          className="w-64"
+        />
+        {projetoSel !== 'all' && (
+          <Button variant="ghost" size="sm" className="text-slate-500" onClick={() => setProjetoSel('all')}>
+            <X className="w-4 h-4 mr-1" /> Limpar
+          </Button>
+        )}
+        <span className="text-xs text-slate-400 ml-auto">
+          {notasFiltradas.length} nota(s) encontrada(s)
+        </span>
       </div>
 
       {/* Resumo de créditos por projeto */}
