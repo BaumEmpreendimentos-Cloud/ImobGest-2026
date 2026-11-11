@@ -17,7 +17,7 @@ import { useAuth } from '@/lib/AuthContext';
 import PrintButton from '@/components/PrintButton';
 
 const emptyForm = {
-  numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '',
+  numero_contrato: '', unidade_id: '', empreendimento_id: '', comprador_id: '', corretor_id: '',
   proposta_id: '', valor_total: '', valor_entrada: '', num_parcelas: '',
   valor_parcela: '', num_parcelas_2: '', valor_parcela_2: '',
   data_inicio_parcelas: '', data_inicio_parcelas_2: '',
@@ -44,6 +44,7 @@ export default function Contratos() {
   const [unidades, setUnidades] = useState([]);
   const [empreendimentos, setEmpreendimentos] = useState([]);
   const [compradores, setCompradores] = useState([]);
+  const [corretores, setCorretores] = useState([]);
   const [parcelas, setParcelas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -56,18 +57,20 @@ export default function Contratos() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [conts, unis, emps, comps, parcs] = await Promise.all([
+      const [conts, unis, emps, comps, parcs, users] = await Promise.all([
         base44.entities.Contrato.list('-created_date', 200),
         base44.entities.Unidade.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Comprador.list('-created_date', 200),
         base44.entities.Parcela.list('-created_date', 500),
+        user?.empresa_id ? base44.entities.User.filter({ empresa_id: user.empresa_id }) : Promise.resolve([]),
       ]);
       setItems(conts);
       setUnidades(unis);
       setEmpreendimentos(emps);
       setCompradores(comps);
       setParcelas(parcs);
+      setCorretores(Array.isArray(users) ? users : []);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -109,6 +112,16 @@ export default function Contratos() {
       payload.comissao_calculada = form.comissao_tipo === 'valor'
         ? (Number(form.comissao_valor) || 0)
         : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
+      const corretor = corretores.find(u => u.id === form.corretor_id);
+      payload.corretor_nome = corretor?.full_name || '';
+      if (corretor && !(payload.comissao_calculada > 0)) {
+        alert('Informe o valor da comissão do corretor selecionado.');
+        setSaving(false);
+        return;
+      }
+      const descricaoComissao = (numero) => corretor?.full_name
+        ? `Comissão Corretor ${corretor.full_name} - Contrato ${numero}`
+        : `Comissão - Contrato ${numero}`;
       if (!user?.empresa_id) {
         alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
         setSaving(false);
@@ -119,10 +132,10 @@ export default function Contratos() {
         const existingComissao = await base44.entities.LancamentoFinanceiro.filter({ contrato_id: editing.id, categoria: 'vendas' });
         if (payload.comissao_calculada > 0) {
           if (existingComissao.length > 0) {
-            await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: `Comissão - Contrato ${payload.numero_contrato}` });
+            await base44.entities.LancamentoFinanceiro.update(existingComissao[0].id, { valor: payload.comissao_calculada, descricao: descricaoComissao(payload.numero_contrato) });
           } else {
             await base44.entities.LancamentoFinanceiro.create({
-              tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
+              tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
               valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
               contrato_id: editing.id, status: 'pendente', empresa_id: user.empresa_id
             });
@@ -140,7 +153,7 @@ export default function Contratos() {
         }
         if (payload.comissao_calculada > 0) {
           await base44.entities.LancamentoFinanceiro.create({
-            tipo: 'despesa', categoria: 'vendas', descricao: `Comissão - Contrato ${payload.numero_contrato}`,
+            tipo: 'despesa', categoria: 'vendas', descricao: descricaoComissao(payload.numero_contrato),
             valor: payload.comissao_calculada, empreendimento_id: payload.empreendimento_id,
             contrato_id: novoContrato.id, status: 'pendente', empresa_id: user.empresa_id
           });
@@ -306,6 +319,7 @@ export default function Contratos() {
                 <th className="text-left px-4 py-2">Contrato</th>
                 <th className="text-left px-4 py-2">Unidade</th>
                 <th className="text-left px-4 py-2">Comprador</th>
+                <th className="text-left px-4 py-2">Corretor</th>
                 <th className="text-right px-4 py-2">Valor Total</th>
                 <th className="text-right px-4 py-2">Parcelas</th>
                 <th className="text-left px-4 py-2">Assinatura</th>
@@ -319,6 +333,7 @@ export default function Contratos() {
                   <td className="px-4 py-2 font-medium text-slate-700">{c.numero_contrato}</td>
                   <td className="px-4 py-2 text-slate-500">{uniLabel(c.unidade_id)}</td>
                   <td className="px-4 py-2 text-slate-500">{compLabel(c.comprador_id)}</td>
+                  <td className="px-4 py-2 text-slate-500">{c.corretor_nome || '—'}</td>
                   <td className="px-4 py-2 text-right font-medium">{formatCurrency(c.valor_total)}</td>
                   <td className="px-4 py-2 text-right text-slate-500">{c.num_parcelas || '—'}</td>
                   <td className="px-4 py-2 text-slate-500">{formatDate(c.data_assinatura)}</td>
@@ -366,6 +381,7 @@ export default function Contratos() {
               <div className="text-sm text-slate-600 space-y-0.5">
                 <p><span className="text-slate-400">Unidade:</span> {uniLabel(c.unidade_id)}</p>
                 <p><span className="text-slate-400">Comprador:</span> {compLabel(c.comprador_id)}</p>
+                <p><span className="text-slate-400">Corretor:</span> {c.corretor_nome || '—'}</p>
                 <p><span className="text-slate-400">Valor:</span> <span className="font-medium">{formatCurrency(c.valor_total)}</span> · {c.num_parcelas || '—'}x</p>
                 <p><span className="text-slate-400">Assinatura:</span> {formatDate(c.data_assinatura)}</p>
               </div>
@@ -414,6 +430,18 @@ export default function Contratos() {
               <Select value={form.comprador_id} onValueChange={v => setForm(f => ({ ...f, comprador_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>{compradores.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Corretor da Venda</Label>
+              <Select value={form.corretor_id || 'nenhum'} onValueChange={v => setForm(f => ({ ...f, corretor_id: v === 'nenhum' ? '' : v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nenhum">Sem corretor</SelectItem>
+                  {[...corretores].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')).map(u => (
+                    <SelectItem key={u.id} value={u.id}>{u.full_name || u.email}</SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
             <div><Label>Valor Total *</Label><MoneyInput value={form.valor_total} onChange={v => setForm(f => ({ ...f, valor_total: v }))} /></div>
@@ -473,6 +501,7 @@ export default function Contratos() {
             </div>
             <div className="col-span-2 border-t border-slate-100 pt-3 mt-1">
               <Label className="mb-2 block">Comissão de Vendas</Label>
+              <p className="text-[11px] text-slate-400 mb-2">Ao salvar, a comissão é lançada como despesa pendente em Financeiro, para ser confirmada quando for paga ao corretor.</p>
               <div className="grid grid-cols-3 gap-3 items-end">
                 <div>
                   <Label className="text-xs text-slate-400">Tipo</Label>

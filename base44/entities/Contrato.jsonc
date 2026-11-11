@@ -22,6 +22,14 @@
       "type": "string",
       "title": "Comprador"
     },
+    "corretor_id": {
+      "type": "string",
+      "title": "Corretor"
+    },
+    "corretor_nome": {
+      "type": "string",
+      "title": "Nome do Corretor"
+    },
     "proposta_id": {
       "type": "string",
       "title": "Proposta de Origem"
