@@ -71,6 +71,7 @@ export default function FornecedorQuickDialog({ open, onOpenChange, onSaved, emp
                 <SelectItem value="fundacao">Fundação</SelectItem>
                 <SelectItem value="estrutura">Estrutura</SelectItem>
                 <SelectItem value="terraplenagem">Terraplenagem</SelectItem>
+                <SelectItem value="corretagem">Corretagem</SelectItem>
                 <SelectItem value="outros">Outros</SelectItem>
               </SelectContent>
             </Select>

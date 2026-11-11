@@ -70,9 +70,8 @@ export default function Contratos() {
       setCompradores(comps);
       setParcelas(parcs);
       try {
-        const resp = await base44.functions.invoke('listar-usuarios-empresa', {});
-        const lista = resp?.data?.users || [];
-        setCorretores(user?.empresa_id ? lista.filter(u => u.empresa_id === user.empresa_id) : lista);
+        const forns = await base44.entities.Fornecedor.filter({ categoria_servico: 'corretagem' });
+        setCorretores(forns);
       } catch (e) { console.error('Erro ao carregar corretores:', e); }
     } catch (e) { console.error(e); }
     setLoading(false);
@@ -116,14 +115,14 @@ export default function Contratos() {
         ? (Number(form.comissao_valor) || 0)
         : (Number(form.comissao_percentual) || 0) * (Number(form.valor_total) || 0) / 100;
       const corretor = corretores.find(u => u.id === form.corretor_id);
-      payload.corretor_nome = corretor?.full_name || '';
+      payload.corretor_nome = corretor?.nome || '';
       if (corretor && !(payload.comissao_calculada > 0)) {
         alert('Informe o valor da comissão do corretor selecionado.');
         setSaving(false);
         return;
       }
-      const descricaoComissao = (numero) => corretor?.full_name
-        ? `Comissão Corretor ${corretor.full_name} - Contrato ${numero}`
+      const descricaoComissao = (numero) => corretor?.nome
+        ? `Comissão Corretor ${corretor.nome} - Contrato ${numero}`
         : `Comissão - Contrato ${numero}`;
       if (!user?.empresa_id) {
         alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
@@ -441,8 +440,8 @@ export default function Contratos() {
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="nenhum">Sem corretor</SelectItem>
-                  {[...corretores].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')).map(u => (
-                    <SelectItem key={u.id} value={u.id}>{u.full_name || u.email}</SelectItem>
+                  {[...corretores].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(u => (
+                    <SelectItem key={u.id} value={u.id}>{u.nome || u.email}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

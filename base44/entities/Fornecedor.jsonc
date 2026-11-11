@@ -33,6 +33,7 @@
         "fundacao",
         "estrutura",
         "terraplenagem",
+        "corretagem",
         "outros"
       ],
       "default": "construcao",

@@ -20,6 +20,7 @@ const CATEGORIAS = {
   fundacao: ['fundacao', 'fundacoes'],
   estrutura: ['estrutura'],
   terraplenagem: ['terraplenagem', 'terraplen', 'movimentacao_terra'],
+  corretagem: ['corretagem', 'corretor', 'imobiliaria'],
   outros: ['outros', 'outro'],
 };
 
@@ -76,7 +77,7 @@ export function validateRow(fieldRow, lookups) {
   }
 
   const cat = mapCategoria(fieldRow.categoria_servico);
-  if (cat === undefined) errors.push('Categoria inválida (use: Construção, Acabamento, Elétrica, Hidráulica, Fundação, Estrutura, Terraplenagem, Outros).');
+  if (cat === undefined) errors.push('Categoria inválida (use: Construção, Acabamento, Elétrica, Hidráulica, Fundação, Estrutura, Terraplenagem, Corretagem, Outros).');
   else data.categoria_servico = cat;
 
   if (fieldRow.telefone) data.telefone = String(fieldRow.telefone).trim();
