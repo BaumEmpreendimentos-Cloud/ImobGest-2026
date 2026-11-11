@@ -57,20 +57,23 @@ export default function Contratos() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [conts, unis, emps, comps, parcs, users] = await Promise.all([
+      const [conts, unis, emps, comps, parcs] = await Promise.all([
         base44.entities.Contrato.list('-created_date', 200),
         base44.entities.Unidade.list('-created_date', 500),
         base44.entities.Empreendimento.list('-created_date', 100),
         base44.entities.Comprador.list('-created_date', 200),
         base44.entities.Parcela.list('-created_date', 500),
-        user?.empresa_id ? base44.entities.User.filter({ empresa_id: user.empresa_id }) : Promise.resolve([]),
       ]);
       setItems(conts);
       setUnidades(unis);
       setEmpreendimentos(emps);
       setCompradores(comps);
       setParcelas(parcs);
-      setCorretores(Array.isArray(users) ? users : []);
+      try {
+        const resp = await base44.functions.invoke('listar-usuarios-empresa', {});
+        const lista = resp?.data?.users || [];
+        setCorretores(user?.empresa_id ? lista.filter(u => u.empresa_id === user.empresa_id) : lista);
+      } catch (e) { console.error('Erro ao carregar corretores:', e); }
     } catch (e) { console.error(e); }
     setLoading(false);
   };
