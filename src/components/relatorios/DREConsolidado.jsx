@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Building2, TrendingUp, TrendingDown, Wallet, HardHat, Briefcase, PieChart, ArrowUpRight } from 'lucide-react';
 import { formatCurrency, formatPercent, statusLabels } from '@/lib/format';
 import EvolucaoProjetoTable from '@/components/relatorios/EvolucaoProjetoTable';
+import { calcularRoe } from '@/lib/roe';
 
 export default function DREConsolidado({ empreendimentos, lancamentos, contratos, parcelas, unidades, itensNota, fornecedores, fasesObra, detalhamentos }) {
   const [expanded, setExpanded] = useState({});
@@ -101,6 +102,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const totalDespesasPagas = pagoDespesas + valorTerreno;
     const saldoCaixa = recebido - totalDespesasPagas;
 
+    // ROE: lucro líquido sobre o maior caixa utilizado no projeto + valor do terreno
+    const roe = calcularRoe({ empreendimento: emp, lancamentos, parcelas, lucroLiquido });
+
     return {
       vgvVendido, vgvVender, vgvTotal, recebido, aReceber,
       valorTerreno,
@@ -112,7 +116,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
       lucroLiquido, margemLiquida,
       lucroPrevisto, margemPrevista,
-      pagoDespesas, totalDespesasPagas, saldoCaixa,
+      pagoDespesas, totalDespesasPagas, saldoCaixa, roe,
       numUnidades: empUnids.length,
       numVendidas: empUnids.filter(u => u.status === 'vendido').length,
     };
@@ -260,6 +264,15 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                       <DRELine label="A Receber (Contratos)" value={dre.aReceber} />
                       <DRELine label="Despesas Pagas (+ Terreno)" value={dre.totalDespesasPagas} expense />
                       <DRELine label="Saldo de Caixa" value={dre.saldoCaixa} bold />
+                      <div className="flex items-center justify-between py-1.5 border-t border-slate-100 mt-0.5">
+                        <span className="text-sm font-semibold text-slate-700">ROE</span>
+                        <span className={`text-sm font-bold tabular-nums ${dre.roe.roe == null ? 'text-slate-400' : dre.roe.roe >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          {dre.roe.roe == null ? '—' : formatPercent(dre.roe.roe)}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 text-right">
+                        Capital empregado {formatCurrency(dre.roe.capitalEmpregado)} (maior caixa usado {formatCurrency(dre.roe.maiorCaixaUtilizado)} + terreno {formatCurrency(dre.roe.valorTerreno)})
+                      </p>
                     </div>
                   </div>
                 </div>
