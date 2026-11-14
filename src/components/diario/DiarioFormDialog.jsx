@@ -32,10 +32,9 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
   }, [open, anotacao]);
 
   const dataFixa = anotacao?.data || hoje();
-  // Insumos da etapa selecionada (mantém o insumo atual na lista)
-  const insumosDisponiveis = form.fase_obra_id
-    ? detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id || d.id === form.detalhamento_id)
-    : detalhamentos;
+  // A etapa da obra é definida pelo insumo selecionado (não editável)
+  const insumoSelecionado = detalhamentos.find(d => d.id === form.detalhamento_id);
+  const faseVinculada = fasesObra.find(f => f.id === (insumoSelecionado?.fase_obra_id || form.fase_obra_id));
 
   const sincronizarEvento = async (atual) => {
     if (!form.notificar) {
@@ -152,27 +151,26 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
             />
           </div>
           <div>
-            <Label>Etapa da Obra</Label>
-            <SearchableSelect
-              value={form.fase_obra_id || 'none'}
-              onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v }))}
-              options={[{ value: 'none', label: '—' }, ...fasesObra.map(fa => ({ value: fa.id, label: `${fa.codigo} - ${fa.nome}` }))]}
-              placeholder="Selecionar..."
-              skipTab
-            />
-          </div>
-          <div>
             <Label>Insumo</Label>
             <SearchableSelect
               value={form.detalhamento_id || 'none'}
               onValueChange={v => {
                 const detId = v === 'none' ? '' : v;
                 const det = detalhamentos.find(d => d.id === detId);
-                setForm(f => ({ ...f, detalhamento_id: detId, fase_obra_id: det?.fase_obra_id || f.fase_obra_id }));
+                setForm(f => ({ ...f, detalhamento_id: detId, fase_obra_id: det?.fase_obra_id || '' }));
               }}
-              options={[{ value: 'none', label: '—' }, ...insumosDisponiveis.map(d => ({ value: d.id, label: d.nome }))]}
+              options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
               placeholder="Selecionar..."
               skipTab
+            />
+          </div>
+          <div>
+            <Label>Etapa da Obra</Label>
+            <Input
+              value={faseVinculada ? `${faseVinculada.codigo} - ${faseVinculada.nome}` : ''}
+              placeholder="Definida pelo insumo"
+              disabled
+              className="bg-slate-50 text-slate-600"
             />
           </div>
           <div className="col-span-2">
