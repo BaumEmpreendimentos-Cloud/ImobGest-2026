@@ -245,6 +245,8 @@ export default function ImportarNotas({ embedded, onClose, onImported }) {
           const venc = new Date(baseDate);
           venc.setMonth(venc.getMonth() + i);
           const descricao = descBase;
+          // Data de pagamento informada = parcela já quitada (não entra como pendente na Agenda)
+          const pago = !!dataPagamento && i === 0;
 
           const lancamento = await base44.entities.LancamentoFinanceiro.create({
             tipo: 'despesa',
@@ -254,13 +256,13 @@ export default function ImportarNotas({ embedded, onClose, onImported }) {
             descricao,
             valor: valorParcela,
             data_vencimento: venc.toISOString().split('T')[0],
-            data_pagamento: dataPagamento || undefined,
+            data_pagamento: pago ? dataPagamento : undefined,
             forma_pagamento: formaPagamento || undefined,
             condicao_pagamento: isParcelado ? 'parcelado' : 'a_vista',
             parcela_numero: i + 1,
             parcela_total: numParc,
             numero_nota: nfLabel,
-            status: 'pendente',
+            status: pago ? 'pago' : 'pendente',
             fornecedor_id: forn.id || undefined,
             valor_credito_icms: i === 0 ? valorCreditoICMS : 0,
             xml_file_uri: i === 0 ? xmlFileUri || undefined : undefined,
