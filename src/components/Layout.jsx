@@ -12,7 +12,7 @@ import {
   LayoutDashboard, Building2, Boxes, FileText, ScrollText,
   Receipt, Users, HardHat, Wallet, TrendingUp, Calendar,
   BarChart3, LineChart, Upload, Menu, ChevronRight, ChevronLeft, FileUp, Layers, Landmark, Package, Calculator, FolderOpen,
-  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare, PieChart, Share2
+  Building, UserCog, LogOut, ShieldAlert, Trash2, Crown, CreditCard, MessageSquare, PieChart, Share2, BookOpen
 } from 'lucide-react';
 import NotificacaoBadge from './comunicacao/NotificacaoBadge';
 import AlertasAgendaBadge from './agenda/AlertasAgendaBadge';
@@ -27,6 +27,7 @@ const navGroups = [
       { label: 'Estoque', path: '/estoque', icon: Boxes },
       { label: 'Orçamentos', path: '/orcamento-projeto', icon: Calculator },
       { label: 'Comunicação', path: '/comunicacao', icon: MessageSquare },
+      { label: 'Diário de Obra', path: '/diario', icon: BookOpen },
     ]
   },
   {

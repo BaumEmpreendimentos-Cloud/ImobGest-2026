@@ -24,6 +24,7 @@ import GestaoCapital from './pages/GestaoCapital';
 import GestaoPatrimonial from './pages/GestaoPatrimonial';
 import Indices from './pages/Indices';
 import Agenda from './pages/Agenda';
+import Diario from './pages/Diario';
 import Canais from './pages/Canais';
 import Relatorios from './pages/Relatorios';
 import CustosMateriaisFornecedor from './pages/CustosMateriaisFornecedor';
@@ -127,6 +128,7 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-patrimonial" element={<GestaoPatrimonial />} />
         <Route path="/indices" element={<Indices />} />
         <Route path="/agenda" element={<Agenda />} />
+        <Route path="/diario" element={<Diario />} />
         <Route path="/canais" element={<Canais />} />
         <Route path="/relatorios" element={<Navigate to="/dashboard" replace />} />
         <Route path="/custos-materiais/:empreendimentoId" element={<CustosMateriaisFornecedor />} />

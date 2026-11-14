@@ -9,7 +9,7 @@ const TODAS_AS_PAGINAS = [
   '/fases-obra', '/orcamento-projeto', '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/controles-auxiliares/:empreendimentoId',
   '/fornecedores', '/importar-fornecedores', '/indices', '/agenda', '/canais',
   '/empresas', '/usuarios', '/limpeza-dados', '/assinatura',
-  '/gestao-assinaturas', '/completar-cadastro', '/materiais', '/comunicacao', '/arquivos-projeto'
+  '/gestao-assinaturas', '/completar-cadastro', '/materiais', '/comunicacao', '/arquivos-projeto', '/diario'
 ];
 
 // gestor (admin da empresa): tudo, exceto gestão de Empresas (reservado ao suporte)
@@ -20,7 +20,7 @@ const PAGES_USUARIO = [
   '/propostas', '/contratos', '/contratos/:id/extrato', '/parcelas',
   '/compradores', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/importar-notas', '/fases-obra',
   '/relatorios', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId',
-  '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/indices', '/agenda', '/materiais', '/comunicacao', '/arquivos-projeto'
+  '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/indices', '/agenda', '/materiais', '/comunicacao', '/arquivos-projeto', '/diario'
 ];
 
 // corretor: núcleo comercial
@@ -31,7 +31,7 @@ const PAGES_CORRETOR = [
 const PAGES_FINANCEIRO = [
   '/', '/dashboard', '/financeiro', '/fluxo-caixa', '/importar-lancamentos', '/parcelas', '/indices', '/relatorios',
   '/fornecedores', '/importar-fornecedores', '/importacoes', '/notas-fiscais', '/agenda',
-  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId', '/materiais', '/estoque-materiais', '/comunicacao', '/arquivos-projeto'
+  '/contratos', '/contratos/:id/extrato', '/compradores', '/custos-materiais/:empreendimentoId', '/relatorio-custos', '/orcamento-projeto', '/controles-auxiliares/:empreendimentoId', '/materiais', '/estoque-materiais', '/comunicacao', '/arquivos-projeto', '/diario'
 ];
 
 export const ACESSO_BASE = {
@@ -89,7 +89,8 @@ export const PAGINAS_DISPONIVEIS = [
   { path: '/assinatura', label: 'Assinatura' },
   { path: '/comunicacao', label: 'Comunicação' },
   { path: '/controles-auxiliares/:empreendimentoId', label: 'Controles Auxiliares' },
-  { path: '/arquivos-projeto', label: 'Arquivos dos Projetos' }
+  { path: '/arquivos-projeto', label: 'Arquivos dos Projetos' },
+  { path: '/diario', label: 'Diário de Obra' }
 ];
 
 export function getBasePaths(role) {
