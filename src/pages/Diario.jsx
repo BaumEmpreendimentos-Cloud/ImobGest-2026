@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { getEmpresaId } from '@/lib/empresaContext';
 import DiarioFormDialog from '@/components/diario/DiarioFormDialog';
 import DiarioEntry from '@/components/diario/DiarioEntry';
+import ReagendarLembreteDialog from '@/components/diario/ReagendarLembreteDialog';
 
 export default function Diario() {
   const { user } = useAuth();
@@ -19,6 +20,7 @@ export default function Diario() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [reagendarItem, setReagendarItem] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -50,6 +52,7 @@ export default function Diario() {
     setAnotacoes(prev => prev.filter(a => a.id !== anotacao.id));
     try {
       await base44.entities.DiarioObra.delete(anotacao.id);
+      if (anotacao.evento_id) await base44.entities.Evento.delete(anotacao.evento_id);
     } catch (e) {
       setAnotacoes(anterior);
       alert('Erro ao excluir anotação.');
@@ -118,7 +121,7 @@ export default function Diario() {
                 </div>
               )}
               {grupo.items.map(anotacao => (
-                <DiarioEntry key={anotacao.id} anotacao={anotacao} onEdit={openEdit} onDelete={handleDelete} />
+                <DiarioEntry key={anotacao.id} anotacao={anotacao} onEdit={openEdit} onDelete={handleDelete} onReagendar={setReagendarItem} />
               ))}
             </div>
           ))}
@@ -135,6 +138,14 @@ export default function Diario() {
         fasesObra={fasesObra}
         empresaId={user?.empresa_id || getEmpresaId()}
         autorNome={user?.full_name || user?.email}
+        userId={user?.id}
+        onSaved={loadData}
+      />
+
+      <ReagendarLembreteDialog
+        open={!!reagendarItem}
+        onOpenChange={(v) => { if (!v) setReagendarItem(null); }}
+        anotacao={reagendarItem}
         onSaved={loadData}
       />
     </div>

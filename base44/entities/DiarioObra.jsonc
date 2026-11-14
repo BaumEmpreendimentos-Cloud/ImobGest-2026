@@ -47,6 +47,20 @@
       "type": "string",
       "title": "Nome do Fornecedor"
     },
+    "notificar": {
+      "type": "boolean",
+      "default": false,
+      "title": "Notificar em Data Futura"
+    },
+    "data_notificacao": {
+      "type": "string",
+      "format": "date",
+      "title": "Data da Notifica\u00e7\u00e3o"
+    },
+    "evento_id": {
+      "type": "string",
+      "title": "Compromisso na Agenda"
+    },
     "autor_nome": {
       "type": "string",
       "title": "Autor"

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { CheckCircle2, CalendarClock } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { toLocalInput, toDateInput } from '@/lib/voiceAgenda';
+import { sincronizarDiarioPeloEvento } from '@/lib/lembreteDiario';
 
 export default function ResolverEventoDialog({ open, onOpenChange, item, user, onResolved }) {
   const [novoData, setNovoData] = useState('');
@@ -59,13 +60,17 @@ export default function ResolverEventoDialog({ open, onOpenChange, item, user, o
       } else if (item.source === 'parcela') {
         await base44.entities.Parcela.update(item.raw.id, { data_vencimento: novoData });
       } else {
+        const novaDataHora = new Date(novoData).toISOString();
         await base44.entities.Evento.update(item.raw.id, {
-          data_hora: new Date(novoData).toISOString(),
+          data_hora: novaDataHora,
           reagendado_de: item.raw.data_hora || null,
           resolucao: 'reagendado',
           data_resolucao: new Date().toISOString(),
           resolvido_por: user?.full_name || user?.email || '',
         });
+        if (item.raw.diario_id) {
+          await sincronizarDiarioPeloEvento({ diario_id: item.raw.diario_id, data_hora: novaDataHora });
+        }
       }
       onOpenChange(false);
       onResolved();

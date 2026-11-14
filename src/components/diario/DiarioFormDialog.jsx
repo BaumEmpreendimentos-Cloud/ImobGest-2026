@@ -5,17 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import SearchableSelect from '@/components/orcamento/SearchableSelect';
 import { formatDate } from '@/lib/format';
+import { hoje, amanha, criarLembrete, tituloLembrete } from '@/lib/lembreteDiario';
 
-const hoje = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const emptyForm = { comentario: '', empreendimento_id: '', fase_obra_id: '', detalhamento_id: '', fornecedor_id: '', notificar: false, data_notificacao: '' };
 
-const emptyForm = { comentario: '', empreendimento_id: '', fase_obra_id: '', detalhamento_id: '', fornecedor_id: '' };
-
-export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreendimentos, fornecedores, detalhamentos, fasesObra, empresaId, autorNome, onSaved }) {
+export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreendimentos, fornecedores, detalhamentos, fasesObra, empresaId, autorNome, userId, onSaved }) {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
@@ -28,6 +25,8 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
         fase_obra_id: anotacao.fase_obra_id || '',
         detalhamento_id: anotacao.detalhamento_id || '',
         fornecedor_id: anotacao.fornecedor_id || '',
+        notificar: !!anotacao.notificar,
+        data_notificacao: anotacao.data_notificacao || '',
       }
       : emptyForm);
   }, [open, anotacao]);
@@ -38,10 +37,49 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
     ? detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id || d.id === form.detalhamento_id)
     : detalhamentos;
 
+  const sincronizarEvento = async (atual) => {
+    if (!form.notificar) {
+      if (atual.evento_id) {
+        await base44.entities.Evento.delete(atual.evento_id);
+        await base44.entities.DiarioObra.update(atual.id, { evento_id: '' });
+      }
+      return;
+    }
+    if (atual.evento_id) {
+      await base44.entities.Evento.update(atual.evento_id, {
+        data_hora: new Date(`${form.data_notificacao}T09:00:00`).toISOString(),
+        titulo: tituloLembrete(form.comentario),
+        descricao: form.comentario || '',
+        empreendimento_id: form.empreendimento_id || '',
+      });
+    } else {
+      const evento = await criarLembrete({
+        diarioId: atual.id,
+        data: form.data_notificacao,
+        comentario: form.comentario,
+        empreendimentoId: form.empreendimento_id,
+        empresaId,
+        userId,
+        userName: autorNome,
+      });
+      await base44.entities.DiarioObra.update(atual.id, { evento_id: evento.id });
+    }
+  };
+
   const handleSave = async () => {
     if (!empresaId) {
       alert('Seu usuário não está vinculado a uma empresa. Solicite ao gestor o vínculo antes de cadastrar.');
       return;
+    }
+    if (form.notificar) {
+      if (!form.data_notificacao) {
+        alert('Informe a data da notificação.');
+        return;
+      }
+      if (form.data_notificacao < amanha()) {
+        alert('A data da notificação deve ser futura.');
+        return;
+      }
     }
     const det = detalhamentos.find(d => d.id === form.detalhamento_id);
     const fase = fasesObra.find(f => f.id === form.fase_obra_id);
@@ -57,18 +95,33 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
       fase_obra_nome: fase ? `${fase.codigo} - ${fase.nome}` : '',
       fornecedor_id: fornecedor?.id || '',
       fornecedor_nome: fornecedor?.nome || '',
+      notificar: !!form.notificar,
+      data_notificacao: form.notificar ? form.data_notificacao : '',
     };
     setSaving(true);
     try {
       if (anotacao) {
         await base44.entities.DiarioObra.update(anotacao.id, atualizacao);
+        await sincronizarEvento(anotacao);
       } else {
-        await base44.entities.DiarioObra.create({
+        const criada = await base44.entities.DiarioObra.create({
           ...atualizacao,
           empresa_id: empresaId,
           data: hoje(),
           autor_nome: autorNome || '',
         });
+        if (form.notificar) {
+          const evento = await criarLembrete({
+            diarioId: criada.id,
+            data: form.data_notificacao,
+            comentario: form.comentario,
+            empreendimentoId: form.empreendimento_id,
+            empresaId,
+            userId,
+            userName: autorNome,
+          });
+          await base44.entities.DiarioObra.update(criada.id, { evento_id: evento.id });
+        }
       }
       onOpenChange(false);
       if (onSaved) onSaved();
@@ -134,7 +187,28 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
           </div>
           <div className="col-span-2">
             <Label>Comentário</Label>
-            <Textarea rows={6} value={form.comentario} onChange={e => setForm(f => ({ ...f, comentario: e.target.value }))} placeholder="Descreva a anotação do dia..." />
+            <Textarea rows={5} value={form.comentario} onChange={e => setForm(f => ({ ...f, comentario: e.target.value }))} placeholder="Descreva a anotação do dia..." />
+          </div>
+          <div className="col-span-2 border border-slate-200 rounded-lg p-3 space-y-3">
+            <label className="flex items-center gap-2 text-sm text-slate-700 no-select cursor-pointer">
+              <Checkbox
+                checked={form.notificar}
+                onCheckedChange={v => setForm(f => ({ ...f, notificar: !!v, data_notificacao: v ? f.data_notificacao : '' }))}
+              />
+              <span>Notificar em data futura (cria compromisso na Agenda)</span>
+            </label>
+            {form.notificar && (
+              <div>
+                <Label className="text-xs text-slate-500">Data da notificação</Label>
+                <Input
+                  type="date"
+                  min={amanha()}
+                  value={form.data_notificacao}
+                  onChange={e => setForm(f => ({ ...f, data_notificacao: e.target.value }))}
+                />
+                <p className="text-[11px] text-slate-400 mt-1">O compromisso é criado na Agenda e o reagendamento fica sincronizado nos dois lados.</p>
+              </div>
+            )}
           </div>
         </div>
         <DialogFooter>

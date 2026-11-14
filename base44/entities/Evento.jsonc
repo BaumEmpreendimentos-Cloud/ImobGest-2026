@@ -45,6 +45,10 @@
       "type": "string",
       "title": "Fornecedor"
     },
+    "diario_id": {
+      "type": "string",
+      "title": "Anota\u00e7\u00e3o do Di\u00e1rio de Obra"
+    },
     "status": {
       "type": "string",
       "enum": [

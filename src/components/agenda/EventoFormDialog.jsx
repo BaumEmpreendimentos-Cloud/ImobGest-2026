@@ -10,6 +10,7 @@ import VoiceCaptureButton from './VoiceCaptureButton';
 import { parseVoiceAgenda, toLocalInput } from '@/lib/voiceAgenda';
 import { gerarDatasRecorrencia, FREQUENCIAS_RECORRENCIA } from '@/lib/recorrenciaAgenda';
 import { getEmpresaId } from '@/lib/empresaContext';
+import { sincronizarDiarioPeloEvento } from '@/lib/lembreteDiario';
 
 const emptyForm = {
   titulo: '', descricao: '', tipo: 'outro', data_hora: '',
@@ -98,6 +99,9 @@ export default function EventoFormDialog({ open, onOpenChange, evento, empreendi
       }
       if (evento?.id) {
         await base44.entities.Evento.update(evento.id, payload);
+        if (evento.diario_id) {
+          await sincronizarDiarioPeloEvento({ diario_id: evento.diario_id, data_hora: payload.data_hora });
+        }
       } else {
         const criado = await base44.entities.Evento.create({ ...payload, recorrencia_origem_id: '' });
         const extras = gerarDatasRecorrencia({

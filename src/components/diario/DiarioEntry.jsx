@@ -1,9 +1,9 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Package, HardHat, Building2, User } from 'lucide-react';
+import { Pencil, Trash2, Package, HardHat, Building2, User, CalendarClock } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 
-export default function DiarioEntry({ anotacao, onEdit, onDelete }) {
+export default function DiarioEntry({ anotacao, onEdit, onDelete, onReagendar }) {
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-4">
       <div className="flex items-start justify-between gap-3">
@@ -36,11 +36,19 @@ export default function DiarioEntry({ anotacao, onEdit, onDelete }) {
           <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
             {anotacao.comentario || <span className="text-slate-300">Sem comentário</span>}
           </p>
-          {anotacao.autor_nome && (
-            <p className="flex items-center gap-1 text-[11px] text-slate-400 mt-2">
-              <User className="w-3 h-3" /> {anotacao.autor_nome}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-3 mt-2">
+            {anotacao.autor_nome && (
+              <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                <User className="w-3 h-3" /> {anotacao.autor_nome}
+              </p>
+            )}
+            {anotacao.notificar && anotacao.data_notificacao && (
+              <span className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">
+                <CalendarClock className="w-3 h-3" /> Lembrete: {formatDate(anotacao.data_notificacao)}
+                <button onClick={() => onReagendar(anotacao)} className="ml-1 text-[#E07B39] hover:underline no-select">Reagendar</button>
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex gap-1 flex-shrink-0">
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEdit(anotacao)} title="Editar">
