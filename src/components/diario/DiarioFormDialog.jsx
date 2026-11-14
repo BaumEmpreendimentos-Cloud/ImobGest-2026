@@ -13,7 +13,7 @@ const hoje = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const emptyForm = { comentario: '', empreendimento_id: '', detalhamento_id: '', fornecedor_id: '' };
+const emptyForm = { comentario: '', empreendimento_id: '', fase_obra_id: '', detalhamento_id: '', fornecedor_id: '' };
 
 export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreendimentos, fornecedores, detalhamentos, fasesObra, empresaId, autorNome, onSaved }) {
   const [form, setForm] = useState(emptyForm);
@@ -25,6 +25,7 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
       ? {
         comentario: anotacao.comentario || '',
         empreendimento_id: anotacao.empreendimento_id || '',
+        fase_obra_id: anotacao.fase_obra_id || '',
         detalhamento_id: anotacao.detalhamento_id || '',
         fornecedor_id: anotacao.fornecedor_id || '',
       }
@@ -32,6 +33,10 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
   }, [open, anotacao]);
 
   const dataFixa = anotacao?.data || hoje();
+  // Insumos da etapa selecionada (mantém o insumo atual na lista)
+  const insumosDisponiveis = form.fase_obra_id
+    ? detalhamentos.filter(d => d.fase_obra_id === form.fase_obra_id || d.id === form.detalhamento_id)
+    : detalhamentos;
 
   const handleSave = async () => {
     if (!empresaId) {
@@ -39,7 +44,7 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
       return;
     }
     const det = detalhamentos.find(d => d.id === form.detalhamento_id);
-    const fase = det ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
+    const fase = fasesObra.find(f => f.id === form.fase_obra_id);
     const empreendimento = empreendimentos.find(e => e.id === form.empreendimento_id);
     const fornecedor = fornecedores.find(f => f.id === form.fornecedor_id);
     const atualizacao = {
@@ -94,16 +99,30 @@ export default function DiarioFormDialog({ open, onOpenChange, anotacao, empreen
             />
           </div>
           <div>
-            <Label>Insumo</Label>
+            <Label>Etapa da Obra</Label>
             <SearchableSelect
-              value={form.detalhamento_id || 'none'}
-              onValueChange={v => setForm(f => ({ ...f, detalhamento_id: v === 'none' ? '' : v }))}
-              options={[{ value: 'none', label: '—' }, ...detalhamentos.map(d => ({ value: d.id, label: d.nome }))]}
+              value={form.fase_obra_id || 'none'}
+              onValueChange={v => setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v }))}
+              options={[{ value: 'none', label: '—' }, ...fasesObra.map(fa => ({ value: fa.id, label: `${fa.codigo} - ${fa.nome}` }))]}
               placeholder="Selecionar..."
               skipTab
             />
           </div>
           <div>
+            <Label>Insumo</Label>
+            <SearchableSelect
+              value={form.detalhamento_id || 'none'}
+              onValueChange={v => {
+                const detId = v === 'none' ? '' : v;
+                const det = detalhamentos.find(d => d.id === detId);
+                setForm(f => ({ ...f, detalhamento_id: detId, fase_obra_id: det?.fase_obra_id || f.fase_obra_id }));
+              }}
+              options={[{ value: 'none', label: '—' }, ...insumosDisponiveis.map(d => ({ value: d.id, label: d.nome }))]}
+              placeholder="Selecionar..."
+              skipTab
+            />
+          </div>
+          <div className="col-span-2">
             <Label>Fornecedor</Label>
             <SearchableSelect
               value={form.fornecedor_id || 'none'}
