@@ -104,8 +104,9 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
     const totalDespesasPagas = pagoDespesas + valorTerreno;
     const saldoCaixa = recebido - totalDespesasPagas;
 
-    // ROE: lucro líquido sobre o maior caixa utilizado no projeto + valor do terreno
-    const roe = calcularRoe({ empreendimento: emp, lancamentos, parcelas, lucroLiquido });
+    // ROE: resultado do projeto (recebido + a receber) sobre o maior caixa utilizado + valor do terreno
+    const lucroRoe = recebido + aReceber - pagoDespesas - valorTerreno;
+    const roe = calcularRoe({ empreendimento: emp, lancamentos, parcelas, lucroLiquido: lucroRoe });
     // TIR (a.a.) do fluxo de caixa mensal do projeto, com o terreno como saída no mês de aquisição
     const tir = calcularTir({ empreendimento: emp, lancamentos, parcelas });
 
@@ -118,7 +119,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
       lucroBruto, margemBruta,
       comissaoPrevista, impostoPrevisto, vgvLiquido,
       despAdm, despMarketing, despImpostos, despVendas, despOutros, totalDespOper,
-      lucroLiquido, margemLiquida,
+      lucroLiquido, lucroRoe, margemLiquida,
       lucroPrevisto, margemPrevista,
       pagoDespesas, totalDespesasPagas, saldoCaixa, roe, tir,
       numUnidades: empUnids.length,
@@ -275,7 +276,7 @@ export default function DREConsolidado({ empreendimentos, lancamentos, contratos
                         </span>
                       </div>
                       <p className="text-[10px] text-slate-400 text-right">
-                        Capital empregado {formatCurrency(dre.roe.capitalEmpregado)} (maior caixa usado {formatCurrency(dre.roe.maiorCaixaUtilizado)} + terreno {formatCurrency(dre.roe.valorTerreno)})
+                        Resultado {formatCurrency(dre.lucroRoe)} (recebido + a receber) sobre capital empregado {formatCurrency(dre.roe.capitalEmpregado)} (maior caixa usado {formatCurrency(dre.roe.maiorCaixaUtilizado)} + terreno {formatCurrency(dre.roe.valorTerreno)})
                       </p>
                       <div className="flex items-center justify-between py-1.5 border-t border-slate-100 mt-0.5">
                         <span className="text-sm font-semibold text-slate-700">TIR (a.a.)</span>
