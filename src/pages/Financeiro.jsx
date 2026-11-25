@@ -16,6 +16,7 @@ import DetalhamentoQuickDialog from '@/components/fases/DetalhamentoQuickDialog'
 import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog';
 import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
 import ImportarNotasDialog from '@/components/financeiro/ImportarNotasDialog';
+import ItensLancamentoSection, { somaItens } from '@/components/financeiro/ItensLancamentoSection';
 import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -59,7 +60,7 @@ const emptyForm = {
   recorrente: false, frequencia_recorrencia: 'mensal', recorrencia_fim: '',
   status: 'pendente', fornecedor_id: '', comprador_id: '', contrato_id: '',
   condicao_pagamento: 'a_vista', num_parcelas: '1', fase_obra_id: '', detalhamento_id: '',
-  empresa_explicit: '', quantidade: '', valor_unitario: ''
+  empresa_explicit: '', quantidade: '', valor_unitario: '', numero_nota: ''
 };
 
 export default function Financeiro() {
@@ -81,6 +82,7 @@ export default function Financeiro() {
   const [detDialogOpen, setDetDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [itensExtra, setItensExtra] = useState([]);
   const [filterTipo, setFilterTipo] = useState('all');
   const [filterEmp, setFilterEmp] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -153,14 +155,22 @@ export default function Financeiro() {
   useEffect(() => { setFilterForn('all'); }, [filterTipo]);
   useEffect(() => { setFilterForn('all'); }, [filterStatus]);
 
-  const openCreate = (preEmpreendimentoId) => { setForm({ ...emptyForm, data_vencimento: preEmpreendimentoId || '', data_vencimento: new Date().toISOString().split('T')[0] }); setEditing(null); setDialogOpen(true); };
+  const openCreate = (preEmpreendimentoId) => { setForm({ ...emptyForm, data_vencimento: preEmpreendimentoId || '', data_vencimento: new Date().toISOString().split('T')[0] }); setItensExtra([]); setEditing(null); setDialogOpen(true); };
   const openEdit = (item) => {
-    setForm({ ...emptyForm, ...item, valor: item.valor || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '', empresa_explicit: item.empresa_id || '' });
-    setEditing(item); setDialogOpen(true);
+    setForm({ ...emptyForm, ...item, valor: item.valor || '', numero_nota: item.numero_nota || '', data_vencimento: item.data_vencimento?.split('T')[0] || '', data_pagamento: item.data_pagamento?.split('T')[0] || '', data_prevista_pagamento: item.data_prevista_pagamento?.split('T')[0] || '', conta_origem: item.conta_origem || 'caixa', recorrente: !!item.recorrente, frequencia_recorrencia: item.frequencia_recorrencia || 'mensal', recorrencia_fim: item.recorrencia_fim?.split('T')[0] || '', num_parcelas: String(item.parcela_total || '1'), detalhamento_id: item.detalhamento_id || '', empresa_explicit: item.empresa_id || '' });
+    setItensExtra([]); setEditing(item); setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    const valor = Number(form.valor) || 0;
+    // Soma dos itens quando o lançamento manual tem vários insumos
+    const totalPrincipal = (form.detalhamento_id && Number(form.quantidade) && Number(form.valor_unitario))
+      ? Math.round((Number(form.quantidade) * Number(form.valor_unitario)) * 100) / 100
+      : 0;
+    const valor = itensExtra.length
+      ? Math.round((totalPrincipal + somaItens(itensExtra)) * 100) / 100
+      : (Number(form.valor) || 0);
+    const numeroNota = form.numero_nota?.trim()
+      || (itensExtra.length ? `MAN-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 900) + 100}` : undefined);
     const fase = fasesObra.find(fa => fa.id === form.fase_obra_id);
     const faseNome = fase ? `${fase.codigo} - ${fase.nome}` : undefined;
     const detalh = form.detalhamento_id ? detalhamentos.find(d => d.id === form.detalhamento_id) : null;
@@ -181,6 +191,7 @@ export default function Financeiro() {
       ...form,
       empresa_id: empresaId,
       valor,
+      numero_nota: numeroNota || undefined,
       quantidade: form.quantidade ? Number(form.quantidade) : null,
       valor_unitario: form.valor_unitario ? Number(form.valor_unitario) : null,
       status: form.data_pagamento ? 'pago' : 'pendente',
@@ -249,6 +260,48 @@ export default function Financeiro() {
       }
     };
 
+    // Detalhamento do lançamento manual (vários insumos) — mesmas regras da importação de NF-e
+    const montarItensNota = (lancamentoId) => {
+      if (!lancamentoId || !numeroNota) return [];
+      const forn = fornecedores.find(f => f.id === form.fornecedor_id);
+      const rows = [];
+      const push = (detId, qtd, unit) => {
+        const det = detalhamentos.find(d => d.id === detId);
+        if (!det || (!Number(qtd) && !Number(unit))) return;
+        const fase = fasesObra.find(f => f.id === det.fase_obra_id);
+        rows.push({
+          lancamento_id: lancamentoId,
+          empresa_id: empresaId || undefined,
+          empreendimento_id: form.empreendimento_id,
+          numero_nota: numeroNota,
+          fornecedor_id: form.fornecedor_id || undefined,
+          fornecedor_nome: forn?.nome,
+          item_descricao: det.nome,
+          quantidade: Number(qtd) || 0,
+          valor_unitario: Number(unit) || 0,
+          valor_total: Math.round(((Number(qtd) || 0) * (Number(unit) || 0)) * 100) / 100,
+          fase_obra_id: fase?.id || form.fase_obra_id || undefined,
+          fase_obra_nome: fase ? `${fase.codigo} - ${fase.nome}` : faseNome,
+          detalhamento_id: det.id,
+          detalhamento_nome: det.nome,
+          data_emissao: form.data_vencimento || undefined,
+        });
+      };
+      if (form.detalhamento_id) push(form.detalhamento_id, form.quantidade, form.valor_unitario);
+      itensExtra.forEach(it => push(it.detalhamento_id, it.quantidade, it.valor_unitario));
+      return rows;
+    };
+
+    const salvarItensNota = async (lancamentoId) => {
+      const rows = montarItensNota(lancamentoId);
+      if (!rows.length) return;
+      try {
+        await base44.entities.ItemNota.bulkCreate(rows);
+      } catch (e) {
+        console.error('Erro ao salvar itens do lançamento:', e);
+      }
+    };
+
     if (editing) {
       await base44.entities.LancamentoFinanceiro.update(editing.id, base);
       setDialogOpen(false);
@@ -289,6 +342,7 @@ export default function Financeiro() {
             : optimistic.map((o, i) => ({ ...o, id: tempIds[i] }));
           return [...real, ...without];
         });
+        salvarItensNota(Array.isArray(created) && created.length ? created[0].id : null);
         atualizarMaterial();
       } catch (e) {
         setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
@@ -341,6 +395,7 @@ export default function Financeiro() {
             : optimistic.map((o, idx) => ({ ...o, id: tempIds[idx] }));
           return [...real, ...without];
         });
+        salvarItensNota(Array.isArray(created) && created.length ? created[0].id : null);
         atualizarMaterial();
       } catch (e) {
         setItems(prev => prev.filter(x => !tempIds.includes(x.id)));
@@ -355,6 +410,7 @@ export default function Financeiro() {
       try {
         const created = await base44.entities.LancamentoFinanceiro.create(payload);
         setItems(prev => prev.map(x => x.id === tempId ? (created || optimistic) : x));
+        salvarItensNota(created?.id);
         atualizarMaterial();
       } catch (e) {
         setItems(prev => prev.filter(x => x.id !== tempId));
@@ -919,16 +975,27 @@ export default function Financeiro() {
                 />
             </div>
             <div>
-              <Label>Valor {form.categoria === 'material' ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
-              {form.categoria === 'material' ? (
+              <Label>Valor {(form.categoria === 'material' || itensExtra.length > 0) ? '(calculado)' : <span className="text-red-500">*</span>} </Label>
+              {(form.categoria === 'material' || itensExtra.length > 0) ? (
                 <div className="h-9 flex items-center px-3 rounded-md border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
-                  {formatCurrency((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0))}
+                  {formatCurrency(
+                    ((Number(form.quantidade) || 0) * (Number(form.valor_unitario) || 0)) + somaItens(itensExtra)
+                  )}
                 </div>
               ) : (
                 <MoneyInput id="lanc-valor" value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
               )}
             </div>
             <div className="col-span-2"><Label>Descrição</Label><Input id="lanc-descricao" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+            <div>
+              <Label>Nota / Documento</Label>
+              <Input
+                value={form.numero_nota || ''}
+                disabled={!!editing && !!editing.numero_nota}
+                placeholder="Opcional"
+                onChange={e => setForm(f => ({ ...f, numero_nota: e.target.value }))}
+              />
+            </div>
             <div>
               <Label>Insumo</Label>
               <div className="flex gap-1">
@@ -1018,6 +1085,15 @@ export default function Financeiro() {
                 <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
               )}
             </>
+            {!editing && (
+              <ItensLancamentoSection
+                itens={itensExtra}
+                onChange={setItensExtra}
+                detalhamentos={detalhamentosAtivos}
+                fasesObra={fasesObra}
+                onNovoInsumo={() => setDetDialogOpen(true)}
+              />
+            )}
             {form.tipo === 'despesa' && (
               <div>
                 <Label>Fornecedor</Label>
@@ -1146,8 +1222,17 @@ export default function Financeiro() {
             </p>
             {deleteConf.hasNota && (
               <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700 space-y-1">
-                <p className="font-semibold">⚠️ Esta nota possui {deleteConf.linked.length} lançamento(s) vinculado(s).</p>
-                <p>Todos os {deleteConf.linked.length} lançamento(s) da nota <strong>{deleteConf.item?.numero_nota}</strong> e seus itens detalhados serão excluídos.</p>
+                {(deleteConf.item?.numero_nota || '').startsWith('MAN-') ? (
+                  <>
+                    <p className="font-semibold">⚠️ Este lançamento possui itens detalhados.</p>
+                    <p>O lançamento <strong>{deleteConf.item?.numero_nota}</strong> e o detalhamento dos seus insumos serão excluídos.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">⚠️ Esta nota possui {deleteConf.linked.length} lançamento(s) vinculado(s).</p>
+                    <p>Todos os {deleteConf.linked.length} lançamento(s) da nota <strong>{deleteConf.item?.numero_nota}</strong> e seus itens detalhados serão excluídos.</p>
+                  </>
+                )}
               </div>
             )}
             {deleteConf.hasParcelas && !deleteConf.hasNota && (

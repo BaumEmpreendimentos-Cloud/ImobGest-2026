@@ -18,6 +18,7 @@ export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, on
   }, [open, numeroNota]);
 
   const valorTotal = itens.reduce((s, i) => s + (i.valor_total || 0), 0);
+  const manual = (numeroNota || '').startsWith('MAN-');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -25,7 +26,7 @@ export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, on
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-[#E07B39]" />
-            Detalhamento da Nota Fiscal
+            {manual ? 'Detalhamento do Lançamento' : 'Detalhamento da Nota Fiscal'}
           </DialogTitle>
         </DialogHeader>
 
@@ -43,7 +44,7 @@ export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, on
           </div>
         ) : itens.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground py-8">
-            Nenhum item detalhado encontrado para esta nota.
+            Nenhum item detalhado encontrado para este lançamento.
           </p>
         ) : (
           <>
@@ -82,7 +83,7 @@ export default function NotaDetalheDialog({ numeroNota, fornecedorNome, open, on
                 </tbody>
                 <tfoot className="bg-muted/50 font-semibold">
                   <tr>
-                    <td colSpan={3} className="px-3 py-2 text-right">Total da Nota</td>
+                    <td colSpan={3} className="px-3 py-2 text-right">{manual ? 'Total do Lançamento' : 'Total da Nota'}</td>
                     <td className="px-3 py-2 text-right text-[#1B3A5C]">{formatCurrency(valorTotal)}</td>
                     <td></td>
                   </tr>
