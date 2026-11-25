@@ -17,6 +17,7 @@ import BaixaLancamentoDialog from '@/components/financeiro/BaixaLancamentoDialog
 import TransferenciaInsumosDialog from '@/components/financeiro/TransferenciaInsumosDialog';
 import ImportarNotasDialog from '@/components/financeiro/ImportarNotasDialog';
 import ItensLancamentoSection, { somaItens } from '@/components/financeiro/ItensLancamentoSection';
+import InsumoLancamentoRow from '@/components/financeiro/InsumoLancamentoRow';
 import MoneyInput from '@/components/ui/money-input';
 import MonthPicker from '@/components/fluxoCaixa/MonthPicker';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -946,7 +947,7 @@ export default function Financeiro() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? 'Editar Lançamento' : 'Novo Lançamento'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
             {!getEmpresaId() && (
@@ -986,7 +987,7 @@ export default function Financeiro() {
                 <MoneyInput id="lanc-valor" value={form.valor} onChange={v => setForm(f => ({ ...f, valor: v }))} />
               )}
             </div>
-            <div className="col-span-2"><Label>Descrição</Label><Input id="lanc-descricao" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+            <div><Label>Descrição</Label><Input id="lanc-descricao" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} /></div>
             <div>
               <Label>Nota / Documento</Label>
               <Input
@@ -996,103 +997,85 @@ export default function Financeiro() {
                 onChange={e => setForm(f => ({ ...f, numero_nota: e.target.value }))}
               />
             </div>
-            <div>
-              <Label>Insumo</Label>
-              <div className="flex gap-1">
-                <SearchableSelect
-                   id="lanc-insumo"
-                   nextFocusId="lanc-quantidade"
-                   value={form.detalhamento_id || 'none'}
-                   onValueChange={v => {
-                     const detId = v === 'none' ? '' : v;
-                     const det = detalhamentos.find(d => d.id === detId);
-                     const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
-                     const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
-                     // Quando o projeto é Estoque, busca o último preço pago para o insumo selecionado
-                     let ultimoPreco = null;
-                     if (form.empreendimento_id === ESTOQUE_ID && detId) {
-                       const comPreco = items
-                         .filter(l => l.detalhamento_id === detId && l.valor_unitario)
-                         .sort((a, b) => {
-                           const da = a.data_pagamento || a.data_vencimento || a.created_date || '';
-                           const db = b.data_pagamento || b.data_vencimento || b.created_date || '';
-                           return db.localeCompare(da);
-                         });
-                       if (comPreco.length) ultimoPreco = Number(comPreco[0].valor_unitario);
-                     }
-                     setForm(f => {
-                       const valorUnit = ultimoPreco ?? f.valor_unitario;
-                       return {
-                         ...f,
-                         detalhamento_id: detId,
-                         tipo: tipoFromInsumo,
-                         fase_obra_id: det?.fase_obra_id || '',
-                         categoria: faseDoInsumo?.categoria || 'outros',
-                         valor_unitario: valorUnit,
-                         valor: f.categoria === 'material' ? Math.round(((Number(f.quantidade) || 0) * (Number(valorUnit) || 0)) * 100) / 100 : f.valor,
-                       };
-                     });
-                   }}
-                   options={[{ value: 'none', label: '—' }, ...detalhamentosAtivos.map(d => ({ value: d.id, label: d.nome }))]}
-                   placeholder="Selecionar..."
-                 />
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setDetDialogOpen(true)} title="Novo insumo">
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-            <div>
-              <Label>Etapa da Obra</Label>
-              <div className="flex gap-1">
-                <SearchableSelect
-                   skipTab
-                   value={form.fase_obra_id || 'none'}
-                   onValueChange={v => {
-                     const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
-                     setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
-                   }}
-                   options={[{ value: 'none', label: '—' }, ...fasesObra.map(f => ({ value: f.id, label: f.nome }))]}
-                   placeholder="Selecionar..."
-                 />
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setFaseDialogOpen(true)} title="Nova etapa da obra">
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-            <>
-              <div>
-                <Label>Quantidade {form.categoria === 'material' && <span className="text-red-500">*</span>}</Label>
-                <Input id="lanc-quantidade" type="number" min="0" step="any" value={form.quantidade} disabled={editing && !!form.numero_nota} onChange={e => {
-                  const q = e.target.value;
+            <ItensLancamentoSection
+              itens={itensExtra}
+              onChange={setItensExtra}
+              detalhamentos={detalhamentosAtivos}
+              fasesObra={fasesObra}
+              onNovoInsumo={() => setDetDialogOpen(true)}
+              hideAdd={!!editing}
+            >
+              <InsumoLancamentoRow
+                insumoId="lanc-insumo"
+                insumoNextFocusId="lanc-quantidade"
+                quantidadeId="lanc-quantidade"
+                detalhamentoValue={form.detalhamento_id || 'none'}
+                detalhamentoOptions={[{ value: 'none', label: '—' }, ...detalhamentosAtivos.map(d => ({ value: d.id, label: d.nome }))]}
+                onDetalhamentoChange={v => {
+                  const detId = v === 'none' ? '' : v;
+                  const det = detalhamentos.find(d => d.id === detId);
+                  const tipoFromInsumo = det?.tipo ? (String(det.tipo).toLowerCase().startsWith('rec') ? 'receita' : 'despesa') : form.tipo;
+                  const faseDoInsumo = det?.fase_obra_id ? fasesObra.find(f => f.id === det.fase_obra_id) : null;
+                  // Quando o projeto é Estoque, busca o último preço pago para o insumo selecionado
+                  let ultimoPreco = null;
+                  if (form.empreendimento_id === ESTOQUE_ID && detId) {
+                    const comPreco = items
+                      .filter(l => l.detalhamento_id === detId && l.valor_unitario)
+                      .sort((a, b) => {
+                        const da = a.data_pagamento || a.data_vencimento || a.created_date || '';
+                        const db = b.data_pagamento || b.data_vencimento || b.created_date || '';
+                        return db.localeCompare(da);
+                      });
+                    if (comPreco.length) ultimoPreco = Number(comPreco[0].valor_unitario);
+                  }
+                  setForm(f => {
+                    const valorUnit = ultimoPreco ?? f.valor_unitario;
+                    return {
+                      ...f,
+                      detalhamento_id: detId,
+                      tipo: tipoFromInsumo,
+                      fase_obra_id: det?.fase_obra_id || '',
+                      categoria: faseDoInsumo?.categoria || 'outros',
+                      valor_unitario: valorUnit,
+                      valor: f.categoria === 'material' ? Math.round(((Number(f.quantidade) || 0) * (Number(valorUnit) || 0)) * 100) / 100 : f.valor,
+                    };
+                  });
+                }}
+                onNovoInsumo={() => setDetDialogOpen(true)}
+                etapaSelect={
+                  <SearchableSelect
+                    skipTab
+                    value={form.fase_obra_id || 'none'}
+                    onValueChange={v => {
+                      const fase = fasesObra.find(f => f.id === (v === 'none' ? '' : v));
+                      setForm(f => ({ ...f, fase_obra_id: v === 'none' ? '' : v, detalhamento_id: '', categoria: fase?.categoria || 'outros' }));
+                    }}
+                    options={[{ value: 'none', label: '—' }, ...fasesObra.map(f => ({ value: f.id, label: f.nome }))]}
+                    placeholder="Selecionar..."
+                  />
+                }
+                onNovaFase={() => setFaseDialogOpen(true)}
+                quantidade={form.quantidade}
+                onQuantidadeChange={q => {
                   if (form.categoria === 'material') {
                     setForm(f => ({ ...f, quantidade: q, valor: Math.round(((Number(q) || 0) * (Number(f.valor_unitario) || 0)) * 100) / 100 }));
                   } else {
                     setForm(f => ({ ...f, quantidade: q }));
                   }
-                }} />
-              </div>
-              <div>
-                <Label>Valor Unitário {form.categoria === 'material' && <span className="text-red-500">*</span>}</Label>
-                <MoneyInput value={form.valor_unitario} disabled={editing && !!form.numero_nota} onChange={v => {
+                }}
+                valorUnitario={form.valor_unitario}
+                onValorUnitarioChange={v => {
                   if (form.categoria === 'material') {
                     setForm(f => ({ ...f, valor_unitario: v, valor: Math.round(((Number(f.quantidade) || 0) * (Number(v) || 0)) * 100) / 100 }));
                   } else {
                     setForm(f => ({ ...f, valor_unitario: v }));
                   }
-                }} />
-              </div>
-              {editing && !!form.numero_nota && (
-                <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
-              )}
-            </>
-            {!editing && (
-              <ItensLancamentoSection
-                itens={itensExtra}
-                onChange={setItensExtra}
-                detalhamentos={detalhamentosAtivos}
-                fasesObra={fasesObra}
-                onNovoInsumo={() => setDetDialogOpen(true)}
+                }}
+                disabled={!!editing && !!form.numero_nota}
               />
+            </ItensLancamentoSection>
+            {editing && !!form.numero_nota && (
+              <p className="col-span-2 text-xs text-amber-600 -mt-2">Quantidade e valor unitário não podem ser alterados em lançamentos vinculados a uma nota fiscal.</p>
             )}
             {form.tipo === 'despesa' && (
               <div>
@@ -1140,8 +1123,10 @@ export default function Financeiro() {
                 <Input id="lanc-num-parcelas" tabIndex={-1} type="number" min="2" value={form.num_parcelas} onChange={e => setForm(f => ({ ...f, num_parcelas: e.target.value }))} />
               </div>
             )}
-            <div><Label>Data Vencimento</Label><Input id="lanc-data-venc" type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
-            <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
+            <div className="col-span-2 grid grid-cols-2 gap-4">
+              <div><Label>Data Vencimento</Label><Input id="lanc-data-venc" type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} /></div>
+              <div><Label>Data Pagamento</Label><Input type="date" value={form.data_pagamento} onChange={e => setForm(f => ({ ...f, data_pagamento: e.target.value }))} /></div>
+            </div>
             <div className="col-span-2 border-t pt-3 mt-1">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox tabIndex={-1} checked={form.recorrente} onCheckedChange={(v) => setForm(f => ({ ...f, recorrente: !!v }))} />
